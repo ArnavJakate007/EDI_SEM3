@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrutalPanel } from "./components/brutal";
+import { ConfidenceTab } from "./components/ConfidenceTab";
 import { ErrorTab } from "./components/ErrorTab";
 import { ExportPanel } from "./components/ExportPanel";
 import { Footer } from "./components/Footer";
@@ -11,7 +12,6 @@ import { MetricsTab } from "./components/MetricsTab";
 import { MonitorTab } from "./components/MonitorTab";
 import { MotionTab } from "./components/MotionTab";
 import { Overlay } from "./components/Overlay";
-import { PendingTab } from "./components/PendingTab";
 import { Sidebar } from "./components/Sidebar";
 import { TabBar, type TabId } from "./components/TabBar";
 import { Timeline } from "./components/Timeline";
@@ -85,12 +85,22 @@ export function App() {
     [validation],
   );
   const hasTruth = truthIndices?.has(shown) ?? false;
-  const fieldKinds: FieldKind[] = !hasTruth ? ["model"]
-    : inspecting ? ["model", "truth", "farneback"] : ["model", "truth"];
-  const needFields = overlay.kind === "error" || inspecting;
+  const wantsVariance = Boolean(manifest?.has_variance) &&
+    (overlay.kind === "variance" || tab === "confidence");
+  const fieldKinds: FieldKind[] = [
+    "model",
+    ...(hasTruth ? (["truth"] satisfies FieldKind[]) : []),
+    ...(hasTruth && inspecting ? (["farneback"] satisfies FieldKind[]) : []),
+    ...(wantsVariance ? (["variance"] satisfies FieldKind[]) : []),
+  ];
+  const needFields = overlay.kind === "error" || overlay.kind === "variance" || inspecting
+    || tab === "confidence";
   const playerFields = useFields(manifest?.run_id ?? null, shown, fieldKinds, needFields && !!manifest);
   const errorUnavailable = validationLoaded && !validation
     ? "Not a holdout run: no ground truth to compare with"
+    : null;
+  const varianceUnavailable = manifest && !manifest.has_variance
+    ? "This run's model has no variance head"
     : null;
 
   // ------------------------------------------------------------------ data loading
@@ -304,6 +314,7 @@ export function App() {
               overlay={overlay}
               onOverlay={setOverlay}
               errorUnavailable={errorUnavailable}
+              varianceUnavailable={varianceUnavailable}
               hasTruth={hasTruth}
               fields={playerFields.fields}
               fieldsLoading={playerFields.status === "loading"}
@@ -372,6 +383,16 @@ export function App() {
                 bbox={(meta.data?.bbox as BBox | undefined) ?? null}
               />
             ) : null
+          ) : tab === "confidence" ? (
+            manifest ? (
+              <ConfidenceTab
+                manifest={manifest}
+                shown={shown}
+                validation={validation}
+                runs={runs}
+                onRun={chooseRun}
+              />
+            ) : null
           ) : tab === "motion" ? (
             manifest ? (
               <MotionTab
@@ -388,9 +409,7 @@ export function App() {
             ) : null
           ) : tab === "monitor" ? (
             <MonitorTab />
-          ) : (
-            <PendingTab tab={tab} />
-          )}
+          ) : null}
         </div>
       </section>
 

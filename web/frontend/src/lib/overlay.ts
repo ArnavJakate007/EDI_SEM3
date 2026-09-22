@@ -1,5 +1,6 @@
 import { COLORMAPS, type ColormapName } from "./colormaps";
 import { absError, difference, type Field } from "./fields";
+import { sigmaField } from "./uncertainty";
 
 /** Exactly one canvas overlay shows at a time; "none" is a real choice. */
 export type OverlayKind = "none" | "error" | "variance" | "flow";
@@ -15,8 +16,19 @@ export const DEFAULT_OVERLAY: OverlayState = { kind: "none", opacity: 0.5, color
  */
 export const ERROR_MAX_K = 10;
 
+/** Top of the uncertainty scale, in Kelvin. Well past the run-level RMSE of ~2 K. */
+export const MAX_SIGMA_K = 6;
+
 export function isDiverging(name: ColormapName): boolean {
   return COLORMAPS.find((c) => c.id === name)?.diverging ?? false;
+}
+
+/**
+ * The uncertainty an overlay shows: predicted sigma in Kelvin, on a fixed 0-6 K
+ * scale so the same colour means the same doubt on every frame.
+ */
+export function varianceLayer(variance: Field, maxSigmaK = MAX_SIGMA_K) {
+  return { field: sigmaField(variance), vmin: 0, vmax: maxSigmaK, signed: false };
 }
 
 /**

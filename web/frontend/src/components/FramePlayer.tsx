@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { BrutalBadge, BrutalButton, BrutalPanel, BrutalSelect } from "./brutal";
 import { CloudBadge } from "./CloudBadge";
+import { ConfidenceBadge } from "./ConfidenceBadge";
 import { Colorbar } from "./Colorbar";
 import { OverlayControls } from "./OverlayControls";
 import { PixelCard } from "./PixelCard";
@@ -10,7 +11,7 @@ import { colorize } from "../lib/colormaps";
 import { formatK, valueAt } from "../lib/fields";
 import type { BBox } from "../lib/geo";
 import { formatLatLon, pixelToLatLon } from "../lib/geo";
-import { errorLayer, type OverlayState } from "../lib/overlay";
+import { errorLayer, varianceLayer, type OverlayState } from "../lib/overlay";
 import { SPEEDS, formatClock, formatTimestamp } from "../lib/playback";
 import { useFrameCache } from "../hooks/useFrameCache";
 
@@ -34,6 +35,8 @@ type Props = {
   onOverlay: (next: OverlayState) => void;
   /** Run-level reason the error overlay cannot be used, or null. */
   errorUnavailable: string | null;
+  /** Same, for the variance overlay. */
+  varianceUnavailable: string | null;
   /** Whether the frame on screen has a held-out observation to compare with. */
   hasTruth: boolean;
   fields: FieldSet;
@@ -58,7 +61,8 @@ type Props = {
 export function FramePlayer(props: Props) {
   const {
     manifest, cursor, shown, playing, speedIndex, series, meta, metaLoading, hover, canvasRef: sharedRef,
-    overlay, onOverlay, errorUnavailable, hasTruth, fields, fieldsLoading, inspecting, onInspect,
+    overlay, onOverlay, errorUnavailable, varianceUnavailable, hasTruth, fields, fieldsLoading,
+    inspecting, onInspect,
     onTogglePlay, onStep, onSeek, onSpeed, onSeries, onHover, children,
   } = props;
 
@@ -71,20 +75,25 @@ export function FramePlayer(props: Props) {
   const shownFrame = frames[shown];
   const held = series === "original" && shown !== cursor;
 
-  // The error layer for this frame, pre-coloured once per frame/colormap.
+  // The active overlay for this frame, pre-coloured once per frame/colormap.
   const layer = useMemo(() => {
-    if (overlay.kind !== "error" || !fields.model || !fields.truth) return null;
-    const l = errorLayer(fields.model, fields.truth, overlay.colormap);
+    const l =
+      overlay.kind === "error" && fields.model && fields.truth
+        ? errorLayer(fields.model, fields.truth, overlay.colormap)
+        : overlay.kind === "variance" && fields.variance
+          ? varianceLayer(fields.variance)
+          : null;
+    if (!l) return null;
     const canvas = document.createElement("canvas");
     canvas.width = l.field.width;
     canvas.height = l.field.height;
     canvas.getContext("2d")?.putImageData(
-      // Fade from zero error, so the overlay marks where the model is wrong.
+      // Fade from zero, so an overlay marks where the model is wrong or unsure.
       colorize(l.field.data, l.field.width, l.field.height, overlay.colormap, l.vmin, l.vmax,
                l.signed ? 0 : l.vmin), 0, 0,
     );
     return { ...l, canvas };
-  }, [overlay.kind, overlay.colormap, fields.model, fields.truth]);
+  }, [overlay.kind, overlay.colormap, fields.model, fields.truth, fields.variance]);
 
   useEffect(() => {
     warm(cursor);
@@ -151,7 +160,10 @@ export function FramePlayer(props: Props) {
   const pinLatLon = pin && bbox ? pixelToLatLon(pin.x, pin.y, pin.w, pin.h, bbox) : null;
   const overlayNote =
     overlay.kind === "error" && !hasTruth ? "No ground truth for this frame"
-      : overlay.kind === "error" && fieldsLoading && !layer ? "Loading error field…"
+      : overlay.kind === "variance" && !fields.variance && !fieldsLoading
+        ? "No predicted variance for this frame"
+      : (overlay.kind === "error" || overlay.kind === "variance") && fieldsLoading && !layer
+        ? "Loading field…"
       : null;
 
   return (
@@ -201,6 +213,13 @@ export function FramePlayer(props: Props) {
             frames={frames}
             loading={metaLoading}
           />
+          {(fields.variance || varianceUnavailable === null) && (
+            <ConfidenceBadge
+              className="player__badge player__badge--br"
+              variance={fields.variance ?? null}
+              loading={fieldsLoading}
+            />
+          )}
           <BrutalBadge
             className="player__badge player__badge--bl"
             tone={shownFrame?.synthetic ? "model" : "default"}
@@ -265,6 +284,7 @@ export function FramePlayer(props: Props) {
         state={overlay}
         onChange={onOverlay}
         errorUnavailable={errorUnavailable}
+        varianceUnavailable={varianceUnavailable}
         inspecting={inspecting}
         onInspect={onInspect}
       />
@@ -273,7 +293,10 @@ export function FramePlayer(props: Props) {
           colormap={overlay.colormap}
           vmin={layer.vmin}
           vmax={layer.vmax}
-          label={layer.signed ? "Model − truth (red = model too warm)" : "|Model − truth|"}
+          label={
+            overlay.kind === "variance" ? "Predicted σ (K)"
+              : layer.signed ? "Model − truth (red = model too warm)" : "|Model − truth|"
+          }
         />
       )}
 

@@ -10,6 +10,8 @@ type Props = {
   onChange: (next: OverlayState) => void;
   /** Why the error overlay cannot show for the current frame, or null if it can. */
   errorUnavailable: string | null;
+  /** Same, for the variance overlay. */
+  varianceUnavailable: string | null;
   inspecting: boolean;
   onInspect: (on: boolean) => void;
 };
@@ -19,11 +21,13 @@ type Props = {
  * an opacity slider and a colormap picker limited to the four perceptually-uniform
  * maps. Variance and flow are listed but disabled until their data exists.
  */
-export function OverlayControls({ state, onChange, errorUnavailable, inspecting, onInspect }: Props) {
+export function OverlayControls({
+  state, onChange, errorUnavailable, varianceUnavailable, inspecting, onInspect,
+}: Props) {
   const options: Option[] = [
     { id: "none", label: "None" },
     { id: "error", label: "Error", unavailable: errorUnavailable ?? undefined },
-    { id: "variance", label: "σ²", unavailable: "Needs the variance head (Phase 4)" },
+    { id: "variance", label: "σ", unavailable: varianceUnavailable ?? undefined },
     { id: "flow", label: "Flow", unavailable: "Needs exported optical flow (Phase 5)" },
   ];
   const refs = useRef<Array<HTMLButtonElement | null>>([]);

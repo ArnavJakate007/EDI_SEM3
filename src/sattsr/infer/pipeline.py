@@ -54,6 +54,8 @@ class RunManifest:
     holdout: bool = False
     #: validation.nc beside the output, present only for holdout runs.
     validation_nc: str | None = None
+    #: True when the model predicted a per-pixel variance alongside each frame.
+    has_variance: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-ready representation."""
@@ -225,6 +227,7 @@ def run_inference(
         checkpoint=str(checkpoint),
         holdout=holdout,
         validation_nc=validation_nc,
+        has_variance=variance_stack is not None,
     )
     write_manifest(run_dir, manifest)
     return manifest

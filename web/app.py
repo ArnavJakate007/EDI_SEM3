@@ -151,6 +151,7 @@ def create_app(
                     "has_report": (entry / "report.json").is_file(),
                     "has_charts": (entry / "category_margin.svg").is_file(),
                     "has_validation": (entry / VALIDATION_JSON).is_file(),
+                    "has_variance": bool(getattr(manifest, "has_variance", False)),
                 }
             )
         summaries.sort(key=lambda s: str(s["created_at"]), reverse=True)

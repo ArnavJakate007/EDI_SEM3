@@ -1,7 +1,8 @@
 // Raw brightness-temperature fields served by /frames/{i}/field/{kind}: float32
 // little-endian Kelvin, row-major, NaN where there is no data.
 
-export type FieldKind = "model" | "truth" | "farneback";
+/** Matches FIELD_KINDS in web/app.py. */
+export type FieldKind = "model" | "variance" | "truth" | "farneback";
 
 export type Field = { data: Float32Array; width: number; height: number };
 

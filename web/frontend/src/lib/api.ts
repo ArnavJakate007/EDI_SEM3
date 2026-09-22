@@ -14,6 +14,7 @@ export type RunSummary = {
   has_report: boolean;
   has_charts: boolean;
   has_validation?: boolean;
+  has_variance?: boolean;
 };
 
 export type ManifestFrame = { index: number; timestamp: string; synthetic: boolean };
@@ -34,6 +35,8 @@ export type Manifest = {
   /** Holdout run: skipped observations are ground truth for the synthetic frames. */
   holdout?: boolean;
   validation_nc?: string | null;
+  /** The model predicted a per-pixel variance alongside each frame. */
+  has_variance?: boolean;
 };
 
 export type FrameMetrics = {
@@ -50,7 +53,15 @@ export type ValidationFrame = {
   farneback: FrameMetrics;
 };
 
-export type Validation = { factor: number; native_cadence_minutes: number; frames: ValidationFrame[] };
+export type ReliabilityBin = { predicted: number; observed: number; n: number };
+
+export type Validation = {
+  factor: number;
+  native_cadence_minutes: number;
+  frames: ValidationFrame[];
+  /** Calibration of the predicted sigma, empty unless the model has a variance head. */
+  reliability?: ReliabilityBin[];
+};
 
 export type CloudBasis = "observed" | "bracketing_observations" | "insufficient_observations";
 export type CloudClass = "clear" | "stratiform" | "convective" | "cyclonic";
