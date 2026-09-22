@@ -24,6 +24,7 @@ from sattsr.config import Config
 from sattsr.data.index import build_index, load_or_scan_index
 from sattsr.geo.grid import TargetGrid
 from sattsr.infer.recursive import interpolate_sequence
+from sattsr.infer.validation import build_validation, split_holdout, write_validation
 from sattsr.io.base import Frame
 from sattsr.io.registry import get_reader
 from sattsr.io.writer import write_frames_nc
@@ -49,6 +50,10 @@ class RunManifest:
     frames: list[dict[str, Any]] = field(default_factory=list)
     checkpoint: str = ""
     model_version: str = __version__
+    #: True when inputs were thinned so skipped observations serve as ground truth.
+    holdout: bool = False
+    #: validation.nc beside the output, present only for holdout runs.
+    validation_nc: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-ready representation."""
@@ -115,10 +120,13 @@ def run_inference(
     limit: int | None = None,
     run_id: str | None = None,
     from_cache: bool = False,
+    holdout: bool = False,
 ) -> RunManifest:
     """Read a series of sensor frames, densify it, and write a flagged NetCDF product.
 
     `from_cache=True` sources the regridded `.npy` cache instead of raw granules.
+    `holdout=True` feeds the model only every `factor`-th frame and keeps the rest as
+    ground truth for the synthetic frames (see `sattsr.infer.validation`).
     """
     run_dir = Path(output_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -141,6 +149,14 @@ def run_inference(
         )
     log.info("read %d frames from %s", len(originals), source_desc)
 
+    held_out: list[Frame] = []
+    cadence = float(config.data.cadence_minutes)
+    input_cadence = cadence
+    if holdout:
+        originals, held_out = split_holdout(originals, factor)
+        input_cadence = cadence * factor
+        log.info("holdout: %d input frames, %d held out as truth", len(originals), len(held_out))
+
     model = build_model(config.model)
     load_checkpoint(checkpoint, model, map_location=str(device))
     model.eval().to(device)
@@ -159,16 +175,29 @@ def run_inference(
         extra_attrs={
             "checkpoint": str(checkpoint),
             "interpolation_factor": factor,
-            "input_cadence_minutes": config.data.cadence_minutes,
+            "input_cadence_minutes": input_cadence,
         },
     )
+
+    validation_nc: str | None = None
+    if holdout:
+        truth, farneback, records = build_validation(
+            frames, flags, held_out,
+            cadence_minutes=cadence, data_range=config.data.normalization.data_range,
+        )
+        validation_nc = write_validation(
+            run_dir, frames, truth, farneback, records, grid,
+            factor=factor, cadence_minutes=cadence,
+        ).name
+        log.info("holdout: ground truth for %d of %d synthetic frames",
+                 len(records), sum(flags))
 
     manifest = RunManifest(
         run_id=run_id or run_dir.name,
         sensor=config.data.sensor,
         created_at=datetime.now(timezone.utc),
-        input_cadence_minutes=float(config.data.cadence_minutes),
-        output_cadence_minutes=float(config.data.cadence_minutes) / factor,
+        input_cadence_minutes=input_cadence,
+        output_cadence_minutes=input_cadence / factor,
         factor=int(factor),
         n_original=int(sum(1 for f in flags if not f)),
         n_synthetic=int(sum(flags)),
@@ -182,6 +211,8 @@ def run_inference(
             for i, (frame, flag) in enumerate(zip(frames, flags, strict=True))
         ],
         checkpoint=str(checkpoint),
+        holdout=holdout,
+        validation_nc=validation_nc,
     )
     write_manifest(run_dir, manifest)
     return manifest

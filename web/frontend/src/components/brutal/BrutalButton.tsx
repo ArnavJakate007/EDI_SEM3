@@ -1,4 +1,4 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ComponentPropsWithRef, ReactNode } from "react";
 import { cx, toneClass, type Tone } from "./tone";
 
 type Common = {
@@ -9,8 +9,9 @@ type Common = {
   children?: ReactNode;
 };
 
-type AsButton = Common & ButtonHTMLAttributes<HTMLButtonElement> & { href?: undefined };
-type AsLink = Common & AnchorHTMLAttributes<HTMLAnchorElement> & { href: string };
+// React 19 passes `ref` as an ordinary prop, so it flows through `...rest`.
+type AsButton = Common & ComponentPropsWithRef<"button"> & { href?: undefined };
+type AsLink = Common & ComponentPropsWithRef<"a"> & { href: string };
 
 /** Pill button with the press-into-the-page interaction. Renders <a> when given href. */
 export function BrutalButton(props: AsButton | AsLink) {

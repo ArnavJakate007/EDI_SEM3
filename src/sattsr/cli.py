@@ -24,6 +24,7 @@ from sattsr.data.triplets import build_triplets, split_triplets
 from sattsr.eval.report import evaluate_triplets, write_report
 from sattsr.geo.grid import TargetGrid
 from sattsr.infer.pipeline import run_inference
+from sattsr.infer.validation import render_validation_frames
 from sattsr.io.registry import get_reader
 from sattsr.losses.composite import CompositeLoss
 from sattsr.models.interpolator import build_model
@@ -216,12 +217,17 @@ def infer(
              "Required once --delete-raw-after-cache has reclaimed the raw files, "
              "and faster regardless since no reader or regridding is needed.",
     ),
+    holdout: bool = typer.Option(
+        False, "--holdout",
+        help="Validation run: give the model only every FACTOR-th frame and keep the "
+             "skipped observations as per-pixel ground truth (writes validation.nc).",
+    ),
 ) -> None:
     """Densify a series of observations and write a flagged NetCDF product."""
     cfg = load_config(config)
     manifest = run_inference(cfg, input_dir=input_dir, output_dir=out, checkpoint=checkpoint,
                              factor=factor, device=resolve_device(device), limit=limit,
-                             from_cache=from_cache)
+                             from_cache=from_cache, holdout=holdout)
     typer.echo(
         f"{manifest.n_original} observed + {manifest.n_synthetic} synthesized frames "
         f"at {manifest.output_cadence_minutes} min -> {out}"
@@ -236,7 +242,11 @@ def render(
     """Render a run's PNG frames and both time-lapse animations."""
     frames = render_run_frames(run)
     animations = render_run_animations(run, fps=fps)
-    typer.echo(f"{len(frames)} frames; animations: {', '.join(sorted(animations))}")
+    references = render_validation_frames(run)
+    typer.echo(
+        f"{len(frames)} frames; animations: {', '.join(sorted(animations))}"
+        + (f"; {references} truth/Farneback frames" if references else "")
+    )
 
 
 @app.command()

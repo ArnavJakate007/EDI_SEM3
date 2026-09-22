@@ -5,8 +5,11 @@ type Props = {
   open: boolean;
   onClose: () => void;
   title: string;
-  /** "drawer" slides in from the left; "modal" fills the viewport inset. */
-  variant: "drawer" | "modal";
+  /**
+   * "drawer" slides in from the left; "modal" fills the viewport inset (mobile
+   * details); "dialog" is a centred, content-sized window (crop inspector).
+   */
+  variant: "drawer" | "modal" | "dialog";
   children: ReactNode;
 };
 

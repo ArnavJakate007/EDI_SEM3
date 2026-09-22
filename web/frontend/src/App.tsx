@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BrutalPanel } from "./components/brutal";
+import { ErrorTab } from "./components/ErrorTab";
 import { Footer } from "./components/Footer";
 import { FramePlayer, type HoverPoint, type Series } from "./components/FramePlayer";
 import { GeoMap } from "./components/GeoMap";
@@ -11,11 +12,16 @@ import { PendingTab } from "./components/PendingTab";
 import { Sidebar } from "./components/Sidebar";
 import { TabBar, type TabId } from "./components/TabBar";
 import { Timeline } from "./components/Timeline";
+import { useFields } from "./hooks/useFields";
 import { useFrameMetadata } from "./hooks/useFrameMetadata";
 import { useLayout } from "./hooks/useMediaQuery";
 import { useTheme } from "./hooks/useTheme";
-import { api, type HeadToHead, type Manifest, type ReportSummary, type RunSummary } from "./lib/api";
+import {
+  api, type HeadToHead, type Manifest, type ReportSummary, type RunSummary, type Validation,
+} from "./lib/api";
+import type { FieldKind } from "./lib/fields";
 import type { BBox } from "./lib/geo";
+import { DEFAULT_OVERLAY, type OverlayState } from "./lib/overlay";
 import {
   DEFAULT_SPEED_INDEX, SPEEDS, clamp, frameIntervalMs, keyToAction, latestObservedAtOrBefore,
   type PlayerAction,
@@ -42,6 +48,8 @@ export function App() {
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const [summary, setSummary] = useState<ReportSummary | null>(null);
   const [headToHead, setHeadToHead] = useState<HeadToHead | null>(null);
+  const [validation, setValidation] = useState<Validation | null>(null);
+  const [validationLoaded, setValidationLoaded] = useState(false);
   const [version, setVersion] = useState<string | null>(null);
 
   const [cursor, setCursor] = useState(0);
@@ -49,6 +57,8 @@ export function App() {
   const [speedIndex, setSpeedIndex] = useState(DEFAULT_SPEED_INDEX);
   const [series, setSeries] = useState<Series>("interpolated");
   const [hover, setHover] = useState<HoverPoint | null>(null);
+  const [overlay, setOverlay] = useState<OverlayState>(DEFAULT_OVERLAY);
+  const [inspecting, setInspecting] = useState(false);
 
   const [mode, setMode] = useState<Mode>("research");
   const [tab, setTab] = useState<TabId>("metrics");
@@ -61,6 +71,21 @@ export function App() {
   // The frame on screen. Every panel describes this one, never the cursor behind it.
   const shown = series === "original" ? latestObservedAtOrBefore(synthetic, cursor) : cursor;
   const meta = useFrameMetadata(manifest?.run_id ?? null, shown, count);
+
+  // Holdout ground truth: which frames have it, and the raw fields the overlay and
+  // pixel inspector need. Fields are fetched only while one of those is in use.
+  const truthIndices = useMemo(
+    () => (validation ? new Set(validation.frames.map((f) => f.index)) : undefined),
+    [validation],
+  );
+  const hasTruth = truthIndices?.has(shown) ?? false;
+  const fieldKinds: FieldKind[] = !hasTruth ? ["model"]
+    : inspecting ? ["model", "truth", "farneback"] : ["model", "truth"];
+  const needFields = overlay.kind === "error" || inspecting;
+  const playerFields = useFields(manifest?.run_id ?? null, shown, fieldKinds, needFields && !!manifest);
+  const errorUnavailable = validationLoaded && !validation
+    ? "Not a holdout run: no ground truth to compare with"
+    : null;
 
   // ------------------------------------------------------------------ data loading
 
@@ -83,7 +108,16 @@ export function App() {
     setManifest(null);
     setSummary(null);
     setHeadToHead(null);
+    setValidation(null);
+    setValidationLoaded(false);
     api.manifest(runId).then((m) => live && setManifest(m));
+    api.validation(runId).then((v) => {
+      if (!live) return;
+      setValidation(v);
+      setValidationLoaded(true);
+      // The error overlay means nothing on a run without truth.
+      if (!v) setOverlay((o) => (o.kind === "error" ? { ...o, kind: "none" } : o));
+    });
     api.report(runId).then((r) => live && setSummary(r?.summary ?? null));
     api.headToHead(runId).then((h) => live && setHeadToHead(h));
     return () => {
@@ -164,6 +198,7 @@ export function App() {
       onSensorFilter={setSensorFilter}
       manifest={manifest}
       headToHead={headToHead}
+      validation={validation}
     />
   );
 
@@ -226,6 +261,14 @@ export function App() {
               meta={meta.data}
               metaLoading={meta.status === "loading"}
               hover={hover}
+              overlay={overlay}
+              onOverlay={setOverlay}
+              errorUnavailable={errorUnavailable}
+              hasTruth={hasTruth}
+              fields={playerFields.fields}
+              fieldsLoading={playerFields.status === "loading"}
+              inspecting={inspecting}
+              onInspect={setInspecting}
               onTogglePlay={() => act({ kind: "toggle" })}
               onStep={(d) => act({ kind: "step", delta: d })}
               onSeek={(to) => act({ kind: "seek", to })}
@@ -237,6 +280,7 @@ export function App() {
                 manifest={manifest}
                 cursor={cursor}
                 compact={layout === "mobile"}
+                truthIndices={truthIndices}
                 onSeek={(i) => {
                   setPlaying(false);
                   seek(i);
@@ -268,7 +312,28 @@ export function App() {
       <section className="analysis" aria-label="Analysis">
         <TabBar active={tab} onChange={setTab} />
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="analysis__panel">
-          {tab === "metrics" ? <MetricsTab summary={summary} theme={theme} /> : <PendingTab tab={tab} />}
+          {tab === "metrics" ? (
+            <MetricsTab summary={summary} theme={theme} />
+          ) : tab === "error" ? (
+            manifest ? (
+              <ErrorTab
+                manifest={manifest}
+                shown={shown}
+                validation={validation}
+                validationLoaded={validationLoaded}
+                runs={runs}
+                onRun={chooseRun}
+                onSeek={(i) => {
+                  setPlaying(false);
+                  setSeries("interpolated");
+                  seek(i);
+                }}
+                bbox={(meta.data?.bbox as BBox | undefined) ?? null}
+              />
+            ) : null
+          ) : (
+            <PendingTab tab={tab} />
+          )}
         </div>
       </section>
 

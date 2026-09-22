@@ -2,21 +2,26 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 import re
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, JSONResponse
+import numpy as np
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from sattsr import __version__
 from sattsr.infer.frame_metadata import SUBSATELLITE_LON, frame_metadata
 from sattsr.infer.pipeline import read_manifest
+from sattsr.infer.validation import REFERENCE_KINDS, VALIDATION_JSON, VALIDATION_NC
 
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 ANIMATION_KINDS = frozenset({"original", "interpolated"})
+#: Raw fields a frame can be fetched as: the model output, or a holdout reference.
+FIELD_KINDS = frozenset({"model", *REFERENCE_KINDS})
 
 
 #: Charts written beside the report by eval.plots.write_category_charts.
@@ -40,6 +45,24 @@ def _safe_run_dir(runs_dir: Path, run_id: str) -> Path:
 def _cached_frame_metadata(nc_path: str, mtime_ns: int, index: int) -> dict[str, object]:
     del mtime_ns  # part of the cache key only
     return frame_metadata(nc_path, index)
+
+
+def _read_field(run_dir: Path, manifest_nc: str, index: int, kind: str) -> np.ndarray:
+    """One frame of one field as float32 Kelvin, NaN where missing."""
+    import xarray as xr
+
+    if kind == "model":
+        path, var = run_dir / manifest_nc, "brightness_temperature"
+    else:
+        path, var = run_dir / VALIDATION_NC, kind
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="this run has no holdout validation data")
+    with xr.open_dataset(path) as ds:
+        if not 0 <= index < ds.sizes["time"]:
+            raise HTTPException(status_code=404, detail="no such frame")
+        if kind != "model" and not int(ds["has_truth"].values[index]):
+            raise HTTPException(status_code=404, detail="no ground truth for this frame")
+        return np.ascontiguousarray(ds[var].isel(time=index).values, dtype="<f4")
 
 
 def _require_file(path: Path, message: str) -> Path:
@@ -80,6 +103,7 @@ def create_app(runs_dir: str | Path, *, static_dir: Path | None = None) -> FastA
                     "output_cadence_minutes": manifest.output_cadence_minutes,
                     "has_report": (entry / "report.json").is_file(),
                     "has_charts": (entry / "category_margin.svg").is_file(),
+                    "has_validation": (entry / VALIDATION_JSON).is_file(),
                 }
             )
         summaries.sort(key=lambda s: str(s["created_at"]), reverse=True)
@@ -116,6 +140,49 @@ def create_app(runs_dir: str | Path, *, static_dir: Path | None = None) -> FastA
         meta["timestamp"] = manifest.frames[index]["timestamp"]
         meta["subsatellite_lon"] = SUBSATELLITE_LON.get(manifest.sensor)
         return meta
+
+    @app.get("/api/runs/{run_id}/frames/{index}/field/{kind}")
+    def frame_field(run_id: str, index: int, kind: str, request: Request) -> Response:
+        """Raw float32 little-endian Kelvin, row-major, NaN = no data.
+
+        Served as numbers rather than a coloured PNG so the dashboard can read exact
+        values (pixel inspector) and colour-map errors itself. Gzipped when the
+        client accepts it: a 875x1125 frame is ~3.9 MB raw.
+        """
+        if kind not in FIELD_KINDS:
+            raise HTTPException(status_code=404, detail=f"unknown field: {kind}")
+        run_dir = _safe_run_dir(runs_root, run_id)
+        manifest = read_manifest(run_dir)
+        field = _read_field(run_dir, manifest.output_nc, index, kind)
+        body = field.tobytes()
+        headers = {
+            "X-Field-Shape": f"{field.shape[0]},{field.shape[1]}",
+            "X-Field-Units": "K",
+            "Cache-Control": "private, max-age=3600",
+            "Access-Control-Expose-Headers": "X-Field-Shape, X-Field-Units",
+        }
+        if "gzip" in request.headers.get("accept-encoding", ""):
+            body = gzip.compress(body, compresslevel=1)
+            headers["Content-Encoding"] = "gzip"
+        return Response(body, media_type="application/octet-stream", headers=headers)
+
+    @app.get("/api/runs/{run_id}/frames/{index}/{kind}.png")
+    def reference_png(run_id: str, index: int, kind: str) -> FileResponse:
+        if kind not in REFERENCE_KINDS:
+            raise HTTPException(status_code=404, detail=f"unknown reference: {kind}")
+        run_dir = _safe_run_dir(runs_root, run_id)
+        if index < 0:
+            raise HTTPException(status_code=404, detail="no such frame")
+        path = _require_file(run_dir / f"frames_{kind}" / f"{index:03d}.png",
+                             "no rendered reference for this frame")
+        return FileResponse(path, media_type="image/png")
+
+    @app.get("/api/runs/{run_id}/validation")
+    def validation(run_id: str) -> JSONResponse:
+        run_dir = _safe_run_dir(runs_root, run_id)
+        path = _require_file(run_dir / VALIDATION_JSON,
+                             "not a holdout run; re-run infer with --holdout")
+        return JSONResponse(json.loads(path.read_text(encoding="utf-8")))
 
     @app.get("/api/runs/{run_id}/animations/{kind}.gif")
     def animation(run_id: str, kind: str) -> FileResponse:

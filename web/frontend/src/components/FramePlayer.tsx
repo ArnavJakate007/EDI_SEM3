@@ -1,9 +1,16 @@
-import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { BrutalBadge, BrutalButton, BrutalPanel, BrutalSelect } from "./brutal";
 import { CloudBadge } from "./CloudBadge";
+import { Colorbar } from "./Colorbar";
+import { OverlayControls } from "./OverlayControls";
+import { PixelCard } from "./PixelCard";
+import type { FieldSet } from "../hooks/useFields";
 import type { FrameMetadata, Manifest } from "../lib/api";
+import { colorize } from "../lib/colormaps";
+import { formatK, valueAt } from "../lib/fields";
 import type { BBox } from "../lib/geo";
 import { formatLatLon, pixelToLatLon } from "../lib/geo";
+import { errorLayer, type OverlayState } from "../lib/overlay";
 import { SPEEDS, formatClock, formatTimestamp } from "../lib/playback";
 import { useFrameCache } from "../hooks/useFrameCache";
 
@@ -21,6 +28,16 @@ type Props = {
   meta: FrameMetadata | null;
   metaLoading: boolean;
   hover: HoverPoint | null;
+  overlay: OverlayState;
+  onOverlay: (next: OverlayState) => void;
+  /** Run-level reason the error overlay cannot be used, or null. */
+  errorUnavailable: string | null;
+  /** Whether the frame on screen has a held-out observation to compare with. */
+  hasTruth: boolean;
+  fields: FieldSet;
+  fieldsLoading: boolean;
+  inspecting: boolean;
+  onInspect: (on: boolean) => void;
   onTogglePlay: () => void;
   onStep: (delta: number) => void;
   onSeek: (to: "first" | "last") => void;
@@ -31,22 +48,40 @@ type Props = {
 };
 
 /**
- * Canvas frame player. The canvas (not <img>/<video>) is what later phases draw
- * error, variance and flow overlays onto. Frames come from the decoded cache; if
- * the wanted frame is not decoded yet the previous one stays up, so playback
- * never flashes blank.
+ * Canvas frame player. The frame is drawn from the decoded cache and any overlay
+ * is composited on top at the chosen opacity -- which is why this is a canvas and
+ * not an <img>/<video>. If the wanted frame is not decoded yet the previous one
+ * stays up, so playback never flashes blank.
  */
 export function FramePlayer(props: Props) {
   const {
     manifest, cursor, shown, playing, speedIndex, series, meta, metaLoading, hover,
+    overlay, onOverlay, errorUnavailable, hasTruth, fields, fieldsLoading, inspecting, onInspect,
     onTogglePlay, onStep, onSeek, onSpeed, onSeries, onHover, children,
   } = props;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [pin, setPin] = useState<{ x: number; y: number; w: number; h: number; left: number; top: number } | null>(null);
   const frames = manifest.frames;
   const { request, warm } = useFrameCache(manifest.run_id, frames.length);
   const shownFrame = frames[shown];
   const held = series === "original" && shown !== cursor;
+
+  // The error layer for this frame, pre-coloured once per frame/colormap.
+  const layer = useMemo(() => {
+    if (overlay.kind !== "error" || !fields.model || !fields.truth) return null;
+    const l = errorLayer(fields.model, fields.truth, overlay.colormap);
+    const canvas = document.createElement("canvas");
+    canvas.width = l.field.width;
+    canvas.height = l.field.height;
+    canvas.getContext("2d")?.putImageData(
+      // Fade from zero error, so the overlay marks where the model is wrong.
+      colorize(l.field.data, l.field.width, l.field.height, overlay.colormap, l.vmin, l.vmax,
+               l.signed ? 0 : l.vmin), 0, 0,
+    );
+    return { ...l, canvas };
+  }, [overlay.kind, overlay.colormap, fields.model, fields.truth]);
 
   useEffect(() => {
     warm(cursor);
@@ -58,27 +93,63 @@ export function FramePlayer(props: Props) {
       if (!live || !canvas || img.naturalWidth === 0) return;
       if (canvas.width !== img.naturalWidth) canvas.width = img.naturalWidth;
       if (canvas.height !== img.naturalHeight) canvas.height = img.naturalHeight;
-      canvas.getContext("2d")?.drawImage(img, 0, 0);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.globalAlpha = 1;
+      ctx.drawImage(img, 0, 0);
+      if (layer && overlay.opacity > 0) {
+        ctx.globalAlpha = overlay.opacity;
+        ctx.drawImage(layer.canvas, 0, 0, canvas.width, canvas.height);
+        ctx.globalAlpha = 1;
+      }
     };
     if (entry.loaded) draw(entry.img);
     else entry.ready.then(draw);
     return () => {
       live = false;
     };
-  }, [shown, cursor, request, warm]);
+  }, [shown, cursor, request, warm, layer, overlay.opacity]);
+
+  // A pinned readout belongs to one frame; drop it when the frame changes.
+  useEffect(() => setPin(null), [shown]);
 
   const bbox = meta?.bbox as BBox | undefined;
 
-  const handleMove = (event: PointerEvent<HTMLCanvasElement>) => {
+  const pixelOf = (event: MouseEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current!;
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: Math.floor(((event.clientX - rect.left) / rect.width) * canvas.width),
+      y: Math.floor(((event.clientY - rect.top) / rect.height) * canvas.height),
+      rect,
+    };
+  };
+
+  const handleMove = (event: MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas || !bbox) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = Math.floor(((event.clientX - rect.left) / rect.width) * canvas.width);
-    const y = Math.floor(((event.clientY - rect.top) / rect.height) * canvas.height);
+    const { x, y } = pixelOf(event);
     if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return onHover(null);
     const { lat, lon } = pixelToLatLon(x, y, canvas.width, canvas.height, bbox);
     onHover({ lat, lon, x, y, width: canvas.width, height: canvas.height });
   };
+
+  const handleClick = (event: MouseEvent<HTMLCanvasElement>) => {
+    if (!inspecting || !stageRef.current) return;
+    const { x, y } = pixelOf(event);
+    const stage = stageRef.current.getBoundingClientRect();
+    const left = Math.min(event.clientX - stage.left + 12, stage.width - 250);
+    const top = Math.min(event.clientY - stage.top + 12, stage.height - 190);
+    const canvas = canvasRef.current!;
+    setPin({ x, y, w: canvas.width, h: canvas.height, left: Math.max(8, left), top: Math.max(8, top) });
+  };
+
+  const hoverValue = hover && layer ? valueAt(layer.field, hover.x, hover.y) : NaN;
+  const pinLatLon = pin && bbox ? pixelToLatLon(pin.x, pin.y, pin.w, pin.h, bbox) : null;
+  const overlayNote =
+    overlay.kind === "error" && !hasTruth ? "No ground truth for this frame"
+      : overlay.kind === "error" && fieldsLoading && !layer ? "Loading error field…"
+      : null;
 
   return (
     <BrutalPanel
@@ -97,22 +168,24 @@ export function FramePlayer(props: Props) {
         </div>
       }
     >
-      <div className="player__stage">
+      <div className="player__stage" ref={stageRef}>
         <canvas
           id="frame-canvas"
           ref={canvasRef}
-          className="player__canvas"
+          className={`player__canvas ${inspecting ? "player__canvas--inspect" : ""}`}
           width={1125}
           height={875}
           role="img"
           aria-label={
             `${shownFrame?.synthetic ? "Synthetic" : "Observed"} frame ${shown + 1} of ${frames.length}, ` +
-            formatTimestamp(shownFrame?.timestamp)
+            formatTimestamp(shownFrame?.timestamp) +
+            (layer ? `, error overlay ${Math.round(overlay.opacity * 100)}%` : "")
           }
           onPointerMove={handleMove}
           onPointerLeave={() => onHover(null)}
+          onClick={handleClick}
         />
-        <div className="player__badges" aria-hidden="false">
+        <div className="player__badges">
           <BrutalBadge className="player__badge player__badge--tl" tone="inverted">
             #{String(shown + 1).padStart(3, "0")} / {String(frames.length).padStart(3, "0")}
           </BrutalBadge>
@@ -131,7 +204,19 @@ export function FramePlayer(props: Props) {
           >
             {shownFrame?.synthetic ? "Synthetic" : held ? `Held · ${formatClock(shownFrame?.timestamp)}` : "Observed"}
           </BrutalBadge>
+          {overlayNote && (
+            <BrutalBadge className="player__badge player__badge--br" tone="warning">{overlayNote}</BrutalBadge>
+          )}
         </div>
+        {pin && (
+          <PixelCard
+            x={pin.x} y={pin.y}
+            lat={pinLatLon?.lat ?? null} lon={pinLatLon?.lon ?? null}
+            fields={fields}
+            left={pin.left} top={pin.top}
+            onClose={() => setPin(null)}
+          />
+        )}
       </div>
 
       <div className="player__controls">
@@ -166,9 +251,28 @@ export function FramePlayer(props: Props) {
         </label>
 
         <span className="player__readout mono" aria-live="off">
-          {hover ? formatLatLon(hover.lat, hover.lon) : bbox ? "Hover the frame for coordinates" : ""}
+          {hover
+            ? formatLatLon(hover.lat, hover.lon) +
+              (layer ? ` · ${layer.signed ? "error" : "|error|"} ${formatK(hoverValue)}` : "")
+            : bbox ? "Hover the frame for coordinates" : ""}
         </span>
       </div>
+
+      <OverlayControls
+        state={overlay}
+        onChange={onOverlay}
+        errorUnavailable={errorUnavailable}
+        inspecting={inspecting}
+        onInspect={onInspect}
+      />
+      {layer && (
+        <Colorbar
+          colormap={overlay.colormap}
+          vmin={layer.vmin}
+          vmax={layer.vmax}
+          label={layer.signed ? "Model − truth (red = model too warm)" : "|Model − truth|"}
+        />
+      )}
 
       {children}
     </BrutalPanel>

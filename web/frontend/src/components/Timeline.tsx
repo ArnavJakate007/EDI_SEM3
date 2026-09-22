@@ -10,6 +10,8 @@ type Props = {
   manifest: Manifest;
   cursor: number;
   compact: boolean;                      // mobile: 60px, no timestamp track
+  /** Frames with a held-out observation (holdout runs); marked on the index track. */
+  truthIndices?: Set<number>;
   onSeek: (index: number) => void;
   onAction: (action: PlayerAction) => void;
   loadMeta: (index: number) => Promise<FrameMetadata | null>;
@@ -23,7 +25,7 @@ const THUMB_MIN_PX = 56;
  * equal slot (see lib/playback), so the tracks and the playhead line up exactly.
  * It is one ARIA slider: click or drag anywhere to seek, or use the keyboard.
  */
-export function Timeline({ manifest, cursor, compact, onSeek, onAction, loadMeta, peekMeta }: Props) {
+export function Timeline({ manifest, cursor, compact, truthIndices, onSeek, onAction, loadMeta, peekMeta }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -118,7 +120,10 @@ export function Timeline({ manifest, cursor, compact, onSeek, onAction, loadMeta
             frames.map((f, i) => (
               <span
                 key={i}
-                className={`timeline__tick ${f.synthetic ? "timeline__tick--synthetic" : ""}`}
+                className={
+                  `timeline__tick ${f.synthetic ? "timeline__tick--synthetic" : ""} ` +
+                  `${truthIndices?.has(i) ? "timeline__tick--truth" : ""}`
+                }
                 style={{ left: pct(i) }}
               />
             ))}
@@ -171,6 +176,12 @@ export function Timeline({ manifest, cursor, compact, onSeek, onAction, loadMeta
               <dd>{manifest.sensor}</dd>
               <dt>Coverage</dt>
               <dd className="mono">{hoverMeta ? `${hoverMeta.coverage_pct.toFixed(1)}%` : "…"}</dd>
+              {truthIndices && (
+                <>
+                  <dt>Truth</dt>
+                  <dd>{truthIndices.has(hoverIndex) ? "held-out observation" : "—"}</dd>
+                </>
+              )}
               <dt>Cloud</dt>
               <dd><CloudBadge meta={hoverMeta} frames={frames} loading={!hoverMeta} /></dd>
             </dl>

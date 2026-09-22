@@ -324,3 +324,92 @@ def test_a_report_without_the_verdict_says_to_rerun(tmp_path):
     r = client.get("/api/runs/r1/head-to-head")
     assert r.status_code == 404
     assert "re-run evaluate" in r.json()["detail"]
+
+
+# ----------------------------------------------------- holdout validation fields
+
+
+@pytest.fixture
+def holdout_client(tmp_path):
+    import torch
+
+    from sattsr.infer.pipeline import run_inference
+    from sattsr.infer.validation import render_validation_frames
+    from tests.conftest import make_goes_series
+    from tests.infer.test_pipeline import _checkpoint, _config
+
+    raw = tmp_path / "raw"
+    make_goes_series(raw, 5, step_minutes=30, size=48)
+    run_dir = tmp_path / "runs" / "val"
+    run_inference(_config(tmp_path), input_dir=raw, output_dir=run_dir,
+                  checkpoint=_checkpoint(tmp_path), factor=2,
+                  device=torch.device("cpu"), holdout=True)
+    render_run_frames(run_dir)
+    render_validation_frames(run_dir)
+    return TestClient(create_app(tmp_path / "runs")), run_dir
+
+
+def _decode(response) -> np.ndarray:
+    h, w = (int(v) for v in response.headers["x-field-shape"].split(","))
+    return np.frombuffer(response.content, dtype="<f4").reshape(h, w)
+
+
+@pytest.mark.parametrize("kind,var,nc", [
+    ("model", "brightness_temperature", "output.nc"),
+    ("truth", "truth", "validation.nc"),
+    ("farneback", "farneback", "validation.nc"),
+])
+def test_field_bytes_are_exactly_the_netcdf_values(holdout_client, kind, var, nc):
+    """The pixel inspector reads these bytes; they must equal NumPy's values bit for bit."""
+    import xarray as xr
+
+    client, run_dir = holdout_client
+    response = client.get(f"/api/runs/val/frames/1/field/{kind}")
+    assert response.status_code == 200
+    assert response.headers["x-field-units"] == "K"
+    served = _decode(response)
+    with xr.open_dataset(run_dir / nc) as ds:
+        expected = np.asarray(ds[var].isel(time=1).values, dtype=np.float32)
+    np.testing.assert_array_equal(served, expected)
+    # Spot-check one pixel the way the frontend indexes it: data[row * width + col].
+    row, col = 7, 11
+    flat = np.frombuffer(response.content, dtype="<f4")
+    assert flat[row * served.shape[1] + col] == expected[row, col]
+
+
+def test_fields_are_gzipped_when_the_client_accepts_it(holdout_client):
+    client, _ = holdout_client
+    response = client.get("/api/runs/val/frames/1/field/model",
+                          headers={"Accept-Encoding": "gzip"})
+    assert response.headers.get("content-encoding") == "gzip"
+    assert _decode(response).dtype == np.dtype("<f4")      # httpx decodes transparently
+
+
+def test_truth_for_an_observed_frame_is_404_not_nan(holdout_client):
+    client, _ = holdout_client
+    response = client.get("/api/runs/val/frames/0/field/truth")
+    assert response.status_code == 404
+    assert "no ground truth" in response.json()["detail"]
+
+
+def test_unknown_field_kind_is_rejected(holdout_client):
+    client, _ = holdout_client
+    assert client.get("/api/runs/val/frames/1/field/secret").status_code == 404
+
+
+def test_reference_pngs_and_validation_metrics_are_served(holdout_client):
+    client, _ = holdout_client
+    for kind in ("truth", "farneback"):
+        png = client.get(f"/api/runs/val/frames/1/{kind}.png")
+        assert png.status_code == 200 and png.content[:4] == b"\x89PNG"
+    payload = client.get("/api/runs/val/validation").json()
+    assert [f["index"] for f in payload["frames"]] == [1, 3]
+    assert "psnr" in payload["frames"][0]["model"]
+    listing = client.get("/api/runs").json()
+    assert listing[0]["has_validation"] is True
+
+
+def test_a_normal_run_has_no_validation(client):
+    assert client.get("/api/runs/insat-demo/validation").status_code == 404
+    assert client.get("/api/runs/insat-demo/frames/1/field/truth").status_code == 404
+    assert client.get("/api/runs/insat-demo/frames/1/field/model").status_code == 200

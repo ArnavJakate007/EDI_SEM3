@@ -1,6 +1,6 @@
 import { BrutalBadge, BrutalButton, BrutalCard } from "./brutal";
 import { sensorName } from "./Inspector";
-import type { HeadToHead, Manifest, RunSummary } from "../lib/api";
+import type { HeadToHead, Manifest, RunSummary, Validation } from "../lib/api";
 
 type Props = {
   runs: RunSummary[];
@@ -10,9 +10,18 @@ type Props = {
   onSensorFilter: (sensor: string | null) => void;
   manifest: Manifest | null;
   headToHead: HeadToHead | null;
+  validation: Validation | null;
 };
 
-export function Sidebar({ runs, runId, onRun, sensorFilter, onSensorFilter, manifest, headToHead }: Props) {
+export function Sidebar({ runs, runId, onRun, sensorFilter, onSensorFilter, manifest, headToHead, validation }: Props) {
+  // With no evaluation report, a holdout run can still state its own verdict:
+  // the mean per-frame PSNR margin against Farneback over its truth frames.
+  const holdoutMargin = (() => {
+    const pairs = (validation?.frames ?? [])
+      .filter((f) => f.model.psnr != null && f.farneback.psnr != null);
+    if (!pairs.length) return null;
+    return pairs.reduce((sum, f) => sum + (f.model.psnr! - f.farneback.psnr!), 0) / pairs.length;
+  })();
   const sensors = [...new Set(runs.map((r) => r.sensor))].sort();
   const visible = sensorFilter ? runs.filter((r) => r.sensor === sensorFilter) : runs;
 
@@ -75,6 +84,11 @@ export function Sidebar({ runs, runId, onRun, sensorFilter, onSensorFilter, mani
                 <BrutalBadge tone={headToHead.pooled_beats_farneback ? "success" : "critical"}>
                   {headToHead.pooled_margin_vs_farneback >= 0 ? "+" : ""}
                   {headToHead.pooled_margin_vs_farneback.toFixed(2)} {headToHead.metric.toUpperCase()}
+                </BrutalBadge>
+              ) : holdoutMargin !== null ? (
+                <BrutalBadge tone={holdoutMargin >= 0 ? "success" : "critical"}
+                  title={`Mean per-frame PSNR margin over ${validation!.frames.length} held-out frames`}>
+                  {holdoutMargin >= 0 ? "+" : ""}{holdoutMargin.toFixed(2)} PSNR
                 </BrutalBadge>
               ) : (
                 <span className="muted small">no verdict in report</span>
