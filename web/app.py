@@ -74,7 +74,9 @@ def _read_field(run_dir: Path, manifest_nc: str, index: int, kind: str) -> np.nd
                 detail="this run has no predicted variance; it was made by a model "
                        "without a variance head",
             )
-        if kind != "model" and not int(ds["has_truth"].values[index]):
+        # The has_truth gate belongs to the holdout references only; variance lives
+        # in the product itself and has no truth flag.
+        if kind in REFERENCE_KINDS and not int(ds["has_truth"].values[index]):
             raise HTTPException(status_code=404, detail="no ground truth for this frame")
         return np.ascontiguousarray(ds[var].isel(time=index).values, dtype="<f4")
 

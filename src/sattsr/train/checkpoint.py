@@ -38,6 +38,17 @@ def save_checkpoint(
     return out
 
 
+def checkpoint_has_variance_head(path: str | Path, *, map_location: str = "cpu") -> bool:
+    """Whether a checkpoint's weights include the variance head.
+
+    Read from the weights rather than a config flag, so loading a checkpoint never
+    depends on remembering which config trained it.
+    """
+    payload = torch.load(Path(path), map_location=map_location, weights_only=False)
+    state = payload.get("model_state", payload) if isinstance(payload, dict) else {}
+    return any(str(key).startswith("variance.") for key in state)
+
+
 def load_checkpoint(
     path: str | Path,
     model: nn.Module | None = None,

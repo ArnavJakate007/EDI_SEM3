@@ -78,7 +78,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--start", required=True, help="UTC start, e.g. 2025-01-05T00:00")
     parser.add_argument("--end", required=True, help="UTC end, inclusive")
-    parser.add_argument("--out", type=Path, default=Path("data/dmw/goes19"))
+    parser.add_argument("--out", type=Path, default=Path("data/dmw/goes19"),
+                        help="Directory the granules are written to.")
     parser.add_argument("--channel", default="C14",
                         help="ABI band (default C14, 11.2 um: closest to the C13 imagery)")
     return parser.parse_args(argv)

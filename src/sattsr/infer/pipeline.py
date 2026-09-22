@@ -29,7 +29,7 @@ from sattsr.io.base import Frame
 from sattsr.io.registry import get_reader
 from sattsr.io.writer import write_frames_nc
 from sattsr.models.interpolator import build_model
-from sattsr.train.checkpoint import load_checkpoint
+from sattsr.train.checkpoint import checkpoint_has_variance_head, load_checkpoint
 
 log = logging.getLogger(__name__)
 
@@ -159,7 +159,13 @@ def run_inference(
         input_cadence = cadence * factor
         log.info("holdout: %d input frames, %d held out as truth", len(originals), len(held_out))
 
-    model = build_model(config.model)
+    # The architecture follows the checkpoint, not the config: a run should never
+    # fail because the sensor config does not happen to mention the variance head.
+    model_cfg = config.model
+    if checkpoint_has_variance_head(checkpoint) and not model_cfg.variance_head:
+        log.info("checkpoint carries a variance head; enabling it")
+        model_cfg = model_cfg.model_copy(update={"variance_head": True})
+    model = build_model(model_cfg)
     load_checkpoint(checkpoint, model, map_location=str(device))
     model.eval().to(device)
 

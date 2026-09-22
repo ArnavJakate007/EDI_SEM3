@@ -166,7 +166,8 @@ def test_bundle_talks_to_the_documented_endpoints():
 def test_bundle_is_built_from_the_current_frontend_source():
     """Catches a stale bundle: one built before these Phase 1 components existed."""
     js = (STATIC / "app.js").read_text(encoding="utf-8")
-    for marker in ("Frame player", "80° zenith limit", "± obs", "Needs backend data"):
+    for marker in ("Frame player", "80° zenith limit", "± obs", "Region inspector",
+                   "Predicted σ (K)", "NOAA operational"):
         assert marker in js, marker
 
 
@@ -540,3 +541,38 @@ def test_the_wind_report_names_its_reference_and_scores_each_set(holdout_client,
     assert payload["reference"]["count"] == 0
     assert "fetch_dmw" in payload["reference"]["note"]
     assert (run_dir / "amv" / "001.json").is_file(), "the report is memoised beside the run"
+
+
+def test_variance_is_served_from_the_product_not_the_validation_file(tmp_path):
+    """Regression: the has_truth gate was applied to every non-model field."""
+    import numpy as np
+    import torch
+
+    from sattsr.config import ModelConfig
+    from sattsr.infer.pipeline import run_inference
+    from sattsr.models.interpolator import build_model
+    from sattsr.train.checkpoint import save_checkpoint
+    from tests.conftest import make_goes_series
+    from tests.infer.test_pipeline import _config
+
+    cfg = ModelConfig(base_channels=8, scales=[2, 1], use_raft_init=False, variance_head=True)
+    checkpoint = save_checkpoint(tmp_path / "var.pt", model=build_model(cfg), epoch=0, best_metric=0.0)
+    config = _config(tmp_path)
+    config.model.variance_head = True
+
+    raw = tmp_path / "raw"
+    make_goes_series(raw, 5, step_minutes=30, size=48)
+    manifest = run_inference(config, input_dir=raw, output_dir=tmp_path / "runs" / "v",
+                             checkpoint=checkpoint, factor=2, device=torch.device("cpu"),
+                             holdout=True)
+    assert manifest.has_variance is True
+
+    client = TestClient(create_app(tmp_path / "runs"))
+    for index in (0, 1):
+        response = client.get(f"/api/runs/v/frames/{index}/field/variance")
+        assert response.status_code == 200, response.text
+        h, w = (int(v) for v in response.headers["x-field-shape"].split(","))
+        values = np.frombuffer(response.content, dtype="<f4").reshape(h, w)
+        assert np.isfinite(values).all()
+    listing = client.get("/api/runs").json()
+    assert listing[0]["has_variance"] is True
