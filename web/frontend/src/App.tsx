@@ -313,7 +313,7 @@ export function App() {
         <TabBar active={tab} onChange={setTab} />
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="analysis__panel">
           {tab === "metrics" ? (
-            <MetricsTab summary={summary} theme={theme} />
+            <MetricsTab summary={summary} validation={validation} runId={manifest?.run_id ?? "run"} theme={theme} />
           ) : tab === "error" ? (
             manifest ? (
               <ErrorTab
