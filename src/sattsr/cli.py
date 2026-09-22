@@ -256,6 +256,11 @@ def serve(
         Path("cache"), "--cache-dir",
         help="Preprocessing cache the ingest monitor reads its status from.",
     ),
+    dmw_dir: Path = typer.Option(
+        Path("data/dmw/goes19"), "--dmw-dir",
+        help="NOAA operational winds (ABI-L2-DMW) the derived winds are compared with. "
+             "Fetch them with scripts/fetch_dmw.py.",
+    ),
     host: str = typer.Option("127.0.0.1", "--host"),
     port: int = typer.Option(8000, "--port"),
 ) -> None:
@@ -264,7 +269,8 @@ def serve(
 
     from web.app import create_app
 
-    uvicorn.run(create_app(runs_dir, cache_dir=cache_dir), host=host, port=port)
+    uvicorn.run(create_app(runs_dir, cache_dir=cache_dir, dmw_dir=dmw_dir),
+                host=host, port=port)
 
 
 @app.command()

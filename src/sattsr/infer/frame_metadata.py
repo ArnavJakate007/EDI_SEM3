@@ -89,6 +89,27 @@ def grid_bbox(lat: np.ndarray, lon: np.ndarray) -> list[float]:
     ]
 
 
+def grid_from_nc(nc_path: str | Path) -> "TargetGrid":
+    """Rebuild the target grid from a product's own coordinates.
+
+    Lets anything reading a run (the API included) work out the geometry without
+    being handed the sensor config the run was made with.
+    """
+    import xarray as xr
+
+    from sattsr.geo.grid import TargetGrid
+
+    with xr.open_dataset(nc_path) as ds:
+        lat = np.asarray(ds["lat"].values, dtype=np.float64)
+        lon = np.asarray(ds["lon"].values, dtype=np.float64)
+    bbox = grid_bbox(lat, lon)
+    resolution = float(np.median(np.abs(np.diff(lat)))) if lat.size > 1 else 0.0
+    return TargetGrid(
+        lat_min=bbox[1], lat_max=bbox[3], lon_min=bbox[0], lon_max=bbox[2],
+        resolution_deg=resolution,
+    )
+
+
 def frame_metadata(
     nc_path: str | Path,
     index: int,

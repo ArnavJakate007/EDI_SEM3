@@ -15,8 +15,10 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from sattsr import __version__
+from sattsr.config import NormalizationConfig
 from sattsr.infer.export import EXPORT_DIRNAME, BATCH_FORMATS, ExportRegistry, animated_webp, frame_netcdf, run_export
-from sattsr.infer.frame_metadata import SUBSATELLITE_LON, frame_metadata
+from sattsr.eval.amv_run import cached_amv_report
+from sattsr.infer.frame_metadata import SUBSATELLITE_LON, frame_metadata, grid_from_nc
 from sattsr.infer.pipeline import read_manifest
 from sattsr.infer.validation import REFERENCE_KINDS, VALIDATION_JSON, VALIDATION_NC
 from sattsr.monitor import RequestStats, gpu_status, host_status, ingest_status, recent_scans
@@ -88,13 +90,16 @@ def create_app(
     *,
     static_dir: Path | None = None,
     cache_dir: str | Path = "cache",
+    dmw_dir: str | Path = "data/dmw/goes19",
 ) -> FastAPI:
     """Build the API over a directory of inference runs.
 
-    `cache_dir` is the preprocessing cache the monitor reads ingest status from.
+    `cache_dir` is the preprocessing cache the monitor reads ingest status from, and
+    `dmw_dir` holds NOAA's operational winds the derived winds are judged against.
     """
     runs_root = Path(runs_dir)
     cache_root = Path(cache_dir)
+    dmw_root = Path(dmw_dir)
     static_root = Path(static_dir) if static_dir else Path(__file__).parent / "static"
 
     app = FastAPI(title="sattsr dashboard", version=__version__)
@@ -182,6 +187,26 @@ def create_app(
         meta["timestamp"] = manifest.frames[index]["timestamp"]
         meta["subsatellite_lon"] = SUBSATELLITE_LON.get(manifest.sensor)
         return meta
+
+    @app.get("/api/runs/{run_id}/frames/{index}/amv")
+    def frame_amv(run_id: str, index: int) -> JSONResponse:
+        """Winds derived for this synthetic frame, against NOAA's operational winds.
+
+        Tracking a full-resolution pair takes seconds, so each frame's report is
+        memoised beside the run after the first request.
+        """
+        run_dir = _safe_run_dir(runs_root, run_id)
+        nc = _require_file(run_dir / read_manifest(run_dir).output_nc, "no NetCDF product")
+        try:
+            report = cached_amv_report(
+                run_dir, index, grid_from_nc(nc),
+                dmw_dir=dmw_root, data_range=NormalizationConfig().data_range,
+            )
+        except IndexError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return JSONResponse(report)
 
     @app.get("/api/runs/{run_id}/frames/{index}/field/{kind}")
     def frame_field(run_id: str, index: int, kind: str, request: Request) -> Response:

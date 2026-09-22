@@ -512,3 +512,31 @@ def test_ingest_status_says_so_when_there_is_no_cache(tmp_path):
     client = TestClient(create_app(tmp_path / "runs", cache_dir=tmp_path / "nope"))
     payload = client.get("/api/ingest/status").json()
     assert payload["exists"] is False and payload["sensors"] == []
+
+
+# ------------------------------------------------------------ wind validation
+
+
+def test_winds_are_only_compared_for_synthetic_frames(holdout_client):
+    client, _ = holdout_client
+    observed = client.get("/api/runs/val/frames/0/amv")
+    assert observed.status_code == 400
+    assert "synthetic" in observed.json()["detail"]
+    assert client.get("/api/runs/val/frames/99/amv").status_code == 404
+
+
+def test_the_wind_report_names_its_reference_and_scores_each_set(holdout_client, tmp_path):
+    client, run_dir = holdout_client
+    payload = client.get("/api/runs/val/frames/1/amv").json()
+
+    assert payload["index"] == 1 and payload["bracket"] == [0, 2]
+    labels = [s["label"] for s in payload["sets"]]
+    assert labels == ["observed", "model", "truth"], "all three must be reported together"
+    for entry in payload["sets"]:
+        assert set(entry["comparison"]) >= {"matched", "speed_bias", "direction_mae", "vector_rmse"}
+
+    # No operational granules in this fixture, so the report says so rather than
+    # inventing a reference.
+    assert payload["reference"]["count"] == 0
+    assert "fetch_dmw" in payload["reference"]["note"]
+    assert (run_dir / "amv" / "001.json").is_file(), "the report is memoised beside the run"

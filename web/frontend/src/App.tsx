@@ -9,6 +9,7 @@ import { Header, type Mode } from "./components/Header";
 import { Inspector } from "./components/Inspector";
 import { MetricsTab } from "./components/MetricsTab";
 import { MonitorTab } from "./components/MonitorTab";
+import { MotionTab } from "./components/MotionTab";
 import { Overlay } from "./components/Overlay";
 import { PendingTab } from "./components/PendingTab";
 import { Sidebar } from "./components/Sidebar";
@@ -369,6 +370,20 @@ export function App() {
                   seek(i);
                 }}
                 bbox={(meta.data?.bbox as BBox | undefined) ?? null}
+              />
+            ) : null
+          ) : tab === "motion" ? (
+            manifest ? (
+              <MotionTab
+                manifest={manifest}
+                shown={shown}
+                bbox={(meta.data?.bbox as BBox | undefined) ?? null}
+                theme={theme}
+                onSeek={(i) => {
+                  setPlaying(false);
+                  setSeries("interpolated");
+                  seek(i);
+                }}
               />
             ) : null
           ) : tab === "monitor" ? (

@@ -89,6 +89,35 @@ export type HeadToHead = {
   categories_won: string[];
 };
 
+export type Wind = {
+  lat: number; lon: number; u: number; v: number; speed: number; direction: number;
+};
+
+export type WindComparison = {
+  matched: number; derived: number; reference: number;
+  speed_bias: number | null; speed_mae: number | null; direction_mae: number | null;
+  vector_rmse: number | null; radius_km: number;
+};
+
+export type WindSet = {
+  label: "observed" | "model" | "truth";
+  count: number;
+  mean_speed: number | null;
+  comparison: WindComparison;
+  winds: Wind[];
+};
+
+export type AmvReport = {
+  index: number;
+  timestamp: string;
+  bracket: [number, number];
+  step_px: number;
+  reference: {
+    source: string | null; product: string; count: number; winds: Wind[]; note: string | null;
+  };
+  sets: WindSet[];
+};
+
 export type Health = {
   status?: string;
   version: string;
@@ -179,6 +208,8 @@ export const api = {
     getField(`/api/runs/${enc(runId)}/frames/${index}/field/${kind}`, signal),
   validation: (runId: string) => getJSON<Validation>(`/api/runs/${enc(runId)}/validation`),
   ingestStatus: () => getJSON<IngestStatus>("/api/ingest/status"),
+  amv: (runId: string, index: number) =>
+    getJSON<AmvReport>(`/api/runs/${enc(runId)}/frames/${index}/amv`),
   frameDownloadUrl: (runId: string, index: number) =>
     `/api/runs/${enc(runId)}/frames/${index}/download.nc`,
   animationUrl: (runId: string, kind: "original" | "interpolated", ext: "gif" | "webp") =>

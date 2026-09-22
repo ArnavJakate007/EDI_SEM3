@@ -11,25 +11,16 @@ type Pending = {
 // What each not-yet-built view is waiting on, stated plainly so nobody mistakes
 // an empty tab for a result. Blocked = needs data or a model the pipeline does
 // not produce yet, not just frontend work.
-const PENDING: Record<Exclude<TabId, "metrics" | "error" | "monitor">, Pending> = {
+const PENDING: Record<Exclude<TabId, "metrics" | "error" | "monitor" | "motion">, Pending> = {
   confidence: {
     title: "Uncertainty",
     phase: 4,
     blocked: true,
     needs: ["A variance (σ²) head on the model. It does not exist yet, so there is nothing to display."],
   },
-  motion: {
-    title: "Motion & AMV validation",
-    phase: 5,
-    blocked: true,
-    needs: [
-      "Optical-flow fields exported from inference (RAFT-lite runs, but its output is discarded)",
-      "ISRO rapid-scan AMV reference data (INSAT-3DR ingestion is still at 0 frames)",
-    ],
-  },
 };
 
-export function PendingTab({ tab }: { tab: Exclude<TabId, "metrics" | "error" | "monitor"> }) {
+export function PendingTab({ tab }: { tab: Exclude<TabId, "metrics" | "error" | "monitor" | "motion"> }) {
   const p = PENDING[tab];
   return (
     <BrutalPanel
