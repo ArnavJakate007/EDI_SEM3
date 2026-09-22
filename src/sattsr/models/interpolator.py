@@ -13,6 +13,35 @@ from sattsr.models.ifnet import IFNet
 
 _RESIDUAL_LIMIT = 0.5
 
+#: Bounds on predicted log-variance (normalised units). exp(-9) ~ 1e-4 and exp(1) ~ 2.7
+#: keep sigma inside a sane range and stop NLL from running away to +/-inf early in
+#: training, when the cheapest way to cut the loss is to claim infinite uncertainty.
+_LOG_VAR_MIN = -9.0
+_LOG_VAR_MAX = 1.0
+
+
+class VarianceHead(nn.Module):
+    """Per-pixel log-variance of the prediction, from the refinement's inputs.
+
+    Deliberately tiny: it estimates how wrong the frame is, it does not help make
+    the frame. Sharing the refinement's inputs keeps it ~10k parameters.
+    """
+
+    def __init__(self, in_ch: int, channels: int = 16) -> None:
+        super().__init__()
+        self.body = nn.Sequential(
+            conv_block(in_ch, channels, 3, 2, 1),
+            ResBlock(channels),
+            nn.Conv2d(channels, channels, 3, 1, 1),
+            nn.PReLU(channels),
+        )
+        self.out = nn.Conv2d(channels, 1, 3, 1, 1)
+
+    def forward(self, x: Tensor) -> Tensor:
+        h = self.body(x)
+        h = F.interpolate(h, size=x.shape[-2:], mode="bilinear", align_corners=False)
+        return torch.clamp(self.out(h), _LOG_VAR_MIN, _LOG_VAR_MAX)
+
 
 class RefineNet(nn.Module):
     """Small U-Net that predicts a bounded correction to the fused frame."""
@@ -46,6 +75,7 @@ class FrameInterpolator(nn.Module):
         self.ifnet = IFNet(cfg)
         # i0, i2, warped0, warped2, merged, mask
         self.refine = RefineNet(in_ch=6, channels=max(cfg.base_channels // 2, 8))
+        self.variance = VarianceHead(in_ch=6) if cfg.variance_head else None
 
     @property
     def size_multiple(self) -> int:
@@ -77,6 +107,10 @@ class FrameInterpolator(nn.Module):
         )
         out["residual"] = residual
         out["pred"] = torch.clamp(out["merged"] + residual, 0.0, 1.0)
+        if self.variance is not None:
+            out["log_var"] = self.variance(
+                torch.cat([i0, i2, out["warped0"], out["warped2"], out["merged"], out["mask"]], dim=1)
+            )
         return out
 
     @torch.no_grad()

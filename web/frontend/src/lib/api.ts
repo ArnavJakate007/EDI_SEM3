@@ -89,7 +89,53 @@ export type HeadToHead = {
   categories_won: string[];
 };
 
-export type Health = { status: string; version: string };
+export type Health = {
+  status?: string;
+  version: string;
+  uptime_seconds?: number;
+  requests?: number;
+  errors?: number;
+  error_rate?: number;
+  latency_ms?: { p50: number | null; p95: number | null; max: number | null; samples: number };
+  queue_depth?: number;
+  gpu?: {
+    available: boolean; reason?: string; name?: string;
+    used_mb?: number; total_mb?: number; used_pct?: number;
+  };
+  host?: {
+    cpu_percent?: number; ram_used_pct?: number; rss_mb?: number;
+    disk_free_gb?: number; disk_used_pct?: number; error?: string;
+  };
+};
+
+export type IngestSensor = {
+  sensor: string;
+  frames?: number;
+  first?: string | null;
+  last?: string | null;
+  days?: number;
+  bytes?: number;
+  error?: string;
+};
+
+export type IngestStatus = {
+  cache_dir: string;
+  exists: boolean;
+  sensors: IngestSensor[];
+  recent: Array<{ sensor: string; timestamp: string; path: string; bytes: number; state: string }>;
+};
+
+export type ExportJob = {
+  job_id: string;
+  run_id: string;
+  format: "nc" | "png";
+  state: "queued" | "running" | "done" | "failed";
+  done: number;
+  total: number;
+  created_at: string;
+  error: string | null;
+  filename: string | null;
+};
 
 const enc = encodeURIComponent;
 
@@ -118,6 +164,8 @@ async function getJSON<T>(url: string, signal?: AbortSignal): Promise<T | null> 
 
 export const api = {
   health: () => getJSON<Health>("/api/health"),
+  /** Full service health: request stats, export queue, GPU and host. */
+  modelHealth: () => getJSON<Health>("/api/health/model"),
   runs: () => getJSON<RunSummary[]>("/api/runs"),
   manifest: (runId: string) => getJSON<Manifest>(`/api/runs/${enc(runId)}`),
   report: (runId: string) => getJSON<{ summary?: ReportSummary }>(`/api/runs/${enc(runId)}/report`),
@@ -130,5 +178,25 @@ export const api = {
   field: (runId: string, index: number, kind: FieldKind, signal?: AbortSignal) =>
     getField(`/api/runs/${enc(runId)}/frames/${index}/field/${kind}`, signal),
   validation: (runId: string) => getJSON<Validation>(`/api/runs/${enc(runId)}/validation`),
+  ingestStatus: () => getJSON<IngestStatus>("/api/ingest/status"),
+  frameDownloadUrl: (runId: string, index: number) =>
+    `/api/runs/${enc(runId)}/frames/${index}/download.nc`,
+  animationUrl: (runId: string, kind: "original" | "interpolated", ext: "gif" | "webp") =>
+    `/api/runs/${enc(runId)}/animations/${kind}.${ext}`,
+  startExport: async (runId: string, body: { format: string; start: number; end: number }) => {
+    try {
+      const response = await fetch(`/api/runs/${enc(runId)}/exports`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) return null;
+      return (await response.json()) as ExportJob;
+    } catch {
+      return null;
+    }
+  },
+  exportStatus: (jobId: string) => getJSON<ExportJob>(`/api/exports/${enc(jobId)}`),
+  exportDownloadUrl: (jobId: string) => `/api/exports/${enc(jobId)}/download`,
   downloadUrl: (runId: string) => `/api/runs/${enc(runId)}/download`,
 };

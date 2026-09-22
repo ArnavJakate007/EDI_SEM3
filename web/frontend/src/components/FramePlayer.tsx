@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { BrutalBadge, BrutalButton, BrutalPanel, BrutalSelect } from "./brutal";
 import { CloudBadge } from "./CloudBadge";
 import { Colorbar } from "./Colorbar";
@@ -28,6 +28,8 @@ type Props = {
   meta: FrameMetadata | null;
   metaLoading: boolean;
   hover: HoverPoint | null;
+  /** Shared so the WebM recorder can capture the same canvas. */
+  canvasRef?: RefObject<HTMLCanvasElement | null>;
   overlay: OverlayState;
   onOverlay: (next: OverlayState) => void;
   /** Run-level reason the error overlay cannot be used, or null. */
@@ -55,12 +57,13 @@ type Props = {
  */
 export function FramePlayer(props: Props) {
   const {
-    manifest, cursor, shown, playing, speedIndex, series, meta, metaLoading, hover,
+    manifest, cursor, shown, playing, speedIndex, series, meta, metaLoading, hover, canvasRef: sharedRef,
     overlay, onOverlay, errorUnavailable, hasTruth, fields, fieldsLoading, inspecting, onInspect,
     onTogglePlay, onStep, onSeek, onSpeed, onSeries, onHover, children,
   } = props;
 
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const ownRef = useRef<HTMLCanvasElement>(null);
+  const canvasRef = sharedRef ?? ownRef;
   const stageRef = useRef<HTMLDivElement>(null);
   const [pin, setPin] = useState<{ x: number; y: number; w: number; h: number; left: number; top: number } | null>(null);
   const frames = manifest.frames;

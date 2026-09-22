@@ -17,6 +17,7 @@ from sattsr.infer.validation import (
     VALIDATION_NC,
     build_validation,
     match_truth,
+    reliability_bins,
     render_validation_frames,
     split_holdout,
 )
@@ -83,7 +84,7 @@ def test_synthetic_frame_in_a_gap_gets_no_truth():
     # Inputs at 0, 20, 60 (a gap); synthetic at 10 and 40; truth only exists at 10.
     frames = _frames([0, 10, 20, 40, 60])
     flags = [False, True, False, True, False]
-    truth, farneback, records = build_validation(
+    truth, farneback, records, _ = build_validation(
         frames, flags, _frames([10, 30, 50]), cadence_minutes=10, data_range=150.0,
     )
     assert [r["index"] for r in records] == [1]
@@ -94,7 +95,7 @@ def test_synthetic_frame_in_a_gap_gets_no_truth():
 def test_farneback_uses_the_same_bracket_and_fraction_as_the_model():
     frames = _frames([0, 10, 20, 30, 40])
     flags = [False, True, True, True, False]      # factor 4
-    _, farneback, records = build_validation(
+    _, farneback, records, _ = build_validation(
         frames, flags, _frames([10, 20, 30]), cadence_minutes=10, data_range=150.0,
     )
     assert [r["t"] for r in records] == [0.25, 0.5, 0.75]
@@ -105,7 +106,7 @@ def test_farneback_uses_the_same_bracket_and_fraction_as_the_model():
 def test_records_hold_model_and_farneback_metrics():
     frames = _frames([0, 10, 20])
     frames[1] = Frame(frames[1].timestamp, frames[1].bt + 1.0, "goes19", Path("x.nc"))
-    _, _, records = build_validation(
+    _, _, records, _ = build_validation(
         frames, [False, True, False], _frames([10]), cadence_minutes=10, data_range=150.0,
     )
     model = records[0]["model"]
@@ -169,3 +170,38 @@ def test_a_normal_run_writes_no_validation(tmp_path):
     assert manifest.holdout is False and manifest.validation_nc is None
     assert not (out / VALIDATION_NC).exists()
     assert render_validation_frames(out) == 0
+
+
+# -------------------------------------------------------------- calibration bins
+
+
+def test_a_calibrated_model_lands_on_the_diagonal():
+    """Errors drawn with the predicted sigma must give observed RMS ~= sigma."""
+    rng = np.random.default_rng(0)
+    sigma = np.repeat(np.array([0.5, 1.0, 2.0, 4.0]), 4000)
+    error = rng.normal(0.0, sigma)
+
+    bins = reliability_bins(sigma, error, bins=4)
+    assert len(bins) == 4
+    for b in bins:
+        assert b["observed"] == pytest.approx(b["predicted"], rel=0.08)
+
+
+def test_an_overconfident_model_sits_above_the_diagonal():
+    rng = np.random.default_rng(1)
+    sigma = np.full(8000, 1.0)
+    error = rng.normal(0.0, 3.0, size=8000)      # three times the claimed spread
+    bins = reliability_bins(sigma, error, bins=4)
+    assert bins and all(b["observed"] > b["predicted"] * 2 for b in bins)
+
+
+def test_bins_ignore_nan_and_zero_sigma_pixels():
+    sigma = np.array([np.nan, 0.0, 1.0, 1.0, 1.0] * 40, dtype=np.float64)
+    error = np.array([5.0, 5.0, 1.0, -1.0, 1.0] * 40, dtype=np.float64)
+    bins = reliability_bins(sigma, error, bins=2)
+    assert bins and all(b["predicted"] == pytest.approx(1.0) for b in bins)
+    assert sum(b["n"] for b in bins) == 120
+
+
+def test_no_bins_without_enough_pixels():
+    assert reliability_bins(np.array([1.0, 2.0]), np.array([0.1, 0.2])) == []

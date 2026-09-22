@@ -413,3 +413,102 @@ def test_a_normal_run_has_no_validation(client):
     assert client.get("/api/runs/insat-demo/validation").status_code == 404
     assert client.get("/api/runs/insat-demo/frames/1/field/truth").status_code == 404
     assert client.get("/api/runs/insat-demo/frames/1/field/model").status_code == 200
+
+
+# ------------------------------------------------------ export and monitoring
+
+
+def test_a_single_frame_downloads_as_its_own_netcdf(client):
+    response = client.get("/api/runs/insat-demo/frames/2/download.nc")
+    assert response.status_code == 200
+    assert response.content[:3] in (b"CDF", b"\x89HD")
+    assert "insat-demo-002.nc" in response.headers["content-disposition"]
+
+
+def test_an_out_of_range_frame_download_is_404(client):
+    assert client.get("/api/runs/insat-demo/frames/99/download.nc").status_code == 404
+
+
+def test_animations_are_offered_as_royalty_free_webp(client):
+    response = client.get("/api/runs/insat-demo/animations/interpolated.webp")
+    assert response.status_code == 200
+    assert response.content[:4] == b"RIFF" and response.content[8:12] == b"WEBP"
+    assert client.get("/api/runs/insat-demo/animations/sideways.webp").status_code == 404
+
+
+def test_a_batch_export_runs_and_can_be_downloaded(client):
+    import zipfile
+    from io import BytesIO
+
+    job = client.post("/api/runs/insat-demo/exports",
+                      json={"format": "png", "start": 0, "end": 2}).json()
+    assert job["total"] == 3 and job["run_id"] == "insat-demo"
+
+    # TestClient runs background tasks before the response is returned to us.
+    status = client.get(f"/api/exports/{job['job_id']}").json()
+    assert status["state"] == "done", status
+    payload = client.get(f"/api/exports/{job['job_id']}/download")
+    assert payload.status_code == 200
+    with zipfile.ZipFile(BytesIO(payload.content)) as zf:
+        assert len(zf.namelist()) == 3
+
+
+def test_export_requests_are_validated(client):
+    assert client.post("/api/runs/insat-demo/exports", json={"format": "mp4"}).status_code == 400
+    assert client.post("/api/runs/insat-demo/exports",
+                       json={"start": 3, "end": 1}).status_code == 400
+    assert client.get("/api/exports/deadbeef").status_code == 404
+
+
+def test_health_reports_measured_numbers_only(client):
+    client.get("/api/runs")                       # generate some traffic to measure
+    health = client.get("/api/health/model").json()
+    assert health["requests"] >= 1
+    assert health["errors"] == 0 and health["error_rate"] == 0.0
+    assert health["latency_ms"]["samples"] >= 1
+    assert health["queue_depth"] == 0
+    assert "available" in health["gpu"]
+    assert "disk_free_gb" in health["host"] or "error" in health["host"]
+
+
+def test_failed_requests_show_up_in_the_error_rate(tmp_path):
+    from sattsr.monitor import RequestStats
+
+    stats = RequestStats()
+    stats.record(0.01, failed=False)
+    stats.record(0.02, failed=True)
+    snap = stats.snapshot()
+    assert snap["requests"] == 2 and snap["errors"] == 1 and snap["error_rate"] == 0.5
+    assert snap["latency_ms"]["p50"] is not None
+
+
+def test_ingest_status_reads_the_cache_index(tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    import numpy as np
+
+    from sattsr.data.index import FrameRef, save_index
+
+    cache = tmp_path / "cache" / "goes19"
+    cache.mkdir(parents=True)
+    t0 = datetime(2025, 3, 1, tzinfo=timezone.utc)
+    refs = []
+    for i in range(3):
+        ts = t0 + timedelta(hours=12 * i)
+        path = cache / f"{i}.npy"
+        np.save(path, np.zeros((4, 4), dtype=np.float32))
+        refs.append(FrameRef(ts, path, "goes19"))
+    save_index(refs, cache / "index.json")
+
+    client = TestClient(create_app(tmp_path / "runs", cache_dir=tmp_path / "cache"))
+    payload = client.get("/api/ingest/status").json()
+    sensor = payload["sensors"][0]
+    assert sensor["sensor"] == "goes19" and sensor["frames"] == 3 and sensor["days"] == 2
+    assert sensor["bytes"] > 0
+    assert payload["recent"][0]["state"] == "cached"
+
+
+def test_ingest_status_says_so_when_there_is_no_cache(tmp_path):
+    client = TestClient(create_app(tmp_path / "runs", cache_dir=tmp_path / "nope"))
+    payload = client.get("/api/ingest/status").json()
+    assert payload["exists"] is False and payload["sensors"] == []

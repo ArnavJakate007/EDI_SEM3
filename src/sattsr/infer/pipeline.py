@@ -23,7 +23,7 @@ from sattsr import __version__
 from sattsr.config import Config
 from sattsr.data.index import build_index, load_or_scan_index
 from sattsr.geo.grid import TargetGrid
-from sattsr.infer.recursive import interpolate_sequence
+from sattsr.infer.recursive import densify
 from sattsr.infer.validation import build_validation, split_holdout, write_validation
 from sattsr.io.base import Frame
 from sattsr.io.registry import get_reader
@@ -161,11 +161,21 @@ def run_inference(
     load_checkpoint(checkpoint, model, map_location=str(device))
     model.eval().to(device)
 
-    frames, flags = interpolate_sequence(
+    frames, flags, variances = densify(
         originals, model,
         factor=factor, device=device, norm=config.data.normalization,
         tile_size=config.train.tile_size, tile_overlap=config.train.tile_overlap,
+        want_variance=model.variance is not None,
     )
+
+    # One stack aligned with the frames. Observed frames carry no model uncertainty,
+    # so they are zero rather than NaN: zero is the honest answer for an observation.
+    variance_stack: np.ndarray | None = None
+    if any(v is not None for v in variances):
+        shape = frames[0].bt.shape
+        variance_stack = np.stack([
+            v if v is not None else np.zeros(shape, dtype=np.float32) for v in variances
+        ])
 
     output_nc = run_dir / "output.nc"
     write_frames_nc(
@@ -177,17 +187,19 @@ def run_inference(
             "interpolation_factor": factor,
             "input_cadence_minutes": input_cadence,
         },
+        variance=variance_stack,
     )
 
     validation_nc: str | None = None
     if holdout:
-        truth, farneback, records = build_validation(
+        truth, farneback, records, reliability = build_validation(
             frames, flags, held_out,
             cadence_minutes=cadence, data_range=config.data.normalization.data_range,
+            variance=variance_stack,
         )
         validation_nc = write_validation(
             run_dir, frames, truth, farneback, records, grid,
-            factor=factor, cadence_minutes=cadence,
+            factor=factor, cadence_minutes=cadence, reliability=reliability,
         ).name
         log.info("holdout: ground truth for %d of %d synthetic frames",
                  len(records), sum(flags))

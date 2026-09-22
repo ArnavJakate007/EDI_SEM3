@@ -54,6 +54,8 @@ class ModelConfig(_Base):
     flow_channels: int = 96
     flow_radius: int = 3
     flow_iters: int = 4
+    #: Predict a per-pixel variance alongside the frame (trained with Gaussian NLL).
+    variance_head: bool = False
 
 
 class LossConfig(_Base):
@@ -62,6 +64,10 @@ class LossConfig(_Base):
     w_smooth: float = 0.05
     w_consistency: float = 0.10
     w_radiometric: float = 0.05
+    #: Gaussian negative log-likelihood on (pred, log_var). When > 0 it replaces the
+    #: Charbonnier reconstruction term, which is what makes the variance head learn
+    #: anything: NLL is the only objective that rewards an honest variance.
+    w_nll: float = 0.0
 
 
 class TrainConfig(_Base):

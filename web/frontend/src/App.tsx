@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrutalPanel } from "./components/brutal";
 import { ErrorTab } from "./components/ErrorTab";
+import { ExportPanel } from "./components/ExportPanel";
 import { Footer } from "./components/Footer";
 import { FramePlayer, type HoverPoint, type Series } from "./components/FramePlayer";
 import { GeoMap } from "./components/GeoMap";
 import { Header, type Mode } from "./components/Header";
 import { Inspector } from "./components/Inspector";
 import { MetricsTab } from "./components/MetricsTab";
+import { MonitorTab } from "./components/MonitorTab";
 import { Overlay } from "./components/Overlay";
 import { PendingTab } from "./components/PendingTab";
 import { Sidebar } from "./components/Sidebar";
 import { TabBar, type TabId } from "./components/TabBar";
 import { Timeline } from "./components/Timeline";
+import { useCanvasRecorder } from "./hooks/useCanvasRecorder";
 import { useFields } from "./hooks/useFields";
 import { useFrameMetadata } from "./hooks/useFrameMetadata";
 import { useLayout } from "./hooks/useMediaQuery";
@@ -58,6 +61,8 @@ export function App() {
   const [series, setSeries] = useState<Series>("interpolated");
   const [hover, setHover] = useState<HoverPoint | null>(null);
   const [overlay, setOverlay] = useState<OverlayState>(DEFAULT_OVERLAY);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const recorder = useCanvasRecorder();
   const [inspecting, setInspecting] = useState(false);
 
   const [mode, setMode] = useState<Mode>("research");
@@ -177,6 +182,29 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [act, runsOpen, detailsOpen]);
 
+  // Recording plays the run through once and stops at the end, so the WebM holds
+  // exactly one pass rather than however long the user waited before clicking stop.
+  const recordingStop = useRef(false);
+  useEffect(() => {
+    if (!recorder.recording) return;
+    if (cursor >= count - 1) {
+      recordingStop.current = true;
+      setPlaying(false);
+      recorder.stop();
+    }
+  }, [recorder, cursor, count]);
+
+  const toggleRecording = useCallback(() => {
+    if (recorder.recording) {
+      setPlaying(false);
+      recorder.stop();
+      return;
+    }
+    if (!canvasRef.current || !manifest) return;
+    setCursor(0);
+    if (recorder.start(canvasRef.current, `${manifest.run_id}.webm`)) setPlaying(true);
+  }, [recorder, manifest]);
+
   // ------------------------------------------------------------------------ view
 
   const onMode = (m: Mode) => {
@@ -210,6 +238,16 @@ export function App() {
       meta={meta.data}
       status={meta.status}
       collapsedByDefault={layout === "tablet"}
+    />
+  );
+
+  const exportPanel = manifest && (
+    <ExportPanel
+      manifest={manifest}
+      shown={shown}
+      recording={recorder.recording}
+      canRecord={recorder.supported}
+      onRecord={toggleRecording}
     />
   );
 
@@ -261,6 +299,7 @@ export function App() {
               meta={meta.data}
               metaLoading={meta.status === "loading"}
               hover={hover}
+              canvasRef={canvasRef}
               overlay={overlay}
               onOverlay={setOverlay}
               errorUnavailable={errorUnavailable}
@@ -305,6 +344,7 @@ export function App() {
           <aside className="shell__inspector" aria-label="Frame details">
             {inspector}
             {geo}
+            {exportPanel}
           </aside>
         )}
       </div>
@@ -331,6 +371,8 @@ export function App() {
                 bbox={(meta.data?.bbox as BBox | undefined) ?? null}
               />
             ) : null
+          ) : tab === "monitor" ? (
+            <MonitorTab />
           ) : (
             <PendingTab tab={tab} />
           )}
@@ -347,6 +389,7 @@ export function App() {
           <Overlay open={detailsOpen} onClose={() => setDetailsOpen(false)} title="Frame details" variant="modal">
             {inspector}
             {geo}
+            {exportPanel}
           </Overlay>
         </>
       )}

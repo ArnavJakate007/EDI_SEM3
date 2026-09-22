@@ -33,6 +33,11 @@ from sattsr.eval.metrics import metric_suite
 from sattsr.geo.grid import TargetGrid
 from sattsr.io.base import Frame
 
+#: Pixels are subsampled before binning: a 25-frame run holds ~25M of them, and the
+#: bin means are identical to three decimals at this stride.
+RELIABILITY_STRIDE = 7
+RELIABILITY_BINS = 10
+
 VALIDATION_NC = "validation.nc"
 VALIDATION_JSON = "validation.json"
 
@@ -87,11 +92,13 @@ def build_validation(
     *,
     cadence_minutes: float,
     data_range: float,
-) -> tuple[np.ndarray, np.ndarray, list[dict[str, Any]]]:
-    """Truth and Farneback stacks on the output time axis, and per-frame metrics.
+    variance: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray, list[dict[str, Any]], list[dict[str, float]]]:
+    """Truth and Farneback stacks, per-frame metrics, and reliability bins.
 
     Farneback is run between the same two observations the model interpolated
     between, at the same fractional time, so the comparison is like for like.
+    `variance` (K^2, aligned with the frames) turns on the calibration bins.
     """
     shape = (len(frames), *frames[0].bt.shape)
     truth = np.full(shape, np.nan, dtype=np.float32)
@@ -101,6 +108,8 @@ def build_validation(
     matched = match_truth([f.timestamp for f in frames], held_out, tolerance=tolerance)
 
     records: list[dict[str, Any]] = []
+    sigmas: list[np.ndarray] = []
+    errors: list[np.ndarray] = []
     for i, flag in enumerate(flags):
         if not flag or i not in matched:
             continue
@@ -111,6 +120,10 @@ def build_validation(
 
         truth[i] = matched[i].bt
         farneback[i] = fb
+        if variance is not None:
+            step = RELIABILITY_STRIDE
+            sigmas.append(np.sqrt(np.asarray(variance[i])[::step, ::step]))
+            errors.append((frames[i].bt - matched[i].bt)[::step, ::step])
         records.append({
             "index": i,
             "t": round(t, 6),
@@ -119,7 +132,52 @@ def build_validation(
             "model": _clean(metric_suite(frames[i].bt, matched[i].bt, data_range=data_range)),
             "farneback": _clean(metric_suite(fb, matched[i].bt, data_range=data_range)),
         })
-    return truth, farneback, records
+
+    reliability = (
+        reliability_bins(np.concatenate([s.ravel() for s in sigmas]),
+                         np.concatenate([e.ravel() for e in errors]))
+        if sigmas else []
+    )
+    return truth, farneback, records, reliability
+
+
+def reliability_bins(
+    sigma: np.ndarray, error: np.ndarray, *, bins: int = RELIABILITY_BINS
+) -> list[dict[str, float]]:
+    """Predicted sigma against the error actually observed, in equal-count bins.
+
+    Observed error is the RMS of the bin, not the mean absolute error: for a
+    calibrated Gaussian the RMS equals sigma, so "on the diagonal" means
+    "calibrated". Mean |error| would be 0.8 * sigma and would sit below the
+    diagonal even for a perfect model.
+    """
+    s = np.asarray(sigma, dtype=np.float64).ravel()
+    e = np.asarray(error, dtype=np.float64).ravel()
+    ok = np.isfinite(s) & np.isfinite(e) & (s > 0)
+    s, e = s[ok], e[ok]
+    if s.size < bins:
+        return []
+
+    edges = np.unique(np.quantile(s, np.linspace(0, 1, bins + 1)))
+    if edges.size < 2:
+        # A model that predicts one sigma everywhere still has a calibration to
+        # report ("you claim 1 K; the error is 3 K"), it just has one bin.
+        groups = [np.ones(s.size, dtype=bool)]
+    else:
+        index = np.clip(np.searchsorted(edges, s, side="right") - 1, 0, edges.size - 2)
+        groups = [index == b for b in range(edges.size - 1)]
+
+    out: list[dict[str, float]] = []
+    for sel in groups:
+        n = int(sel.sum())
+        if n < 10:
+            continue
+        out.append({
+            "predicted": float(s[sel].mean()),
+            "observed": float(np.sqrt((e[sel] ** 2).mean())),
+            "n": n,
+        })
+    return out
 
 
 def _clean(metrics: dict[str, float]) -> dict[str, float | None]:
@@ -136,6 +194,7 @@ def write_validation(
     *,
     factor: int,
     cadence_minutes: float,
+    reliability: list[dict[str, float]] | None = None,
 ) -> Path:
     """Write validation.nc and validation.json beside the run's output."""
     import pandas as pd
@@ -166,7 +225,7 @@ def write_validation(
     ds.to_netcdf(root / VALIDATION_NC, encoding=encoding)
     (root / VALIDATION_JSON).write_text(
         json.dumps({"factor": factor, "native_cadence_minutes": cadence_minutes,
-                    "frames": records}, indent=2),
+                    "frames": records, "reliability": reliability or []}, indent=2),
         encoding="utf-8",
     )
     return root / VALIDATION_NC

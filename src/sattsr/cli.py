@@ -252,6 +252,10 @@ def render(
 @app.command()
 def serve(
     runs_dir: Path = typer.Option(Path("runs"), "--runs-dir"),
+    cache_dir: Path = typer.Option(
+        Path("cache"), "--cache-dir",
+        help="Preprocessing cache the ingest monitor reads its status from.",
+    ),
     host: str = typer.Option("127.0.0.1", "--host"),
     port: int = typer.Option(8000, "--port"),
 ) -> None:
@@ -260,7 +264,7 @@ def serve(
 
     from web.app import create_app
 
-    uvicorn.run(create_app(runs_dir), host=host, port=port)
+    uvicorn.run(create_app(runs_dir, cache_dir=cache_dir), host=host, port=port)
 
 
 @app.command()
