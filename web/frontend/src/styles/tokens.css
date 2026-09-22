@@ -44,6 +44,11 @@
   --warning: #FFA940;
   --critical: #FF5C5C;
 
+  /* map (Natural Earth vector basemap) */
+  --map-ocean: #BFE6FF;
+  --map-land: #FFFFFF;
+  --map-line: #000000;
+
   /* type */
   --font-display: "Space Grotesk", "Archivo", "Arial Black", system-ui, sans-serif;
   --font-body: "Inter", "Work Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -72,6 +77,9 @@
     --border: #FFFFFF;
     --text: #F5F5F5;
     --text-muted: #B0B0B0;
+    --map-ocean: #16303F;
+    --map-land: #2A2A2A;
+    --map-line: #FFFFFF;
     color-scheme: dark;
   }
 }
@@ -83,5 +91,8 @@
   --border: #FFFFFF;
   --text: #F5F5F5;
   --text-muted: #B0B0B0;
+  --map-ocean: #16303F;
+  --map-land: #2A2A2A;
+  --map-line: #FFFFFF;
   color-scheme: dark;
 }
