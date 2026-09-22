@@ -17,11 +17,6 @@ from web.app import create_app
 
 STATIC = Path(__file__).resolve().parents[2] / "web" / "static"
 
-REQUIRED_IDS = [
-    "run-select", "summary", "player-original", "player-interpolated", "timeline",
-    "play-toggle", "speed", "synthetic-badge", "frame-label", "chart-overall",
-    "chart-category", "metrics-table", "download-nc",
-]
 
 
 def _build_run(root: Path, run_id: str, *, n: int = 5, with_report: bool = True) -> Path:
@@ -146,27 +141,33 @@ def test_missing_runs_directory_yields_an_empty_listing(tmp_path):
 
 
 def test_every_static_asset_exists():
+    """The Vite build emits stable, unhashed entry names that FastAPI serves as-is."""
     for name in ("index.html", "styles.css", "app.js"):
         assert (STATIC / name).is_file(), name
 
 
-@pytest.mark.parametrize("element_id", REQUIRED_IDS)
-def test_html_declares_every_required_element(element_id):
+def test_html_is_the_react_shell_loading_the_bundle():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert f'id="{element_id}"' in html
-
-
-def test_html_loads_the_stylesheet_the_script_and_chartjs():
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    assert 'id="root"' in html
     assert "styles.css" in html
     assert "app.js" in html
-    assert "chart.js" in html.lower()
+    # Relative, so the page works under any mount path; the dev entry must be gone.
+    assert 'src="./app.js"' in html
+    assert "/src/main.tsx" not in html
 
 
-def test_script_talks_to_the_documented_endpoints():
+def test_bundle_talks_to_the_documented_endpoints():
     js = (STATIC / "app.js").read_text(encoding="utf-8")
-    for endpoint in ("/api/runs", "/frames/", "/report", "/download"):
-        assert endpoint in js
+    for endpoint in ("/api/runs", "/frames/", "/metadata", "/report", "/head-to-head",
+                     "/download", "/api/health"):
+        assert endpoint in js, endpoint
+
+
+def test_bundle_is_built_from_the_current_frontend_source():
+    """Catches a stale bundle: one built before these Phase 1 components existed."""
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    for marker in ("Frame player", "80° zenith limit", "± obs", "Needs backend data"):
+        assert marker in js, marker
 
 
 def test_dashboard_is_served_at_the_root(tmp_path):
@@ -180,6 +181,48 @@ def test_dashboard_is_served_at_the_root(tmp_path):
 def test_api_routes_still_win_over_the_static_mount(tmp_path):
     client = TestClient(create_app(tmp_path / "runs"))
     assert client.get("/api/health").json()["status"] == "ok"
+
+
+# ------------------------------------------------------------- frame metadata
+
+
+def test_frame_metadata_reports_extent_coverage_and_cloud_class(client):
+    meta = client.get("/api/runs/insat-demo/frames/2/metadata").json()
+    assert meta["run_id"] == "insat-demo"
+    assert meta["sensor"] == "insat3dr"
+    assert meta["index"] == 2
+    assert meta["synthetic"] is False
+    assert meta["bbox"] == pytest.approx([70.0, 10.0, 74.0, 14.0])
+    assert meta["coverage_pct"] == 100.0
+    assert meta["nan_count"] == 0
+    # 245-249 K everywhere: cloudy (<270 K) but no deep tops (<220 K).
+    assert meta["cloud_class"] == "stratiform"
+    assert meta["cloud_class_basis"] == "observed"
+    assert meta["cloud_class_frames"] == [0, 2, 4]
+    assert meta["subsatellite_lon"] == 74.0
+    assert meta["timestamp"].startswith("2026-09-04T06:30")
+
+
+def test_synthetic_frame_metadata_names_its_bracketing_observations(client):
+    meta = client.get("/api/runs/insat-demo/frames/1/metadata").json()
+    assert meta["synthetic"] is True
+    assert meta["cloud_class_basis"] == "bracketing_observations"
+    assert meta["cloud_class_frames"] == [0, 2]
+
+
+def test_frame_metadata_out_of_range_is_404(client):
+    assert client.get("/api/runs/insat-demo/frames/5/metadata").status_code == 404
+    assert client.get("/api/runs/insat-demo/frames/-1/metadata").status_code == 404
+
+
+def test_frame_metadata_for_missing_run_is_404(client):
+    assert client.get("/api/runs/nope/frames/0/metadata").status_code == 404
+
+
+def test_frame_metadata_is_not_swallowed_by_the_png_route(client):
+    """/frames/{index}.png and /frames/{index}/metadata must not shadow each other."""
+    assert client.get("/api/runs/insat-demo/frames/2.png").headers["content-type"] == "image/png"
+    assert "bbox" in client.get("/api/runs/insat-demo/frames/2/metadata").json()
 
 
 # --------------------------------------- event-stratified endpoints

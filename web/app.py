@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -11,6 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from sattsr import __version__
+from sattsr.infer.frame_metadata import SUBSATELLITE_LON, frame_metadata
 from sattsr.infer.pipeline import read_manifest
 
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -32,6 +34,12 @@ def _safe_run_dir(runs_dir: Path, run_id: str) -> Path:
     if not candidate.is_dir():
         raise HTTPException(status_code=404, detail=f"no such run: {run_id}")
     return candidate
+
+
+@lru_cache(maxsize=512)
+def _cached_frame_metadata(nc_path: str, mtime_ns: int, index: int) -> dict[str, object]:
+    del mtime_ns  # part of the cache key only
+    return frame_metadata(nc_path, index)
 
 
 def _require_file(path: Path, message: str) -> Path:
@@ -90,6 +98,24 @@ def create_app(runs_dir: str | Path, *, static_dir: Path | None = None) -> FastA
             raise HTTPException(status_code=404, detail="no such frame")
         path = _require_file(run_dir / "frames" / f"{index:03d}.png", "no such frame")
         return FileResponse(path, media_type="image/png")
+
+    @app.get("/api/runs/{run_id}/frames/{index}/metadata")
+    def frame_meta(run_id: str, index: int) -> dict[str, object]:
+        run_dir = _safe_run_dir(runs_root, run_id)
+        _require_file(run_dir / "manifest.json", "run has no manifest")
+        manifest = read_manifest(run_dir)
+        if not 0 <= index < len(manifest.frames):
+            raise HTTPException(status_code=404, detail="no such frame")
+        nc = _require_file(run_dir / manifest.output_nc, "no NetCDF product for this run")
+
+        # Classification can run optical flow, so cache per file version: a re-run
+        # that rewrites output.nc changes mtime and invalidates the entry.
+        meta = dict(_cached_frame_metadata(str(nc), nc.stat().st_mtime_ns, index))
+        meta["run_id"] = manifest.run_id
+        meta["sensor"] = manifest.sensor
+        meta["timestamp"] = manifest.frames[index]["timestamp"]
+        meta["subsatellite_lon"] = SUBSATELLITE_LON.get(manifest.sensor)
+        return meta
 
     @app.get("/api/runs/{run_id}/animations/{kind}.gif")
     def animation(run_id: str, kind: str) -> FileResponse:

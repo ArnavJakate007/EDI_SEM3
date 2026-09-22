@@ -22,3 +22,18 @@ INSAT-3DR/3DS.
 
 Synthetic frames are always flagged `synthetic=1` in the output NetCDF. They are
 decision-support augmentation, never a substitute for real observations.
+
+## Dashboard frontend
+
+`sattsr serve` serves the prebuilt bundle in `web/static/`, so running the dashboard
+needs no Node. To change the UI, edit `web/frontend/` (Vite + React + TypeScript)
+and rebuild; the build writes straight into `web/static/`:
+
+    cd web/frontend
+    npm install
+    npm test          # vitest
+    npm run build     # type-check, then bundle into ../static
+    npm run dev       # hot-reload on :5173, proxying /api to `sattsr serve` on :8000
+
+Commit the rebuilt `web/static/` with the source change; `tests/web` fails on a
+stale bundle.

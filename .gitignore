@@ -12,3 +12,4 @@ __pycache__/
 *.nc
 *.h5
 *.npy
+/web/frontend/node_modules/
