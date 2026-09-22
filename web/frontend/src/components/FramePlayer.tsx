@@ -6,12 +6,13 @@ import { Colorbar } from "./Colorbar";
 import { OverlayControls } from "./OverlayControls";
 import { PixelCard } from "./PixelCard";
 import type { FieldSet } from "../hooks/useFields";
-import type { FrameMetadata, Manifest } from "../lib/api";
+import type { FrameMetadata, Manifest, Wind } from "../lib/api";
 import { colorize } from "../lib/colormaps";
 import { formatK, valueAt } from "../lib/fields";
 import type { BBox } from "../lib/geo";
 import { formatLatLon, pixelToLatLon } from "../lib/geo";
 import { errorLayer, varianceLayer, type OverlayState } from "../lib/overlay";
+import { drawQuiver } from "../lib/quiver";
 import { SPEEDS, formatClock, formatTimestamp } from "../lib/playback";
 import { useFrameCache } from "../hooks/useFrameCache";
 
@@ -37,6 +38,10 @@ type Props = {
   errorUnavailable: string | null;
   /** Same, for the variance overlay. */
   varianceUnavailable: string | null;
+  /** Same, for the flow overlay. */
+  flowUnavailable: string | null;
+  /** Winds to draw when the flow overlay is on. */
+  winds: Wind[] | null;
   /** Whether the frame on screen has a held-out observation to compare with. */
   hasTruth: boolean;
   fields: FieldSet;
@@ -61,13 +66,14 @@ type Props = {
 export function FramePlayer(props: Props) {
   const {
     manifest, cursor, shown, playing, speedIndex, series, meta, metaLoading, hover, canvasRef: sharedRef,
-    overlay, onOverlay, errorUnavailable, varianceUnavailable, hasTruth, fields, fieldsLoading,
-    inspecting, onInspect,
+    overlay, onOverlay, errorUnavailable, varianceUnavailable, flowUnavailable, winds,
+    hasTruth, fields, fieldsLoading, inspecting, onInspect,
     onTogglePlay, onStep, onSeek, onSpeed, onSeries, onHover, children,
   } = props;
 
   const ownRef = useRef<HTMLCanvasElement>(null);
   const canvasRef = sharedRef ?? ownRef;
+  const bbox = meta?.bbox as BBox | undefined;
   const stageRef = useRef<HTMLDivElement>(null);
   const [pin, setPin] = useState<{ x: number; y: number; w: number; h: number; left: number; top: number } | null>(null);
   const frames = manifest.frames;
@@ -114,18 +120,25 @@ export function FramePlayer(props: Props) {
         ctx.drawImage(layer.canvas, 0, 0, canvas.width, canvas.height);
         ctx.globalAlpha = 1;
       }
+      if (overlay.kind === "flow" && winds && bbox) {
+        ctx.globalAlpha = Math.max(0.15, overlay.opacity);
+        drawQuiver(ctx, winds, {
+          bbox, width: canvas.width, height: canvas.height,
+          colour: getComputedStyle(document.documentElement).getPropertyValue("--model").trim(),
+          lineWidth: 2.5,
+        });
+        ctx.globalAlpha = 1;
+      }
     };
     if (entry.loaded) draw(entry.img);
     else entry.ready.then(draw);
     return () => {
       live = false;
     };
-  }, [shown, cursor, request, warm, layer, overlay.opacity]);
+  }, [shown, cursor, request, warm, layer, overlay.kind, overlay.opacity, winds, bbox]);
 
   // A pinned readout belongs to one frame; drop it when the frame changes.
   useEffect(() => setPin(null), [shown]);
-
-  const bbox = meta?.bbox as BBox | undefined;
 
   const pixelOf = (event: MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current!;
@@ -164,6 +177,7 @@ export function FramePlayer(props: Props) {
         ? "No predicted variance for this frame"
       : (overlay.kind === "error" || overlay.kind === "variance") && fieldsLoading && !layer
         ? "Loading field…"
+      : overlay.kind === "flow" && !winds ? "Tracking cloud motion…"
       : null;
 
   return (
@@ -285,9 +299,16 @@ export function FramePlayer(props: Props) {
         onChange={onOverlay}
         errorUnavailable={errorUnavailable}
         varianceUnavailable={varianceUnavailable}
+        flowUnavailable={flowUnavailable}
         inspecting={inspecting}
         onInspect={onInspect}
       />
+      {overlay.kind === "flow" && winds && (
+        <p className="small muted">
+          {winds.length} wind vectors tracked from this frame, drawn at 1.5 px per m/s.
+          Compare them with NOAA's own in the Motion tab.
+        </p>
+      )}
       {layer && (
         <Colorbar
           colormap={overlay.colormap}

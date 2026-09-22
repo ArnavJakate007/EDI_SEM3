@@ -15,6 +15,17 @@ export function pixelToLatLon(
   return { lat, lon };
 }
 
+/** Inverse of `pixelToLatLon`: where a coordinate lands on the frame, in pixels. */
+export function latLonToPixel(
+  lat: number, lon: number, width: number, height: number, bbox: BBox,
+): { x: number; y: number } {
+  const [minLon, minLat, maxLon, maxLat] = bbox;
+  return {
+    x: ((lon - minLon) / (maxLon - minLon)) * width - 0.5,
+    y: ((maxLat - lat) / (maxLat - minLat)) * height - 0.5,
+  };
+}
+
 const EARTH_RADIUS_KM = 6378.137;
 const GEO_ORBIT_RADIUS_KM = 42164.0;
 

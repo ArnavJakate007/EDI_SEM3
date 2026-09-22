@@ -15,6 +15,7 @@ import { Overlay } from "./components/Overlay";
 import { Sidebar } from "./components/Sidebar";
 import { TabBar, type TabId } from "./components/TabBar";
 import { Timeline } from "./components/Timeline";
+import { useAmv } from "./hooks/useAmv";
 import { useCanvasRecorder } from "./hooks/useCanvasRecorder";
 import { useFields } from "./hooks/useFields";
 import { useFrameMetadata } from "./hooks/useFrameMetadata";
@@ -102,6 +103,15 @@ export function App() {
   const varianceUnavailable = manifest && !manifest.has_variance
     ? "This run's model has no variance head"
     : null;
+
+  // Flow arrows come from the same derived winds the Motion tab scores, so the
+  // overlay and the validation can never disagree.
+  const shownIsSynthetic = Boolean(manifest?.frames[shown]?.synthetic);
+  const flowUnavailable = manifest && !shownIsSynthetic
+    ? "Winds are derived for synthetic frames"
+    : null;
+  const amv = useAmv(manifest?.run_id ?? null, shown, overlay.kind === "flow" && shownIsSynthetic);
+  const flowWinds = amv.data?.sets.find((s) => s.label === "model")?.winds ?? null;
 
   // ------------------------------------------------------------------ data loading
 
@@ -315,6 +325,8 @@ export function App() {
               onOverlay={setOverlay}
               errorUnavailable={errorUnavailable}
               varianceUnavailable={varianceUnavailable}
+              flowUnavailable={flowUnavailable}
+              winds={flowWinds}
               hasTruth={hasTruth}
               fields={playerFields.fields}
               fieldsLoading={playerFields.status === "loading"}

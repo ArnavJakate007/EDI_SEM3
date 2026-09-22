@@ -12,6 +12,8 @@ type Props = {
   errorUnavailable: string | null;
   /** Same, for the variance overlay. */
   varianceUnavailable: string | null;
+  /** Same, for the flow overlay. */
+  flowUnavailable: string | null;
   inspecting: boolean;
   onInspect: (on: boolean) => void;
 };
@@ -19,16 +21,17 @@ type Props = {
 /**
  * Shared overlay controls: one radio group (so exactly one overlay is ever active),
  * an opacity slider and a colormap picker limited to the four perceptually-uniform
- * maps. Variance and flow are listed but disabled until their data exists.
+ * maps. An overlay whose data this run does not have is listed but disabled, with
+ * the reason on the control itself.
  */
 export function OverlayControls({
-  state, onChange, errorUnavailable, varianceUnavailable, inspecting, onInspect,
+  state, onChange, errorUnavailable, varianceUnavailable, flowUnavailable, inspecting, onInspect,
 }: Props) {
   const options: Option[] = [
     { id: "none", label: "None" },
     { id: "error", label: "Error", unavailable: errorUnavailable ?? undefined },
     { id: "variance", label: "σ", unavailable: varianceUnavailable ?? undefined },
-    { id: "flow", label: "Flow", unavailable: "Needs exported optical flow (Phase 5)" },
+    { id: "flow", label: "Flow", unavailable: flowUnavailable ?? undefined },
   ];
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const enabled = options.filter((o) => !o.unavailable);
