@@ -158,7 +158,9 @@ export function GeoMap({ bbox, subLon, sensor, hover, theme }: Props) {
       <div
         ref={el}
         className="geo-map"
-        role="img"
+        // A group, not an image: Leaflet puts real zoom buttons inside, and
+        // interactive controls may not nest inside a role="img".
+        role="group"
         aria-label={
           bbox
             ? `Map of the frame extent, ${bbox[1].toFixed(1)} to ${bbox[3].toFixed(1)} latitude, ` +

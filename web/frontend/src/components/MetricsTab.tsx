@@ -103,6 +103,33 @@ function useBarChart(build: () => ChartConfiguration<"bar"> | null, deps: unknow
   return { canvas, chart };
 }
 
+/**
+ * A canvas chart is invisible to a screen reader, so every one carries the same
+ * numbers as a visually-hidden table.
+ */
+function ChartData({ caption, columns, rows }: {
+  caption: string;
+  columns: string[];
+  rows: Array<[string, Array<number | null | undefined>]>;
+}) {
+  return (
+    <table className="sr-only">
+      <caption>{caption}</caption>
+      <thead>
+        <tr><th scope="col">Series</th>{columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, values]) => (
+          <tr key={label}>
+            <th scope="row">{label}</th>
+            {values.map((v, i) => <td key={columns[i]}>{v == null ? "no data" : v.toFixed(4)}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 type Props = {
   summary: ReportSummary | null;
   validation: Validation | null;
@@ -217,6 +244,15 @@ export function MetricsTab({ summary, validation, runId, theme }: Props) {
             }
           >
             <div className="chart-box"><canvas id="chart-overall" ref={overallChart.canvas} /></div>
+            <ChartData
+              caption="Model versus baselines, overall"
+              columns={METRIC_ORDER.filter((m) => m in (overall[methods[0]] ?? {}))}
+              rows={methods.map((method) => [
+                method,
+                METRIC_ORDER.filter((m) => m in (overall[methods[0]] ?? {}))
+                  .map((m) => overall[method][m]),
+              ])}
+            />
             <figcaption className="muted small">
               Log scale: the metrics span four orders of magnitude. Click a legend entry to hide a
               series, shift-click to isolate it, scroll to zoom the axis.
@@ -242,6 +278,15 @@ export function MetricsTab({ summary, validation, runId, theme }: Props) {
                 <p className="muted">No per-category breakdown in this report.</p>
               )}
             </div>
+            {categories.length > 0 && (
+              <ChartData
+                caption="PSNR by event category, in decibels"
+                columns={categories}
+                rows={(summary?.methods ?? []).map((method) => [
+                  method, categories.map((c) => byCategory[c]?.[method]?.psnr),
+                ])}
+              />
+            )}
           </BrutalPanel>
         </>
       )}

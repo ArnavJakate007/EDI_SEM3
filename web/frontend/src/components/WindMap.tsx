@@ -137,5 +137,6 @@ export function WindMap({ layers, bbox, theme, height = 340, ariaLabel }: Props)
     });
   }, [bbox]);
 
-  return <div ref={el} className="wind-map" style={{ height }} role="img" aria-label={ariaLabel} />;
+  // role="group" rather than "img": the map holds Leaflet's own zoom controls.
+  return <div ref={el} className="wind-map" style={{ height }} role="group" aria-label={ariaLabel} />;
 }
