@@ -1,100 +1,52 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Badge, Button, Card, Metric, Panel, SegmentedControl } from "./ui";
+import { BrutalBadge, BrutalButton, BrutalCard, BrutalPanel } from "./brutal";
 import { CloudBadge, cloudBasisText } from "./CloudBadge";
 import type { FrameMetadata, ManifestFrame } from "../lib/api";
 
 afterEach(cleanup);
 
-describe("UI primitives", () => {
-  it("a button is a real button with a variant class", () => {
-    render(<Button variant="primary">Go</Button>);
+describe("Brutal components", () => {
+  it("button carries the shared classes and the press interaction", () => {
+    render(<BrutalButton>Go</BrutalButton>);
     const b = screen.getByRole("button", { name: "Go" });
-    expect(b.className).toContain("btn");
-    expect(b.className).toContain("btn--primary");
+    expect(b.className).toContain("brutal-button");
+    expect(b.className).toContain("brutal-press");
     expect(b.getAttribute("type")).toBe("button");
   });
 
-  it("a toggled button exposes aria-pressed", () => {
-    render(<Button pressed>On</Button>);
-    expect(screen.getByRole("button", { name: "On" }).getAttribute("aria-pressed")).toBe("true");
+  it("pressed buttons invert and expose aria-pressed", () => {
+    render(<BrutalButton pressed>On</BrutalButton>);
+    const b = screen.getByRole("button", { name: "On" });
+    expect(b.getAttribute("aria-pressed")).toBe("true");
+    expect(b.className).toContain("brutal--inverted");
   });
 
   it("renders a link when given href", () => {
-    render(<Button href="/x.nc">Download</Button>);
+    render(<BrutalButton href="/x.nc">Download</BrutalButton>);
     expect(screen.getByRole("link", { name: "Download" }).getAttribute("href")).toBe("/x.nc");
   });
 
   it("badges are static unless clickable", () => {
     const onClick = vi.fn();
-    const { rerender } = render(<Badge>Idle</Badge>);
+    const { rerender } = render(<BrutalBadge>Idle</BrutalBadge>);
     expect(screen.queryByRole("button")).toBeNull();
-    rerender(<Badge onClick={onClick}>Live</Badge>);
+    expect(screen.getByText("Idle").className).not.toContain("brutal-press");
+    rerender(<BrutalBadge onClick={onClick}>Live</BrutalBadge>);
     fireEvent.click(screen.getByRole("button", { name: "Live" }));
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  it("a toned badge carries its state dot", () => {
-    const { container } = render(<Badge tone="synthetic" dot>Synthetic</Badge>);
-    expect(container.querySelector(".badge--synthetic")).not.toBeNull();
-    expect(container.querySelector(".status-dot--synthetic")).not.toBeNull();
-  });
-
-  it("panels and cards are plain surfaces with a heading", () => {
+  it("panel is heavy, card is standard", () => {
     const { container } = render(
       <>
-        <Panel title="P">x</Panel>
-        <Card title="C">y</Card>
+        <BrutalPanel title="P">x</BrutalPanel>
+        <BrutalCard title="C">y</BrutalCard>
       </>,
     );
-    expect(container.querySelector(".panel")).not.toBeNull();
-    expect(container.querySelector(".card")).not.toBeNull();
+    expect(container.querySelector(".brutal-panel")).not.toBeNull();
+    expect(container.querySelector(".brutal-card")).not.toBeNull();
     expect(screen.getByRole("heading", { name: "P" })).toBeTruthy();
-  });
-
-  it("a metric is a number and its label, with no box", () => {
-    const { container } = render(<Metric label="Observed" value={7} accent />);
-    expect(screen.getByText("7")).toBeTruthy();
-    expect(screen.getByText("Observed")).toBeTruthy();
-    expect(container.querySelector(".metric__value--accent")).not.toBeNull();
-    expect(container.querySelector(".card")).toBeNull();
-  });
-});
-
-describe("SegmentedControl", () => {
-  const options = [
-    { value: "a", label: "A" },
-    { value: "b", label: "B" },
-    { value: "c", label: "C", unavailable: "no data for c" },
-  ];
-
-  it("marks exactly one option as chosen", () => {
-    render(<SegmentedControl label="Pick" value="a" options={options} onChange={() => {}} />);
-    const radios = screen.getAllByRole("radio");
-    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false", "false"]);
-    expect(screen.getByRole("radiogroup", { name: "Pick" })).toBeTruthy();
-  });
-
-  it("reports why an option cannot be chosen, and refuses it", () => {
-    const onChange = vi.fn();
-    render(<SegmentedControl label="Pick" value="a" options={options} onChange={onChange} />);
-    const disabled = screen.getByRole("radio", { name: "C" });
-    expect(disabled.getAttribute("aria-disabled")).toBe("true");
-    expect(disabled.getAttribute("title")).toBe("no data for c");
-    fireEvent.click(disabled);
-    expect(onChange).not.toHaveBeenCalled();
-  });
-
-  it("selects on click and moves with the arrow keys, skipping the unavailable", () => {
-    const onChange = vi.fn();
-    render(<SegmentedControl label="Pick" value="a" options={options} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("radio", { name: "B" }));
-    expect(onChange).toHaveBeenCalledWith("b");
-
-    fireEvent.keyDown(screen.getByRole("radio", { name: "A" }), { key: "ArrowRight" });
-    expect(onChange).toHaveBeenLastCalledWith("b");
-    fireEvent.keyDown(screen.getByRole("radio", { name: "A" }), { key: "ArrowLeft" });
-    expect(onChange).toHaveBeenLastCalledWith("b");   // wraps past the disabled "c"
   });
 });
 

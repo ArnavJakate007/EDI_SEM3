@@ -1,5 +1,4 @@
-import { X } from "lucide-react";
-import { Button } from "./ui";
+import { BrutalButton } from "./brutal";
 import type { FieldSet } from "../hooks/useFields";
 import { formatK, valueAt } from "../lib/fields";
 import { formatLatLon } from "../lib/geo";
@@ -27,10 +26,10 @@ export function PixelCard({ x, y, lat, lon, fields, left, top, onClose }: Props)
   const signed = (v: number) => (Number.isFinite(v) ? `${v >= 0 ? "+" : ""}${v.toFixed(2)} K` : "—");
 
   return (
-    <div className="pixel-card" style={{ left, top }} role="dialog" aria-label="Pixel values">
+    <div className="pixel-card brutal-card" style={{ left, top }} role="dialog" aria-label="Pixel values">
       <div className="pixel-card__head">
         <span className="mono small">row {y} · col {x}</span>
-        <Button size="sm" icon onClick={onClose} aria-label="Close pixel readout"><X size={14} /></Button>
+        <BrutalButton size="sm" onClick={onClose} aria-label="Close pixel readout">✕</BrutalButton>
       </div>
       {lat !== null && lon !== null && <p className="mono small">{formatLatLon(lat, lon)}</p>}
       <dl className="kv kv--tight">

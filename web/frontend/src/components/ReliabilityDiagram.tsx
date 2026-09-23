@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { axisBottom, axisLeft } from "d3-axis";
 import { scaleLinear } from "d3-scale";
 import { select } from "d3-selection";
-import { Badge, Button, Panel } from "./ui";
+import { BrutalBadge, BrutalButton, BrutalPanel } from "./brutal";
 import { downloadSVG } from "../lib/exportChart";
 
 /** One confidence bin: predicted spread against the error actually observed. */
@@ -50,7 +50,7 @@ export function ReliabilityDiagram({ bins, unavailable, onHoverBin }: Props) {
 
     svg.append("line")
       .attr("x1", x(0)).attr("y1", y(0)).attr("x2", x(max)).attr("y2", y(max))
-      .attr("stroke", "var(--border-strong)").attr("stroke-width", 1.5).attr("stroke-dasharray", "6 4");
+      .attr("stroke", "currentColor").attr("stroke-width", 2).attr("stroke-dasharray", "7 5");
 
     const r = scaleLinear()
       .domain([0, Math.max(...bins.map((b) => b.n))])
@@ -60,9 +60,9 @@ export function ReliabilityDiagram({ bins, unavailable, onHoverBin }: Props) {
       .attr("cx", (b) => x(b.predicted))
       .attr("cy", (b) => y(b.observed))
       .attr("r", (b) => r(b.n))
-      .attr("fill", "var(--chart-model)")
-      .attr("stroke", "var(--surface)")
-      .attr("stroke-width", 1.5)
+      .attr("fill", "var(--model)")
+      .attr("stroke", "currentColor")
+      .attr("stroke-width", 2)
       .on("pointerenter", (_e, b) => onHoverBin?.(b))
       .on("pointerleave", () => onHoverBin?.(null));
 
@@ -75,14 +75,14 @@ export function ReliabilityDiagram({ bins, unavailable, onHoverBin }: Props) {
   }, [bins, onHoverBin]);
 
   return (
-    <Panel
+    <BrutalPanel
       as="figure"
       className="chart-panel"
       title="Calibration"
       actions={
         bins?.length
-          ? <Button size="sm" onClick={() => ref.current && downloadSVG(ref.current, "reliability.svg")}>SVG</Button>
-          : <Badge tone="warning">Phase 4</Badge>
+          ? <BrutalButton size="sm" onClick={() => ref.current && downloadSVG(ref.current, "reliability.svg")}>SVG</BrutalButton>
+          : <BrutalBadge tone="warning">Phase 4</BrutalBadge>
       }
     >
       {bins?.length ? (
@@ -102,6 +102,6 @@ export function ReliabilityDiagram({ bins, unavailable, onHoverBin }: Props) {
           {unavailable ?? "No predicted uncertainty yet: the model has no variance head, so there is nothing to calibrate."}
         </p>
       )}
-    </Panel>
+    </BrutalPanel>
   );
 }

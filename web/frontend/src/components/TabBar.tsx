@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent } from "react";
-import { cx } from "./ui";
+import { cx } from "./brutal";
 
 export type TabId = "metrics" | "error" | "confidence" | "motion" | "monitor";
 
@@ -48,7 +48,7 @@ export function TabBar({ active, onChange }: Props) {
             aria-selected={selected}
             aria-controls={`panel-${tab.id}`}
             tabIndex={selected ? 0 : -1}
-            className={cx("tabbar__tab", selected && "tabbar__tab--active")}
+            className={cx("brutal-button", "brutal-press", "tabbar__tab", selected && "brutal--inverted")}
             onClick={() => onChange(tab.id)}
             onKeyDown={(e) => onKeyDown(e, i)}
           >

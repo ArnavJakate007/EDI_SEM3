@@ -16,9 +16,7 @@ function save(blob: Blob, filename: string) {
 
 /** Tokens a chart can reference; they must travel with the exported file. */
 const EXPORTED_TOKENS = [
-  "--chart-model", "--chart-baseline", "--chart-reference", "--chart-grid", "--chart-axis",
-  "--success", "--warning", "--error", "--synthetic", "--teal-700",
-  "--border", "--border-strong", "--surface", "--text-primary", "--text-secondary",
+  "--success", "--critical", "--model", "--baseline", "--warning", "--border", "--surface", "--text",
 ];
 
 /** Inline the tokens an exported SVG needs, since it leaves the page's stylesheet behind. */
@@ -32,7 +30,7 @@ function standalone(svg: SVGSVGElement): string {
     if (value) clone.style.setProperty(token, value);
   }
   // currentColor resolves against the page; freeze it at the exported value.
-  clone.setAttribute("color", style.getPropertyValue("--text-primary").trim() || "#12302E");
+  clone.setAttribute("color", style.getPropertyValue("--text").trim() || "#000000");
   return new XMLSerializer().serializeToString(clone);
 }
 

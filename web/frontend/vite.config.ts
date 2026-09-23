@@ -24,7 +24,7 @@ export default defineConfig({
   },
   server: {
     // `npm run dev` against a running `uvicorn` on :8000.
-    proxy: { "/api": process.env.SATTSR_API_URL ?? "http://127.0.0.1:8000" },
+    proxy: { "/api": "http://127.0.0.1:8000" },
   },
   test: {
     environment: "jsdom",

@@ -1,4 +1,4 @@
-import { Badge } from "./ui";
+import { BrutalBadge } from "./brutal";
 import type { FrameMetadata, ManifestFrame } from "../lib/api";
 import { formatClock } from "../lib/playback";
 
@@ -38,26 +38,26 @@ type Props = {
 export function CloudBadge({ meta, frames, loading, className }: Props) {
   if (!meta) {
     return (
-      <Badge className={className} aria-label="Cloud type loading">
+      <BrutalBadge className={className} aria-label="Cloud type loading">
         {loading ? "Cloud…" : "Cloud n/a"}
-      </Badge>
+      </BrutalBadge>
     );
   }
 
   const explanation = cloudBasisText(meta, frames);
   if (meta.cloud_class === null) {
     return (
-      <Badge className={className} title={explanation} aria-label={`Cloud type: ${explanation}`}>
+      <BrutalBadge className={className} title={explanation} aria-label={`Cloud type: ${explanation}`}>
         Unclassified
-      </Badge>
+      </BrutalBadge>
     );
   }
 
   const inferred = meta.cloud_class_basis === "bracketing_observations";
   return (
-    <Badge
+    <BrutalBadge
       className={className}
-      tone="outline"
+      tone="header"
       title={explanation}
       aria-label={`Cloud type ${meta.cloud_class}. ${explanation}`}
     >
@@ -65,6 +65,6 @@ export function CloudBadge({ meta, frames, loading, className }: Props) {
       {inferred && (
         <span className="cloud-badge__tag" aria-hidden="true">± obs</span>
       )}
-    </Badge>
+    </BrutalBadge>
   );
 }

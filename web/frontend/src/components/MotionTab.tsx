@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
-import { Wind } from "lucide-react";
-import { Badge, Button, EmptyState, Panel } from "./ui";
+import { BrutalBadge, BrutalButton, BrutalPanel } from "./brutal";
 import { WindMap, type WindLayer } from "./WindMap";
 import { useAmv } from "../hooks/useAmv";
 import type { Manifest, WindSet } from "../lib/api";
@@ -19,17 +18,17 @@ const SET_LABELS: Record<WindSet["label"], { title: string; detail: string; toke
   observed: {
     title: "Observed pair",
     detail: "tracked across the two observations the model was given — the cadence without this project",
-    token: "--chart-baseline",
+    token: "--baseline",
   },
   model: {
     title: "Model frame",
     detail: "tracked from the first observation to the synthetic frame",
-    token: "--chart-model",
+    token: "--model",
   },
   truth: {
     title: "Held-out truth",
     detail: "the same, using the real observation — the best any interpolation could do",
-    token: "--success-ink",
+    token: "--success",
   },
 };
 
@@ -64,7 +63,7 @@ export function MotionTab({ manifest, shown, bbox, theme, onSeek }: Props) {
         id: "reference",
         label: "NOAA operational",
         winds: data.reference.winds,
-        token: "--error",
+        token: "--critical",
         visible: visible.reference ?? true,
       },
     ];
@@ -73,34 +72,27 @@ export function MotionTab({ manifest, shown, bbox, theme, onSeek }: Props) {
   if (!synthetic) {
     const nextSynthetic = manifest.frames.find((f) => f.index > shown && f.synthetic)?.index;
     return (
-      <Panel title="Wind validation">
+      <BrutalPanel title="Wind validation">
         <p>
           Frame {shown + 1} is an observation the model was given, so there is no interpolated
           wind field to check. Step to a synthetic frame.
         </p>
         {nextSynthetic !== undefined && (
-          <Button variant="primary" onClick={() => onSeek(nextSynthetic)}>
+          <BrutalButton tone="model" onClick={() => onSeek(nextSynthetic)}>
             Go to frame {nextSynthetic + 1}
-          </Button>
+          </BrutalButton>
         )}
-      </Panel>
+      </BrutalPanel>
     );
   }
 
   if (loading || !data) {
     return (
-      <Panel title="Wind validation">
-        {loading ? (
-          <div className="loading-note">
-            <span className="skeleton" style={{ height: 180 }} />
-            <p className="muted small">Tracking cloud motion across the full frame…</p>
-          </div>
-        ) : (
-          <EmptyState icon={Wind} title="No wind report for this frame">
-            <p>Winds are derived from the flow between a frame and its neighbour.</p>
-          </EmptyState>
-        )}
-      </Panel>
+      <BrutalPanel title="Wind validation">
+        <p className="muted">
+          {loading ? "Tracking cloud motion across the full frame…" : "No wind report for this frame."}
+        </p>
+      </BrutalPanel>
     );
   }
 
@@ -112,13 +104,13 @@ export function MotionTab({ manifest, shown, bbox, theme, onSeek }: Props) {
 
   return (
     <div className="motion">
-      <Panel
+      <BrutalPanel
         title={`Winds at ${formatTimestamp(data.timestamp)}`}
         actions={
           data.reference.source ? (
-            <Badge tone="outline">{data.reference.count} operational winds</Badge>
+            <BrutalBadge tone="header">{data.reference.count} operational winds</BrutalBadge>
           ) : (
-            <Badge tone="warning">no operational reference</Badge>
+            <BrutalBadge tone="warning">no operational reference</BrutalBadge>
           )
         }
       >
@@ -131,7 +123,7 @@ export function MotionTab({ manifest, shown, bbox, theme, onSeek }: Props) {
         )}
 
         <div className="table-scroll">
-          <table className="table">
+          <table className="brutal-table">
             <thead>
               <tr>
                 <th scope="col">Winds from</th><th scope="col">Vectors</th><th scope="col">Mean speed</th>
@@ -162,28 +154,28 @@ export function MotionTab({ manifest, shown, bbox, theme, onSeek }: Props) {
           them is the result: it says how much of a real observation's wind information the
           synthetic frame carries.
         </p>
-      </Panel>
+      </BrutalPanel>
 
-      <Panel
+      <BrutalPanel
         title="Wind fields"
         actions={
           <div className="pill-group" role="group" aria-label="Wind layers">
             {layers.map((l) => (
-              <Button
+              <BrutalButton
                 key={l.id}
                 size="sm"
                 pressed={l.visible}
                 onClick={() => setVisible((v) => ({ ...v, [l.id]: !l.visible }))}
               >
                 {l.label} ({l.winds.length})
-              </Button>
+              </BrutalButton>
             ))}
           </div>
         }
       >
         <div className="motion__maps">
           <figure className="motion__map">
-            <figcaption className="card__title">Derived + selected layers</figcaption>
+            <figcaption className="brutal-card__title">Derived + selected layers</figcaption>
             <WindMap
               layers={layers.filter((l) => l.id !== "reference")}
               bbox={bbox}
@@ -192,7 +184,7 @@ export function MotionTab({ manifest, shown, bbox, theme, onSeek }: Props) {
             />
           </figure>
           <figure className="motion__map">
-            <figcaption className="card__title">NOAA operational</figcaption>
+            <figcaption className="brutal-card__title">NOAA operational</figcaption>
             <WindMap
               layers={layers.filter((l) => l.id === "reference")}
               bbox={bbox}
@@ -204,9 +196,9 @@ export function MotionTab({ manifest, shown, bbox, theme, onSeek }: Props) {
         <p className="small muted">
           Arrows point the way the air moves and are drawn one per {data.step_px} pixels;
           the reference map draws an even sample of {data.reference.winds.length} of
-          {""}{data.reference.count} winds, all of which are scored.
+          {" "}{data.reference.count} winds, all of which are scored.
         </p>
-      </Panel>
+      </BrutalPanel>
     </div>
   );
 }

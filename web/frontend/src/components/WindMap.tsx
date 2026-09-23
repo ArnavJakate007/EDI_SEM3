@@ -8,7 +8,7 @@ export type WindLayer = {
   id: string;
   label: string;
   winds: Wind[];
-  /** CSS colour token name, e.g. "--chart-model". */
+  /** CSS colour token name, e.g. "--model". */
   token: string;
   visible: boolean;
 };

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
-import { ChevronFirst, ChevronLast, Pause, Play, SkipBack, SkipForward } from "lucide-react";
-import { Button, SegmentedControl, Select } from "./ui";
+import { BrutalBadge, BrutalButton, BrutalPanel, BrutalSelect } from "./brutal";
 import { CloudBadge } from "./CloudBadge";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import { Colorbar } from "./Colorbar";
@@ -125,7 +124,7 @@ export function FramePlayer(props: Props) {
         ctx.globalAlpha = Math.max(0.15, overlay.opacity);
         drawQuiver(ctx, winds, {
           bbox, width: canvas.width, height: canvas.height,
-          colour: getComputedStyle(document.documentElement).getPropertyValue("--teal-700").trim(),
+          colour: getComputedStyle(document.documentElement).getPropertyValue("--model").trim(),
           lineWidth: 2.5,
         });
         ctx.globalAlpha = 1;
@@ -182,22 +181,22 @@ export function FramePlayer(props: Props) {
       : null;
 
   return (
-    <section className="viewer" aria-label="Satellite viewer">
-      <div className="viewer__bar">
-        <div className="viewer__heading">
-          <h2 className="viewer__title">Satellite viewer</h2>
-          <span className="viewer__sub">{formatTimestamp(shownFrame?.timestamp)}</span>
+    <BrutalPanel
+      as="section"
+      className="player"
+      aria-label="Frame player"
+      title="Frame player"
+      actions={
+        <div className="pill-group" role="group" aria-label="Series">
+          <BrutalButton size="sm" pressed={series === "interpolated"} onClick={() => onSeries("interpolated")}>
+            Interpolated · {manifest.output_cadence_minutes} min
+          </BrutalButton>
+          <BrutalButton size="sm" pressed={series === "original"} onClick={() => onSeries("original")}>
+            Original · {manifest.input_cadence_minutes} min
+          </BrutalButton>
         </div>
-        <SegmentedControl
-          label="Series"
-          value={series}
-          onChange={onSeries}
-          options={[
-            { value: "interpolated", label: `Interpolated · ${manifest.output_cadence_minutes} min` },
-            { value: "original", label: `Observed · ${manifest.input_cadence_minutes} min` },
-          ]}
-        />
-      </div>
+      }
+    >
       <div className="player__stage" ref={stageRef}>
         <canvas
           id="frame-canvas"
@@ -216,12 +215,12 @@ export function FramePlayer(props: Props) {
           onClick={handleClick}
         />
         <div className="player__badges">
-          <span className="player__badge player__badge--tl">
-            FRAME {String(shown + 1).padStart(3, "0")} / {String(frames.length).padStart(3, "0")}
-          </span>
-          <span className="player__badge player__badge--tc">
+          <BrutalBadge className="player__badge player__badge--tl" tone="inverted">
+            #{String(shown + 1).padStart(3, "0")} / {String(frames.length).padStart(3, "0")}
+          </BrutalBadge>
+          <BrutalBadge className="player__badge player__badge--tc mono">
             {formatTimestamp(shownFrame?.timestamp)}
-          </span>
+          </BrutalBadge>
           <CloudBadge
             className="player__badge player__badge--tr"
             meta={meta}
@@ -235,17 +234,14 @@ export function FramePlayer(props: Props) {
               loading={fieldsLoading}
             />
           )}
-          <span className="player__badge player__badge--bl">
-            <span
-              className={`status-dot status-dot--${shownFrame?.synthetic ? "synthetic" : "observed"}`}
-              aria-hidden="true"
-            />
-            {shownFrame?.synthetic
-              ? "Synthetic"
-              : held ? `Held · ${formatClock(shownFrame?.timestamp)}` : "Observed"}
-          </span>
+          <BrutalBadge
+            className="player__badge player__badge--bl"
+            tone={shownFrame?.synthetic ? "model" : "default"}
+          >
+            {shownFrame?.synthetic ? "Synthetic" : held ? `Held · ${formatClock(shownFrame?.timestamp)}` : "Observed"}
+          </BrutalBadge>
           {overlayNote && (
-            <span className="player__badge player__badge--br player__badge--accent">{overlayNote}</span>
+            <BrutalBadge className="player__badge player__badge--br" tone="warning">{overlayNote}</BrutalBadge>
           )}
         </div>
         {pin && (
@@ -260,30 +256,25 @@ export function FramePlayer(props: Props) {
       </div>
 
       <div className="player__controls">
-        <div className="transport" role="group" aria-label="Transport">
-          <Button size="sm" icon variant="ghost" onClick={() => onSeek("first")}
-            aria-label="First frame (Home)"><ChevronFirst size={16} /></Button>
-          <Button size="sm" icon variant="ghost" onClick={() => onStep(-1)}
-            aria-label="Previous frame (Left arrow)"><SkipBack size={15} /></Button>
-          <Button
+        <div className="pill-group" role="group" aria-label="Transport">
+          <BrutalButton size="sm" onClick={() => onSeek("first")} aria-label="First frame (Home)">⏮</BrutalButton>
+          <BrutalButton size="sm" onClick={() => onStep(-1)} aria-label="Previous frame (Left arrow)">◀</BrutalButton>
+          <BrutalButton
             id="play-toggle"
-            variant="primary"
+            tone="model"
             onClick={onTogglePlay}
             aria-label={playing ? "Pause (Space)" : "Play (Space)"}
             className="player__play"
           >
-            {playing ? <Pause size={15} /> : <Play size={15} />}
-            {playing ? "Pause" : "Play"}
-          </Button>
-          <Button size="sm" icon variant="ghost" onClick={() => onStep(1)}
-            aria-label="Next frame (Right arrow)"><SkipForward size={15} /></Button>
-          <Button size="sm" icon variant="ghost" onClick={() => onSeek("last")}
-            aria-label="Last frame (End)"><ChevronLast size={16} /></Button>
+            {playing ? "❚❚ Pause" : "▶ Play"}
+          </BrutalButton>
+          <BrutalButton size="sm" onClick={() => onStep(1)} aria-label="Next frame (Right arrow)">▶</BrutalButton>
+          <BrutalButton size="sm" onClick={() => onSeek("last")} aria-label="Last frame (End)">⏭</BrutalButton>
         </div>
 
-        <label className="range-field">
+        <label className="player__speed">
           <span className="label">Speed</span>
-          <Select
+          <BrutalSelect
             id="speed"
             value={speedIndex}
             onChange={(e) => onSpeed(Number(e.target.value))}
@@ -292,10 +283,10 @@ export function FramePlayer(props: Props) {
             {SPEEDS.map((s, i) => (
               <option key={s} value={i}>{s}x</option>
             ))}
-          </Select>
+          </BrutalSelect>
         </label>
 
-        <span className="player__readout" aria-live="off">
+        <span className="player__readout mono" aria-live="off">
           {hover
             ? formatLatLon(hover.lat, hover.lon) +
               (layer ? ` · ${layer.signed ? "error" : "|error|"} ${formatK(hoverValue)}` : "")
@@ -331,6 +322,6 @@ export function FramePlayer(props: Props) {
       )}
 
       {children}
-    </section>
+    </BrutalPanel>
   );
 }

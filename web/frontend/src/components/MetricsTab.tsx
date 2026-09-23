@@ -4,8 +4,7 @@ import {
   type ChartConfiguration,
 } from "chart.js";
 import zoomPlugin from "chartjs-plugin-zoom";
-import { BarChart3 } from "lucide-react";
-import { Badge, Button, EmptyState, Panel } from "./ui";
+import { BrutalBadge, BrutalButton, BrutalPanel } from "./brutal";
 import { MarginChart } from "./MarginChart";
 import { ReliabilityDiagram } from "./ReliabilityDiagram";
 import type { ReportSummary, Validation } from "../lib/api";
@@ -27,21 +26,21 @@ function token(name: string): string {
 }
 
 function methodColour(method: string): string {
-  if (method === "model") return token("--chart-model");
-  if (method === "farneback") return token("--chart-baseline");
-  return token("--chart-reference");  // linear and any other reference
+  if (method === "model") return token("--model");
+  if (method === "farneback") return token("--baseline");
+  return token("--text-muted");      // linear and any other reference
 }
 
 function baseOptions(): NonNullable<ChartConfiguration<"bar">["options"]> {
-  const text = token("--chart-axis");
+  const text = token("--text");
   const border = token("--border");
   const surface = token("--surface");
-  const font = { family: token("--font-sans").split(",")[0].replace(/"/g, ""), weight: 500 as const };
+  const font = { family: token("--font-body").split(",")[0].replace(/"/g, ""), weight: 600 as const };
   return {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    datasets: { bar: { borderRadius: 3, borderSkipped: false } },
+    datasets: { bar: { borderColor: border, borderWidth: 2 } },
     plugins: {
       legend: {
         labels: { color: text, font, boxWidth: 14, boxHeight: 14 },
@@ -63,13 +62,13 @@ function baseOptions(): NonNullable<ChartConfiguration<"bar">["options"]> {
       tooltip: {
         backgroundColor: surface,
         borderColor: border,
-        borderWidth: 1,
+        borderWidth: 3,
         titleColor: text,
         bodyColor: text,
         cornerRadius: 8,
         displayColors: true,
         titleFont: font,
-        bodyFont: { ...font, family: "JetBrains Mono" },
+        bodyFont: { ...font, family: "IBM Plex Mono" },
       },
       zoom: {
         zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: "y" },
@@ -78,11 +77,11 @@ function baseOptions(): NonNullable<ChartConfiguration<"bar">["options"]> {
       },
     },
     scales: {
-      x: { ticks: { color: text, font }, grid: { display: false }, border: { color: border, width: 1 } },
+      x: { ticks: { color: text, font }, grid: { color: border, lineWidth: 0 }, border: { color: border, width: 3 } },
       y: {
         ticks: { color: text, font },
-        grid: { color: token("--chart-grid"), lineWidth: 1 },
-        border: { color: border, width: 1 },
+        grid: { color: token("--text-muted"), lineWidth: 0.5 },
+        border: { color: border, width: 3 },
       },
     },
   };
@@ -179,7 +178,7 @@ export function MetricsTab({ summary, validation, runId, theme }: Props) {
     const catMethods = summary?.methods ?? [];
     const options = baseOptions();
     (options.scales!.y as Record<string, unknown>).title = {
-      display: true, text: "PSNR (dB)", color: token("--chart-axis"),
+      display: true, text: "PSNR (dB)", color: token("--text"),
     };
     return {
       type: "bar",
@@ -198,14 +197,12 @@ export function MetricsTab({ summary, validation, runId, theme }: Props) {
   const hasAnything = methods.length > 0 || (validation?.frames.length ?? 0) > 0;
   if (!hasAnything) {
     return (
-      <Panel title="Metrics">
-        <EmptyState icon={BarChart3} title="Nothing scored for this run">
-          <p id="metrics-table">
-            No report and no holdout validation. Run <code>sattsr evaluate</code>, or re-run
-            inference with <code>--holdout</code>.
-          </p>
-        </EmptyState>
-      </Panel>
+      <BrutalPanel title="Metrics">
+        <p id="metrics-table">
+          No report and no holdout validation for this run. Run <code>sattsr evaluate</code>, or
+          re-run inference with <code>--holdout</code>.
+        </p>
+      </BrutalPanel>
     );
   }
 
@@ -234,16 +231,16 @@ export function MetricsTab({ summary, validation, runId, theme }: Props) {
 
       {methods.length > 0 && (
         <>
-          <Panel
+          <BrutalPanel
             as="figure"
             title="Model vs baselines · overall"
             className="chart-panel"
             actions={
-              <Button size="sm"
+              <BrutalButton size="sm"
                 onClick={() => overallChart.canvas.current &&
                   downloadCanvasPNG(overallChart.canvas.current, `${runId}-overall.png`)}>
                 PNG
-              </Button>
+              </BrutalButton>
             }
           >
             <div className="chart-box"><canvas id="chart-overall" ref={overallChart.canvas} /></div>
@@ -260,18 +257,18 @@ export function MetricsTab({ summary, validation, runId, theme }: Props) {
               Log scale: the metrics span four orders of magnitude. Click a legend entry to hide a
               series, shift-click to isolate it, scroll to zoom the axis.
             </figcaption>
-          </Panel>
+          </BrutalPanel>
 
-          <Panel
+          <BrutalPanel
             as="figure"
             title="PSNR by event category"
             className="chart-panel"
             actions={
-              <Button size="sm"
+              <BrutalButton size="sm"
                 onClick={() => categoryChart.canvas.current &&
                   downloadCanvasPNG(categoryChart.canvas.current, `${runId}-category.png`)}>
                 PNG
-              </Button>
+              </BrutalButton>
             }
           >
             <div className="chart-box">
@@ -290,25 +287,25 @@ export function MetricsTab({ summary, validation, runId, theme }: Props) {
                 ])}
               />
             )}
-          </Panel>
+          </BrutalPanel>
         </>
       )}
 
       {metrics.length > 0 && (
-        <Panel
+        <BrutalPanel
           title="Comparison against ground truth"
           className="metrics-table-panel"
           actions={
             selected ? (
               <div className="pill-group">
-                <Badge tone="outline">{selected} only</Badge>
-                <Button size="sm" onClick={() => setSelected(null)}>Clear filter</Button>
+                <BrutalBadge tone="header">{selected} only</BrutalBadge>
+                <BrutalButton size="sm" onClick={() => setSelected(null)}>Clear filter</BrutalButton>
               </div>
             ) : undefined
           }
         >
           <div className="table-scroll">
-            <table id="metrics-table" className="table">
+            <table id="metrics-table" className="brutal-table">
               <thead>
                 <tr>
                   <th scope="col">Metric</th>
@@ -337,7 +334,7 @@ export function MetricsTab({ summary, validation, runId, theme }: Props) {
               </tbody>
             </table>
           </div>
-        </Panel>
+        </BrutalPanel>
       )}
     </div>
   );

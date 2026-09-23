@@ -1,207 +1,98 @@
 /*
- * Design tokens: a light, teal-accented scientific workspace.
+ * Neo-brutalist design tokens. Values are the spec's, verbatim. Two deliberate
+ * departures, both for contrast:
  *
- * Teal is the brand and interaction colour, not a background: the interface is
- * mostly white and very light neutrals, and teal marks what is active, selected
- * or primary. Every component consumes these tokens; nothing hardcodes a colour.
- *
- * Four values differ from the brief, each because the brief's value fails a WCAG
- * threshold. The intent and the family are kept; only the lightness moves:
- *
- *   --text-muted     #829694 measures 3.12:1 on white, below the 4.5:1 needed for
- *                    body text, so it is darkened to #5F7573 (4.72:1).
- *   --border-control #CBDDD9 measures 1.41:1. A control's boundary must reach
- *                    3:1 (WCAG 1.4.11), so inputs and secondary buttons use
- *                    #75948F (3.2:1). Decorative hairlines keep #D7E5E2.
- *   teal-500 fills   White on #14B8A6 is 2.49:1, so teal-500 marks and indicators
- *                    never carry text; filled controls use teal-700 (5.47:1).
- *   status text      #10B981 / #F59E0B / #EF4444 are 2.5-3.8:1 on white. The bright
- *                    values stay for dots and bars; text uses the -ink variants.
+ *  1. The spec's `:root[data-theme="dark"], @media (...) {}` is not valid CSS, so the
+ *     dark set is declared twice: once for an explicit dark choice, once for the
+ *     system preference when no explicit light choice was made.
+ *  2. Text on flat accent fills and on the header is always near-black
+ *     (--on-accent). The spec's dark --text (#F5F5F5) on the dark header
+ *     (#8B7CF6) measures ~3.0:1, below the 4.5:1 AA floor; #0A0A0A on it is ~6:1.
+ *     White on the teal/green/amber accents fails the same way.
  */
 
 :root {
-  color-scheme: light;
-
   /* surfaces */
-  --background: #F6FBFA;
+  --bg: #FFFFFF;
   --surface: #FFFFFF;
-  --surface-secondary: #F0F7F6;
-  --surface-tertiary: #E8F3F1;
-  --surface-hover: #F0FDFA;
+  --header-bg: #C9B6FF;
 
   /* structure */
-  --border: #D7E5E2;              /* hairlines, dividers, card edges */
-  --border-strong: #C2D6D2;       /* table rules, heavier separation */
-  --border-control: #75948F;      /* inputs and controls: 3.2:1, see note above */
+  --border: #000000;
+  --border-width: 3px;
+  --border-width-heavy: 4px;
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-pill: 999px;
+  --shadow-offset: 6px;
+  --shadow-offset-sm: 4px;
+  --shadow-offset-lg: 9px;                 /* 1.5x, for header + top-level containers */
+  --shadow: var(--shadow-offset) var(--shadow-offset) 0 0 var(--border);
+  --shadow-sm: var(--shadow-offset-sm) var(--shadow-offset-sm) 0 0 var(--border);
+  --shadow-lg: var(--shadow-offset-lg) var(--shadow-offset-lg) 0 0 var(--border);
 
   /* text */
-  --text-primary: #12302E;
-  --text-secondary: #526967;
-  --text-muted: #5F7573;
-  --text-on-accent: #FFFFFF;
+  --text: #0A0A0A;
+  --text-muted: #4A4A4A;
+  --on-accent: #0A0A0A;
+  --header-text: #0A0A0A;
 
-  /* teal */
-  --teal-900: #134E4A;
-  --teal-800: #115E59;
-  --teal-700: #0F766E;            /* primary accent: fills that carry text */
-  --teal-600: #0D9488;
-  --teal-500: #14B8A6;            /* marks, indicators, focus; never behind text */
-  --teal-400: #2DD4BF;
-  --teal-100: #CCFBF1;            /* selected backgrounds */
-  --teal-50:  #F0FDFA;
+  /* flat accent palette (data semantics) */
+  --model: #00C2A8;
+  --baseline: #FFB800;
+  --success: #7ED957;
+  --warning: #FFA940;
+  --critical: #FF5C5C;
 
-  /* status: bright for dots and bars, -ink for text, -bg for chips */
-  --observed: #0F766E;
-  --observed-bg: #CCFBF1;
-  /* Text on a teal-100 surface (selected run, observed chip). */
-  --accent-ink: #134E4A;
-  --synthetic: #7C3AED;
-  --synthetic-ink: #6D28D9;
-  --synthetic-bg: #F3E8FF;
-  --success: #10B981;
-  --success-ink: #047857;
-  --success-bg: #ECFDF5;
-  --warning: #F59E0B;
-  --warning-ink: #B45309;
-  --warning-bg: #FFFBEB;
-  --error: #EF4444;
-  --error-ink: #B91C1C;
-  --error-bg: #FEF2F2;
-  --info: #2563EB;
-  --info-bg: #EFF6FF;
-
-  /* charts: one teal series, neutral everything else */
-  --chart-model: #0F766E;
-  --chart-baseline: #B45309;
-  --chart-reference: #64748B;
-  --chart-grid: #E2ECEA;
-  --chart-axis: #526967;
-
-  /* map */
-  --map-ocean: #E6F1F4;
+  /* map (Natural Earth vector basemap) */
+  --map-ocean: #BFE6FF;
   --map-land: #FFFFFF;
-  --map-line: #9DB4B1;
+  --map-line: #000000;
 
   /* type */
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --font-display: "Space Grotesk", "Archivo", "Arial Black", system-ui, sans-serif;
+  --font-body: "Inter", "Work Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 
-  /* radii */
-  --radius-panel: 10px;
-  --radius-card: 8px;
-  --radius-control: 6px;
-  --radius-pill: 999px;
-
-  /* elevation: barely there by design; hierarchy comes from type and space */
-  --shadow-card: 0 1px 2px rgba(15, 118, 110, 0.04);
-  --shadow-elevated: 0 4px 12px rgba(15, 118, 110, 0.06);
-  --shadow-overlay: 0 16px 40px rgba(18, 48, 46, 0.14);
-  --focus-ring: 0 0 0 3px rgba(20, 184, 166, 0.22);
-
-  /* spacing scale: 4 8 12 16 20 24 32 40 48 */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
+  /* spacing: 8px base */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-6: 48px;
   --gutter: 16px;
 
-  --duration: 150ms;
+  color-scheme: light;
 }
 
 @media (min-width: 640px) {
   :root { --gutter: 24px; }
 }
 
-/*
- * A dark variant of the same system, for viewers whose OS asks for one. The light
- * theme is the designed experience; this keeps the same teal identity legible at
- * night rather than dropping anyone onto a white page in the dark.
- */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --bg: #121212;
+    --surface: #1C1C1C;
+    --header-bg: #8B7CF6;
+    --border: #FFFFFF;
+    --text: #F5F5F5;
+    --text-muted: #B0B0B0;
+    --map-ocean: #16303F;
+    --map-land: #2A2A2A;
+    --map-line: #FFFFFF;
     color-scheme: dark;
-    --background: #0B1918;
-    --surface: #10201F;
-    --surface-secondary: #162A28;
-    --surface-tertiary: #1C3331;
-    --surface-hover: #17302D;
-    --border: #23403D;
-    --border-strong: #2C4B47;
-    --border-control: #547873;
-    --text-primary: #E4F1EF;
-    --text-secondary: #9FB6B3;
-    --text-muted: #86A09D;
-    --teal-700: #2DD4BF;
-    --teal-100: #12403B;
-    --teal-50: #0E2D2A;
-    --text-on-accent: #04201E;
-    --observed-bg: #12403B;
-    --accent-ink: #A7F3E4;
-    --synthetic: #A78BFA;
-    --synthetic-ink: #C4B5FD;
-    --synthetic-bg: #2A2247;
-    --success-ink: #6EE7B7;
-    --success-bg: #12302A;
-    --warning-ink: #FCD34D;
-    --warning-bg: #2E2410;
-    --error-ink: #FCA5A5;
-    --error-bg: #331A1A;
-    --chart-model: #2DD4BF;
-    --chart-baseline: #FBBF24;
-    --chart-reference: #94A3B8;
-    --chart-grid: #23403D;
-    --chart-axis: #9FB6B3;
-    --map-ocean: #12262B;
-    --map-land: #1B302E;
-    --map-line: #5C7A77;
-    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-elevated: 0 4px 12px rgba(0, 0, 0, 0.35);
-    --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.5);
   }
 }
 
 :root[data-theme="dark"] {
+  --bg: #121212;
+  --surface: #1C1C1C;
+  --header-bg: #8B7CF6;
+  --border: #FFFFFF;
+  --text: #F5F5F5;
+  --text-muted: #B0B0B0;
+  --map-ocean: #16303F;
+  --map-land: #2A2A2A;
+  --map-line: #FFFFFF;
   color-scheme: dark;
-  --background: #0B1918;
-  --surface: #10201F;
-  --surface-secondary: #162A28;
-  --surface-tertiary: #1C3331;
-  --surface-hover: #17302D;
-  --border: #23403D;
-  --border-strong: #2C4B47;
-  --border-control: #547873;
-  --text-primary: #E4F1EF;
-  --text-secondary: #9FB6B3;
-  --text-muted: #86A09D;
-  --teal-700: #2DD4BF;
-  --teal-100: #12403B;
-  --teal-50: #0E2D2A;
-  --text-on-accent: #04201E;
-  --observed-bg: #12403B;
-  --accent-ink: #A7F3E4;
-  --synthetic: #A78BFA;
-  --synthetic-ink: #C4B5FD;
-  --synthetic-bg: #2A2247;
-  --success-ink: #6EE7B7;
-  --success-bg: #12302A;
-  --warning-ink: #FCD34D;
-  --warning-bg: #2E2410;
-  --error-ink: #FCA5A5;
-  --error-bg: #331A1A;
-  --chart-model: #2DD4BF;
-  --chart-baseline: #FBBF24;
-  --chart-reference: #94A3B8;
-  --chart-grid: #23403D;
-  --chart-axis: #9FB6B3;
-  --map-ocean: #12262B;
-  --map-land: #1B302E;
-  --map-line: #5C7A77;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-elevated: 0 4px 12px rgba(0, 0, 0, 0.35);
-  --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.5);
 }

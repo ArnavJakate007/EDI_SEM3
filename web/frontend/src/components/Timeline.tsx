@@ -92,18 +92,10 @@ export function Timeline({ manifest, cursor, compact, truthIndices, onSeek, onAc
 
   return (
     <div className={`timeline ${compact ? "timeline--compact" : ""}`}>
-      <div className="timeline__head">
-        <p className="label" style={{ margin: 0 }}>Temporal sequence</p>
-        <div className="timeline__legend">
-          <span><span className="status-dot status-dot--observed" aria-hidden="true" /> Observed</span>
-          <span><span className="status-dot status-dot--synthetic" aria-hidden="true" /> Synthetic</span>
-          {truthIndices && <span className="mono">{truthIndices.size} with truth</span>}
-        </div>
-      </div>
       <div
         id="timeline"
         ref={trackRef}
-        className="timeline__track focusable"
+        className="timeline__track brutal-focus"
         role="slider"
         tabIndex={0}
         aria-label="Frame timeline"
@@ -163,10 +155,7 @@ export function Timeline({ manifest, cursor, compact, truthIndices, onSeek, onAc
                 decoding="async"
                 alt=""
                 draggable={false}
-                style={{
-                  left: `clamp(${thumbWidth / 2}px, ${pct(i)}, calc(100% - ${thumbWidth / 2}px))`,
-                  width: thumbWidth,
-                }}
+                style={{ left: pct(i), width: thumbWidth }}
               />
             ))}
         </div>
@@ -175,7 +164,7 @@ export function Timeline({ manifest, cursor, compact, truthIndices, onSeek, onAc
 
         {hoverIndex !== null && hoverFrame && !dragging && (
           <div
-            className="timeline__tooltip card"
+            className="timeline__tooltip brutal-card"
             role="tooltip"
             style={{ left: `clamp(110px, ${pct(hoverIndex)}, calc(100% - 110px))` }}
           >
