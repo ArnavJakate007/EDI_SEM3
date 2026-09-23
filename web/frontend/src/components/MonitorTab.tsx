@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BrutalBadge, BrutalCard, BrutalPanel, cx } from "./brutal";
+import { Badge, Card, Panel, cx } from "./ui";
 import { Sparkline } from "./Sparkline";
 import { api, type Health, type IngestStatus } from "../lib/api";
 import { formatTimestamp } from "../lib/playback";
@@ -42,13 +42,13 @@ function Metric(props: {
 }) {
   const { label, value, detail, history, critical, unit } = props;
   return (
-    <BrutalCard as="div" className={cx("health-card", critical && "health-card--critical")}>
+    <Card as="div" className={cx("health-card", critical && "health-card--critical")}>
       <p className="label">{label}</p>
       <p className="health-card__value mono">{value}</p>
       {detail && <p className="muted small">{detail}</p>}
       <Sparkline values={history} label={`${label} (${unit})`} />
-      {critical && <BrutalBadge tone="critical">over limit</BrutalBadge>}
-    </BrutalCard>
+      {critical && <Badge tone="error">over limit</Badge>}
+    </Card>
   );
 }
 
@@ -78,22 +78,22 @@ export function MonitorTab() {
 
   if (health.failed && !h) {
     return (
-      <BrutalPanel title="Operational monitoring">
+      <Panel title="Operational monitoring">
         <p>The backend is not answering, so there is nothing to report. Start it with
           <code> sattsr serve</code>.</p>
-      </BrutalPanel>
+      </Panel>
     );
   }
-  if (!h) return <BrutalPanel title="Operational monitoring"><p className="muted">Loading…</p></BrutalPanel>;
+  if (!h) return <Panel title="Operational monitoring"><p className="muted">Loading…</p></Panel>;
 
   const gpu = h.gpu ?? { available: false };
   const host = h.host ?? {};
 
   return (
     <div className="monitor">
-      <BrutalPanel
+      <Panel
         title="Service health"
-        actions={<BrutalBadge tone="header">every {HEALTH_MS / 1000}s</BrutalBadge>}
+        actions={<Badge tone="outline">every {HEALTH_MS / 1000}s</Badge>}
       >
         <div className="health-grid">
           <Metric
@@ -140,11 +140,11 @@ export function MonitorTab() {
             {host.cpu_percent != null ? `${host.cpu_percent}% / ${host.ram_used_pct}%` : "—"}
           </dd>
         </dl>
-      </BrutalPanel>
+      </Panel>
 
-      <BrutalPanel
+      <Panel
         title="Ingestion"
-        actions={<BrutalBadge tone="header">every {INGEST_MS / 1000}s</BrutalBadge>}
+        actions={<Badge tone="outline">every {INGEST_MS / 1000}s</Badge>}
       >
         {!ingest.data || !ingest.data.exists ? (
           <p className="muted">
@@ -154,18 +154,18 @@ export function MonitorTab() {
           <>
             <div className="health-grid">
               {ingest.data.sensors.map((s) => (
-                <BrutalCard as="div" key={s.sensor} className="health-card">
+                <Card as="div" key={s.sensor} className="health-card">
                   <p className="label">{s.sensor}</p>
                   <p className="health-card__value mono">{s.frames?.toLocaleString() ?? "—"}</p>
                   <p className="muted small">
                     {s.days} days · {s.bytes != null ? `${(s.bytes / 1e9).toFixed(1)} GB` : "—"}
                   </p>
                   <p className="muted small mono">last {formatTimestamp(s.last ?? undefined)}</p>
-                </BrutalCard>
+                </Card>
               ))}
             </div>
             <div className="table-scroll">
-              <table className="brutal-table">
+              <table className="table">
                 <thead>
                   <tr><th scope="col">Sensor</th><th scope="col">Frame time</th>
                     <th scope="col">Size</th><th scope="col">State</th></tr>
@@ -177,9 +177,9 @@ export function MonitorTab() {
                       <td>{formatTimestamp(r.timestamp)}</td>
                       <td>{(r.bytes / 1e6).toFixed(1)} MB</td>
                       <td>
-                        <BrutalBadge tone={r.state === "cached" ? "success" : "critical"}>
+                        <Badge tone={r.state === "cached" ? "success" : "error"}>
                           {r.state}
-                        </BrutalBadge>
+                        </Badge>
                       </td>
                     </tr>
                   ))}
@@ -188,7 +188,7 @@ export function MonitorTab() {
             </div>
           </>
         )}
-      </BrutalPanel>
+      </Panel>
     </div>
   );
 }

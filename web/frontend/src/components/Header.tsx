@@ -1,4 +1,5 @@
-import { BrutalButton, BrutalSelect } from "./brutal";
+import { Contrast, PanelRight, Satellite, SlidersHorizontal } from "lucide-react";
+import { Badge, Button, SegmentedControl, Select } from "./ui";
 import type { RunSummary } from "../lib/api";
 import type { ThemeChoice } from "../hooks/useTheme";
 
@@ -13,30 +14,41 @@ type Props = {
   theme: ThemeChoice;
   onCycleTheme: () => void;
   compact: boolean;
+  sensor: string | null;
   onOpenRuns: () => void;
   onOpenDetails: () => void;
 };
 
 const THEME_LABEL: Record<ThemeChoice, string> = { system: "Auto", light: "Light", dark: "Dark" };
 
+/** Slim application bar: identity, the active run, workspace mode, nothing more. */
 export function Header(props: Props) {
-  const { runs, runId, onRun, mode, onMode, theme, onCycleTheme, compact, onOpenRuns, onOpenDetails } = props;
+  const {
+    runs, runId, onRun, mode, onMode, theme, onCycleTheme, compact, sensor,
+    onOpenRuns, onOpenDetails,
+  } = props;
+
   return (
-    <header className="app-header brutal-panel brutal--header">
+    <header className="app-header">
       <div className="app-header__brand">
-        <h1 className="app-header__title">sattsr</h1>
-        <p className="app-header__subtitle">Temporal Super Resolution · original vs AI-interpolated</p>
+        <span className="app-header__mark" aria-hidden="true"><Satellite size={16} /></span>
+        <span className="app-header__title">sattsr</span>
+        <span className="app-header__divider" aria-hidden="true" />
+        <p className="app-header__subtitle">Temporal satellite analysis</p>
       </div>
 
       <div className="app-header__controls">
         {compact && (
-          <BrutalButton size="sm" onClick={onOpenRuns} aria-haspopup="dialog">
-            ☰ Runs
-          </BrutalButton>
+          <Button size="sm" variant="secondary" onClick={onOpenRuns} aria-haspopup="dialog">
+            <SlidersHorizontal size={14} /> Runs
+          </Button>
         )}
+
+        {sensor && !compact && <Badge tone="outline" dot>{sensor}</Badge>}
+
         <label className="app-header__run">
           <span className="sr-only">Run</span>
-          <BrutalSelect
+          <Select
             id="run-select"
             value={runId ?? ""}
             onChange={(e) => onRun(e.target.value)}
@@ -45,31 +57,37 @@ export function Header(props: Props) {
           >
             {runs.length === 0 && <option value="">No runs</option>}
             {runs.map((r) => (
-              <option key={r.run_id} value={r.run_id}>
-                {r.run_id} ({r.sensor})
-              </option>
+              <option key={r.run_id} value={r.run_id}>{r.run_id}</option>
             ))}
-          </BrutalSelect>
+          </Select>
         </label>
 
-        <div className="pill-group" role="group" aria-label="Dashboard mode">
-          <BrutalButton size="sm" pressed={mode === "research"} onClick={() => onMode("research")}>
-            Research
-          </BrutalButton>
-          <BrutalButton size="sm" pressed={mode === "ops"} onClick={() => onMode("ops")}>
-            Ops
-          </BrutalButton>
-        </div>
+        <SegmentedControl
+          label="Workspace"
+          value={mode}
+          onChange={onMode}
+          options={[
+            { value: "research", label: "Research" },
+            { value: "ops", label: "Ops" },
+          ]}
+        />
 
         {compact && (
-          <BrutalButton size="sm" onClick={onOpenDetails} aria-haspopup="dialog">
-            Frame details
-          </BrutalButton>
+          <Button size="sm" variant="secondary" onClick={onOpenDetails} aria-haspopup="dialog">
+            <PanelRight size={14} /> Details
+          </Button>
         )}
 
-        <BrutalButton size="sm" onClick={onCycleTheme} aria-label={`Theme: ${THEME_LABEL[theme]}. Change theme`}>
-          ◐ {THEME_LABEL[theme]}
-        </BrutalButton>
+        <Button
+          size="sm"
+          icon
+          variant="ghost"
+          onClick={onCycleTheme}
+          aria-label={`Theme: ${THEME_LABEL[theme]}. Change theme`}
+          title={`Theme: ${THEME_LABEL[theme]}`}
+        >
+          <Contrast size={16} />
+        </Button>
       </div>
     </header>
   );

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { BrutalButton, BrutalCard } from "./brutal";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { Badge } from "./ui";
 import { CloudBadge, cloudBasisText } from "./CloudBadge";
 import type { FrameMetadata, Manifest } from "../lib/api";
 
@@ -13,7 +14,7 @@ export function sensorName(id: string): string {
   return SENSOR_NAMES[id] ?? id;
 }
 
-type SectionId = "time" | "sensor" | "coverage" | "cloud" | "region" | "quality";
+type SectionId = "time" | "sensor" | "status" | "coverage" | "cloud" | "region" | "quality";
 
 type Props = {
   manifest: Manifest;
@@ -34,31 +35,33 @@ function Section(props: {
   const { id, label, open, onToggle, children } = props;
   const bodyId = `inspector-${id}`;
   return (
-    <BrutalCard as="div" className="accordion">
+    <div className="accordion">
       <h3 className="accordion__heading">
-        <BrutalButton
+        <button
+          type="button"
           className="accordion__head"
-          size="sm"
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={() => onToggle(id)}
         >
           <span>{label}</span>
-          <span className="accordion__chevron" aria-hidden="true">{open ? "−" : "+"}</span>
-        </BrutalButton>
+          <span className="accordion__chevron" aria-hidden="true">
+            {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          </span>
+        </button>
       </h3>
       <div id={bodyId} className="accordion__body" hidden={!open}>
         {children}
       </div>
-    </BrutalCard>
+    </div>
   );
 }
 
-/** Frame inspector: everything known about the frame on screen. */
+/** Everything known about the frame on screen, as sections rather than cards. */
 export function Inspector({ manifest, shown, meta, status, collapsedByDefault }: Props) {
-  const all: SectionId[] = ["time", "sensor", "coverage", "cloud", "region", "quality"];
+  const all: SectionId[] = ["time", "sensor", "status", "coverage", "cloud", "region", "quality"];
   const [open, setOpen] = useState<Set<SectionId>>(
-    () => new Set(collapsedByDefault ? ["time", "cloud"] : all),
+    () => new Set(collapsedByDefault ? ["time", "status", "cloud"] : all),
   );
   const toggle = (id: SectionId) =>
     setOpen((prev) => {
@@ -69,21 +72,30 @@ export function Inspector({ manifest, shown, meta, status, collapsedByDefault }:
     });
 
   const frame = manifest.frames[shown];
+  const synthetic = Boolean(frame?.synthetic);
   const pending = status === "loading" ? "Loading…" : status === "error" ? "Unavailable" : "";
 
   return (
     <div className="inspector" id="inspector" aria-label="Frame inspector">
-      <Section id="time" label="Timestamp" open={open.has("time")} onToggle={toggle}>
+      <p className="label">Frame inspector</p>
+
+      <Section id="time" label="Frame" open={open.has("time")} onToggle={toggle}>
         <p className="mono value">{frame?.timestamp ?? "—"}</p>
-        <p className="muted small">
-          Frame {shown + 1} of {manifest.frames.length} ·{" "}
-          {frame?.synthetic ? "synthetic (AI-generated)" : "observed"}
-        </p>
+        <p className="muted small mono">{shown + 1} / {manifest.frames.length}</p>
       </Section>
 
-      <Section id="sensor" label="Sensor" open={open.has("sensor")} onToggle={toggle}>
+      <Section id="sensor" label="Source" open={open.has("sensor")} onToggle={toggle}>
         <p className="value">{sensorName(manifest.sensor)}</p>
         <p className="muted small">Thermal IR · model {manifest.model_version}</p>
+      </Section>
+
+      <Section id="status" label="Status" open={open.has("status")} onToggle={toggle}>
+        <Badge tone={synthetic ? "synthetic" : "observed"} dot>
+          {synthetic ? "Synthetic" : "Observed"}
+        </Badge>
+        {synthetic && (
+          <p className="muted small basis">AI-generated; not an observation.</p>
+        )}
       </Section>
 
       <Section id="coverage" label="Coverage" open={open.has("coverage")} onToggle={toggle}>
@@ -102,22 +114,22 @@ export function Inspector({ manifest, shown, meta, status, collapsedByDefault }:
             </div>
           </>
         ) : (
-          <p className="muted">{pending}</p>
+          <p className="muted small">{pending}</p>
         )}
       </Section>
 
-      <Section id="cloud" label="Cloud type" open={open.has("cloud")} onToggle={toggle}>
+      <Section id="cloud" label="Cloud classification" open={open.has("cloud")} onToggle={toggle}>
         {meta ? (
           <>
             <CloudBadge meta={meta} frames={manifest.frames} />
             <p className="small basis">{cloudBasisText(meta, manifest.frames)}</p>
           </>
         ) : (
-          <p className="muted">{pending}</p>
+          <p className="muted small">{pending}</p>
         )}
       </Section>
 
-      <Section id="region" label="Region" open={open.has("region")} onToggle={toggle}>
+      <Section id="region" label="Location" open={open.has("region")} onToggle={toggle}>
         {meta ? (
           <dl className="kv mono">
             <dt>Lat</dt>
@@ -126,7 +138,7 @@ export function Inspector({ manifest, shown, meta, status, collapsedByDefault }:
             <dd>{meta.bbox[0].toFixed(2)} … {meta.bbox[2].toFixed(2)}</dd>
           </dl>
         ) : (
-          <p className="muted">{pending}</p>
+          <p className="muted small">{pending}</p>
         )}
       </Section>
 
@@ -139,7 +151,7 @@ export function Inspector({ manifest, shown, meta, status, collapsedByDefault }:
             <dd className="mono">{meta.pixel_count.toLocaleString()}</dd>
           </dl>
         ) : (
-          <p className="muted">{pending}</p>
+          <p className="muted small">{pending}</p>
         )}
       </Section>
     </div>

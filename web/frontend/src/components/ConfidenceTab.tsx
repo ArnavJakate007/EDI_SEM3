@@ -1,4 +1,4 @@
-import { BrutalBadge, BrutalButton, BrutalPanel } from "./brutal";
+import { Badge, Button, Panel } from "./ui";
 import { ReliabilityDiagram } from "./ReliabilityDiagram";
 import { useFields } from "../hooks/useFields";
 import type { Manifest, RunSummary, Validation } from "../lib/api";
@@ -26,7 +26,7 @@ export function ConfidenceTab({ manifest, shown, validation, runs, onRun }: Prop
   if (!hasVariance) {
     const withVariance = runs.filter((r) => r.has_variance);
     return (
-      <BrutalPanel title="Uncertainty">
+      <Panel title="Uncertainty">
         <p>
           This run was made by a model without a variance head, so it predicts frames but
           says nothing about how wrong they might be.
@@ -37,13 +37,13 @@ export function ConfidenceTab({ manifest, shown, validation, runs, onRun }: Prop
         {withVariance.length > 0 && (
           <div className="pill-group">
             {withVariance.map((r) => (
-              <BrutalButton key={r.run_id} tone="model" onClick={() => onRun(r.run_id)}>
+              <Button key={r.run_id} variant="primary" onClick={() => onRun(r.run_id)}>
                 Open {r.run_id}
-              </BrutalButton>
+              </Button>
             ))}
           </div>
         )}
-      </BrutalPanel>
+      </Panel>
     );
   }
 
@@ -54,9 +54,9 @@ export function ConfidenceTab({ manifest, shown, validation, runs, onRun }: Prop
 
   return (
     <div className="metrics-grid">
-      <BrutalPanel
+      <Panel
         title={`Frame ${shown + 1} uncertainty`}
-        actions={summary && <BrutalBadge tone="header">σ ≤ {CONFIDENT_SIGMA_K} K counts as confident</BrutalBadge>}
+        actions={summary && <Badge tone="outline">σ ≤ {CONFIDENT_SIGMA_K} K counts as confident</Badge>}
       >
         {status === "loading" && !summary ? (
           <p className="muted">Loading the variance field…</p>
@@ -78,7 +78,7 @@ export function ConfidenceTab({ manifest, shown, validation, runs, onRun }: Prop
         ) : (
           <p className="muted">No variance for this frame; observed frames carry none.</p>
         )}
-      </BrutalPanel>
+      </Panel>
 
       <ReliabilityDiagram
         bins={bins.length ? bins : null}
@@ -89,21 +89,21 @@ export function ConfidenceTab({ manifest, shown, validation, runs, onRun }: Prop
       />
 
       {bins.length > 0 && (
-        <BrutalPanel title="Is the uncertainty honest?" className="chart-panel--wide">
+        <Panel title="Is the uncertainty honest?" className="chart-panel--wide">
           <p>
             {calibration == null ? null : calibration > 0.25 ? (
               <>The model is <strong>overconfident</strong>: across {bins.length} bins the observed
                 error runs {calibration.toFixed(2)} K above the σ it predicted.</>
             ) : calibration < -0.25 ? (
               <>The model is <strong>underconfident</strong>: the observed error runs
-                {" "}{Math.abs(calibration).toFixed(2)} K below the σ it predicted.</>
+                {""}{Math.abs(calibration).toFixed(2)} K below the σ it predicted.</>
             ) : (
               <>The predicted σ is <strong>well calibrated</strong>: observed error sits within
-                {" "}{Math.abs(calibration).toFixed(2)} K of it across {bins.length} bins.</>
+                {""}{Math.abs(calibration).toFixed(2)} K of it across {bins.length} bins.</>
             )}
           </p>
           <div className="table-scroll">
-            <table className="brutal-table">
+            <table className="table">
               <thead>
                 <tr><th scope="col">Predicted σ</th><th scope="col">Observed RMS error</th>
                   <th scope="col">Pixels</th></tr>
@@ -123,7 +123,7 @@ export function ConfidenceTab({ manifest, shown, validation, runs, onRun }: Prop
             Observed error is the RMS within each bin, which equals σ for a calibrated
             Gaussian; mean absolute error would sit below the diagonal even for a perfect model.
           </p>
-        </BrutalPanel>
+        </Panel>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { BrutalButton, cx } from "./brutal";
+import { X } from "lucide-react";
+import { Button, cx } from "./ui";
 
 type Props = {
   open: boolean;
@@ -50,7 +51,7 @@ export function Overlay({ open, onClose, title, variant, children }: Props) {
     <div className="overlay" onClick={onClose}>
       <div
         ref={dialogRef}
-        className={cx("overlay__dialog", "brutal-panel", `overlay__dialog--${variant}`)}
+        className={cx("overlay__dialog", `overlay__dialog--${variant}`)}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -58,8 +59,8 @@ export function Overlay({ open, onClose, title, variant, children }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="overlay__head">
-          <h2 id={titleId} className="brutal-panel__title">{title}</h2>
-          <BrutalButton size="sm" onClick={onClose} aria-label={`Close ${title}`}>✕</BrutalButton>
+          <h2 id={titleId} className="panel__title">{title}</h2>
+          <Button size="sm" icon onClick={onClose} aria-label={`Close ${title}`}><X size={16} /></Button>
         </div>
         {children}
       </div>

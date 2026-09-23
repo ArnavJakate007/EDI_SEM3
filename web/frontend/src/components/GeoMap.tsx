@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
-import { BrutalCard } from "./brutal";
+import { Card } from "./ui";
 import type { HoverPoint } from "./FramePlayer";
 import { footprintRing, type BBox } from "../lib/geo";
 import { graticule, loadBasemap, shiftLon, type Basemap } from "../lib/basemap";
@@ -49,8 +49,7 @@ export function GeoMap({ bbox, subLon, sensor, hover, theme }: Props) {
       worldCopyJump: false,
       scrollWheelZoom: false,       // don't hijack page scroll in a 200px card
       // No zoom/fade animation: a fit issued while the card is still sizing
-      // otherwise leaves layers at different zooms, and a flat brutalist UI has no
-      // use for the easing anyway.
+      // otherwise leaves layers at different zooms, and the easing buys nothing here.
       zoomAnimation: false,
       fadeAnimation: false,
       markerZoomAnimation: false,
@@ -114,16 +113,16 @@ export function GeoMap({ bbox, subLon, sensor, hover, theme }: Props) {
     const [minLon, minLat, maxLon, maxLat] = bbox;
     const bounds = L.latLngBounds([minLat, minLon], [maxLat, maxLon]);
     layers.current.extent = L.rectangle(bounds, {
-      color: token("--border"),
-      weight: 3,
+      color: token("--text-primary"),
+      weight: 2,
       fill: false,
       interactive: false,
     }).addTo(m);
 
     if (subLon !== null) {
       layers.current.footprint = L.polyline(footprintRing(subLon), {
-        color: token("--critical"),
-        weight: 2.5,
+        color: token("--error"),
+        weight: 2,
         dashArray: "6 5",
         interactive: false,
       }).addTo(m);
@@ -144,9 +143,9 @@ export function GeoMap({ bbox, subLon, sensor, hover, theme }: Props) {
     layers.current.hover = L.rectangle(
       [[hover.lat - dLat, hover.lon - dLon], [hover.lat + dLat, hover.lon + dLon]],
       {
-        color: token("--border"),
-        weight: 2,
-        fillColor: token("--baseline"),
+        color: token("--text-primary"),
+        weight: 1.5,
+        fillColor: token("--warning"),
         fillOpacity: 1,
         interactive: false,
       },
@@ -154,7 +153,7 @@ export function GeoMap({ bbox, subLon, sensor, hover, theme }: Props) {
   }, [hover, bbox, theme]);
 
   return (
-    <BrutalCard title="Location" className="geo-card">
+    <Card title="Location" className="geo-card">
       <div
         ref={el}
         className="geo-map"
@@ -172,7 +171,7 @@ export function GeoMap({ bbox, subLon, sensor, hover, theme }: Props) {
         <li><span className="geo-legend__extent" aria-hidden="true" /> Frame extent</li>
         {subLon !== null ? (
           <li>
-            <span className="geo-legend__footprint" aria-hidden="true" /> 80° zenith limit ·{" "}
+            <span className="geo-legend__footprint" aria-hidden="true" /> 80° zenith limit ·{""}
             {Math.abs(subLon).toFixed(1)}°{subLon < 0 ? "W" : "E"}
           </li>
         ) : (
@@ -181,6 +180,6 @@ export function GeoMap({ bbox, subLon, sensor, hover, theme }: Props) {
         <li><span className="geo-legend__hover" aria-hidden="true" /> Under cursor</li>
         {basemapFailed && <li className="muted">Coastlines failed to load</li>}
       </ul>
-    </BrutalCard>
+    </Card>
   );
 }

@@ -1,4 +1,6 @@
-import { BrutalBadge, BrutalButton, BrutalCard } from "./brutal";
+import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
+import { Badge, Metric, SegmentedControl } from "./ui";
 import { sensorName } from "./Inspector";
 import type { HeadToHead, Manifest, RunSummary, Validation } from "../lib/api";
 
@@ -13,7 +15,21 @@ type Props = {
   validation: Validation | null;
 };
 
-export function Sidebar({ runs, runId, onRun, sensorFilter, onSensorFilter, manifest, headToHead, validation }: Props) {
+/** Run explorer: search, the runs themselves, a sensor filter and quick figures. */
+export function Sidebar({
+  runs, runId, onRun, sensorFilter, onSensorFilter, manifest, headToHead, validation,
+}: Props) {
+  const [query, setQuery] = useState("");
+  const sensors = useMemo(() => [...new Set(runs.map((r) => r.sensor))].sort(), [runs]);
+
+  const visible = runs.filter((r) => {
+    if (sensorFilter && r.sensor !== sensorFilter) return false;
+    const needle = query.trim().toLowerCase();
+    return !needle
+      || r.run_id.toLowerCase().includes(needle)
+      || r.sensor.toLowerCase().includes(needle);
+  });
+
   // With no evaluation report, a holdout run can still state its own verdict:
   // the mean per-frame PSNR margin against Farneback over its truth frames.
   const holdoutMargin = (() => {
@@ -22,83 +38,101 @@ export function Sidebar({ runs, runId, onRun, sensorFilter, onSensorFilter, mani
     if (!pairs.length) return null;
     return pairs.reduce((sum, f) => sum + (f.model.psnr! - f.farneback.psnr!), 0) / pairs.length;
   })();
-  const sensors = [...new Set(runs.map((r) => r.sensor))].sort();
-  const visible = sensorFilter ? runs.filter((r) => r.sensor === sensorFilter) : runs;
 
   return (
     <div className="sidebar">
-      <BrutalCard title="Runs">
+      <section className="sidebar__section" aria-label="Runs">
+        <p className="label">Run explorer</p>
+        <label className="search-wrap">
+          <span className="sr-only">Search runs</span>
+          <Search size={14} aria-hidden="true" />
+          <input
+            id="run-search"
+            className="input input--search"
+            type="search"
+            placeholder="Search runs…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.stopPropagation()}
+          />
+        </label>
+
         {runs.length === 0 ? (
-          <p className="muted">No runs yet. Run <code>sattsr infer</code> first.</p>
+          <p className="muted small">No runs yet. Run <code>sattsr infer</code> first.</p>
         ) : (
           <ul className="run-list">
             {visible.map((r) => (
               <li key={r.run_id}>
-                <BrutalButton
-                  className="run-list__item"
-                  pressed={r.run_id === runId}
+                <button
+                  type="button"
+                  className="run-list__item focusable"
+                  aria-pressed={r.run_id === runId}
                   onClick={() => onRun(r.run_id)}
                 >
                   <span className="run-list__id">{r.run_id}</span>
-                  <span className="run-list__meta mono">
-                    {sensorName(r.sensor)} · {r.n_original + r.n_synthetic} fr
+                  <span className="run-list__meta">
+                    {sensorName(r.sensor)} · {r.n_original + r.n_synthetic} frames
                   </span>
-                </BrutalButton>
+                </button>
               </li>
             ))}
-            {visible.length === 0 && <li className="muted">No runs for this sensor.</li>}
+            {visible.length === 0 && <li className="muted small">No runs match.</li>}
           </ul>
         )}
-      </BrutalCard>
+      </section>
 
-      <BrutalCard title="Filters">
-        <p className="label">Sensor</p>
-        <div className="pill-group" role="group" aria-label="Filter runs by sensor">
-          <BrutalButton size="sm" pressed={sensorFilter === null} onClick={() => onSensorFilter(null)}>
-            All
-          </BrutalButton>
-          {sensors.map((s) => (
-            <BrutalButton key={s} size="sm" pressed={sensorFilter === s} onClick={() => onSensorFilter(s)}>
-              {sensorName(s)}
-            </BrutalButton>
-          ))}
-        </div>
-      </BrutalCard>
+      {sensors.length > 1 && (
+        <section className="sidebar__section" aria-label="Filters">
+          <p className="label">Sensor</p>
+          <SegmentedControl
+            label="Filter runs by sensor"
+            value={sensorFilter ?? "all"}
+            onChange={(value) => onSensorFilter(value === "all" ? null : value)}
+            options={[
+              { value: "all", label: "All" },
+              ...sensors.map((s) => ({ value: s, label: sensorName(s) })),
+            ]}
+          />
+        </section>
+      )}
 
-      <BrutalCard title="Quick stats" aria-live="polite">
+      <section className="sidebar__section" aria-label="Quick stats">
+        <p className="label">Quick stats</p>
         {manifest ? (
-          <dl className="kv">
-            <dt>Cadence</dt>
-            <dd className="mono">
-              {manifest.input_cadence_minutes} → {manifest.output_cadence_minutes} min
-            </dd>
-            <dt>Factor</dt>
-            <dd className="mono">{manifest.factor}x</dd>
-            <dt>Observed</dt>
-            <dd className="mono">{manifest.n_original}</dd>
-            <dt>Synthetic</dt>
-            <dd className="mono">{manifest.n_synthetic}</dd>
-            <dt>vs Farnebäck</dt>
-            <dd>
+          <>
+            <div className="stat-grid">
+              <Metric
+                label="Cadence"
+                value={`${manifest.input_cadence_minutes}→${manifest.output_cadence_minutes}`}
+                detail="minutes"
+              />
+              <Metric label="Factor" value={`${manifest.factor}×`} />
+              <Metric label="Observed" value={manifest.n_original} />
+              <Metric label="Synthetic" value={manifest.n_synthetic} accent />
+            </div>
+            <div className="pill-group">
               {headToHead && headToHead.pooled_margin_vs_farneback !== null ? (
-                <BrutalBadge tone={headToHead.pooled_beats_farneback ? "success" : "critical"}>
+                <Badge tone={headToHead.pooled_beats_farneback ? "success" : "warning"}>
                   {headToHead.pooled_margin_vs_farneback >= 0 ? "+" : ""}
-                  {headToHead.pooled_margin_vs_farneback.toFixed(2)} {headToHead.metric.toUpperCase()}
-                </BrutalBadge>
+                  {headToHead.pooled_margin_vs_farneback.toFixed(2)}{" "}
+                  {headToHead.metric.toUpperCase()} vs Farnebäck
+                </Badge>
               ) : holdoutMargin !== null ? (
-                <BrutalBadge tone={holdoutMargin >= 0 ? "success" : "critical"}
-                  title={`Mean per-frame PSNR margin over ${validation!.frames.length} held-out frames`}>
-                  {holdoutMargin >= 0 ? "+" : ""}{holdoutMargin.toFixed(2)} PSNR
-                </BrutalBadge>
+                <Badge
+                  tone={holdoutMargin >= 0 ? "success" : "warning"}
+                  title={`Mean per-frame PSNR margin over ${validation!.frames.length} held-out frames`}
+                >
+                  {holdoutMargin >= 0 ? "+" : ""}{holdoutMargin.toFixed(2)} PSNR vs Farnebäck
+                </Badge>
               ) : (
-                <span className="muted small">no verdict in report</span>
+                <span className="muted small">No verdict in this run</span>
               )}
-            </dd>
-          </dl>
+            </div>
+          </>
         ) : (
-          <p className="muted">Select a run.</p>
+          <p className="muted small">Select a run.</p>
         )}
-      </BrutalCard>
+      </section>
     </div>
   );
 }

@@ -34,7 +34,7 @@ export function Sparkline({ values, width = 120, height = 28, label }: Props) {
         cx={(finite.length - 1) * step}
         cy={height - ((finite[finite.length - 1] - min) / span) * height}
         r="3"
-        fill="var(--model)"
+        fill="var(--chart-model)"
         stroke="currentColor"
         strokeWidth="1.5"
       />

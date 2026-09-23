@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BrutalPanel } from "./components/brutal";
+import { Panel } from "./components/ui";
 import { ConfidenceTab } from "./components/ConfidenceTab";
 import { ErrorTab } from "./components/ErrorTab";
 import { ExportPanel } from "./components/ExportPanel";
@@ -7,7 +7,7 @@ import { Footer } from "./components/Footer";
 import { FramePlayer, type HoverPoint, type Series } from "./components/FramePlayer";
 import { GeoMap } from "./components/GeoMap";
 import { Header, type Mode } from "./components/Header";
-import { Inspector } from "./components/Inspector";
+import { Inspector, sensorName } from "./components/Inspector";
 import { MetricsTab } from "./components/MetricsTab";
 import { MonitorTab } from "./components/MonitorTab";
 import { MotionTab } from "./components/MotionTab";
@@ -282,6 +282,63 @@ export function App() {
     />
   );
 
+  // The analysis tabs sit in the main column on desktop, so they rise beside the
+  // inspector rail instead of leaving a gap under the viewer. On narrower layouts
+  // the rail stacks first, and the tabs follow it.
+  const analysis = (
+    <section className="analysis" aria-label="Analysis">
+      <TabBar active={tab} onChange={setTab} />
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="analysis__panel">
+        {tab === "metrics" ? (
+          <MetricsTab summary={summary} validation={validation} runId={manifest?.run_id ?? "run"} theme={theme} />
+        ) : tab === "error" ? (
+          manifest ? (
+            <ErrorTab
+              manifest={manifest}
+              shown={shown}
+              validation={validation}
+              validationLoaded={validationLoaded}
+              runs={runs}
+              onRun={chooseRun}
+              onSeek={(i) => {
+                setPlaying(false);
+                setSeries("interpolated");
+                seek(i);
+              }}
+              bbox={(meta.data?.bbox as BBox | undefined) ?? null}
+            />
+          ) : null
+        ) : tab === "confidence" ? (
+          manifest ? (
+            <ConfidenceTab
+              manifest={manifest}
+              shown={shown}
+              validation={validation}
+              runs={runs}
+              onRun={chooseRun}
+            />
+          ) : null
+        ) : tab === "motion" ? (
+          manifest ? (
+            <MotionTab
+              manifest={manifest}
+              shown={shown}
+              bbox={(meta.data?.bbox as BBox | undefined) ?? null}
+              theme={theme}
+              onSeek={(i) => {
+                setPlaying(false);
+                setSeries("interpolated");
+                seek(i);
+              }}
+            />
+          ) : null
+        ) : tab === "monitor" ? (
+          <MonitorTab />
+        ) : null}
+      </div>
+    </section>
+  );
+
   return (
     <div className="app">
       <a className="skip-link" href="#main">Skip to player</a>
@@ -295,6 +352,7 @@ export function App() {
         theme={themeChoice}
         onCycleTheme={cycleTheme}
         compact={layout === "mobile"}
+        sensor={manifest ? sensorName(manifest.sensor) : null}
         onOpenRuns={() => setRunsOpen(true)}
         onOpenDetails={() => setDetailsOpen(true)}
       />
@@ -302,8 +360,8 @@ export function App() {
       <div className={`shell shell--${layout}`}>
         {layout === "desktop" && <aside className="shell__side" aria-label="Runs and filters">{sidebar}</aside>}
         {layout === "tablet" && (
-          <details className="shell__side-collapsible brutal-panel">
-            <summary className="brutal-focus">Runs, filters &amp; stats</summary>
+          <details className="shell__side-collapsible panel">
+            <summary className="focusable">Runs, filters &amp; stats</summary>
             {sidebar}
           </details>
         )}
@@ -354,14 +412,15 @@ export function App() {
               />
             </FramePlayer>
           ) : (
-            <BrutalPanel title="Frame player">
+            <Panel title="Frame player">
               <p className="muted">
                 {!runsLoaded ? "Loading runs…" : runs.length === 0
                   ? "No runs found. Run sattsr infer first."
                   : "Loading run…"}
               </p>
-            </BrutalPanel>
+            </Panel>
           )}
+          {layout === "desktop" && analysis}
         </main>
 
         {layout !== "mobile" && manifest && (
@@ -373,57 +432,7 @@ export function App() {
         )}
       </div>
 
-      <section className="analysis" aria-label="Analysis">
-        <TabBar active={tab} onChange={setTab} />
-        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="analysis__panel">
-          {tab === "metrics" ? (
-            <MetricsTab summary={summary} validation={validation} runId={manifest?.run_id ?? "run"} theme={theme} />
-          ) : tab === "error" ? (
-            manifest ? (
-              <ErrorTab
-                manifest={manifest}
-                shown={shown}
-                validation={validation}
-                validationLoaded={validationLoaded}
-                runs={runs}
-                onRun={chooseRun}
-                onSeek={(i) => {
-                  setPlaying(false);
-                  setSeries("interpolated");
-                  seek(i);
-                }}
-                bbox={(meta.data?.bbox as BBox | undefined) ?? null}
-              />
-            ) : null
-          ) : tab === "confidence" ? (
-            manifest ? (
-              <ConfidenceTab
-                manifest={manifest}
-                shown={shown}
-                validation={validation}
-                runs={runs}
-                onRun={chooseRun}
-              />
-            ) : null
-          ) : tab === "motion" ? (
-            manifest ? (
-              <MotionTab
-                manifest={manifest}
-                shown={shown}
-                bbox={(meta.data?.bbox as BBox | undefined) ?? null}
-                theme={theme}
-                onSeek={(i) => {
-                  setPlaying(false);
-                  setSeries("interpolated");
-                  seek(i);
-                }}
-              />
-            ) : null
-          ) : tab === "monitor" ? (
-            <MonitorTab />
-          ) : null}
-        </div>
-      </section>
+      {layout !== "desktop" && analysis}
 
       <Footer version={version} manifest={manifest} />
 

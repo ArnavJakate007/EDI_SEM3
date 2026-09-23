@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { BrutalButton, BrutalPanel, BrutalSelect } from "./brutal";
+import { Button, Panel, Select } from "./ui";
 import { downloadSVG, downloadSVGasPNG } from "../lib/exportChart";
 import { MARGIN_METRICS, marginSpan, pooledMargin, type MarginMetric, type MarginRow } from "../lib/margins";
 
@@ -41,25 +41,25 @@ export function MarginChart({ rows, metric, onMetric, title, unit, className, se
   const pooled = pooledMargin(rows);
 
   return (
-    <BrutalPanel
+    <Panel
       as="figure"
       className={`chart-panel ${className ?? ""}`}
       title={title}
       actions={
         <div className="pill-group">
-          <BrutalSelect
+          <Select
             value={metric}
             aria-label="Margin metric"
             onChange={(e) => onMetric(e.target.value as MarginMetric)}
           >
             {MARGIN_METRICS.map((m) => <option key={m} value={m}>{m.toUpperCase()}</option>)}
-          </BrutalSelect>
-          <BrutalButton size="sm" onClick={() => svgRef.current && downloadSVG(svgRef.current, `${filename}.svg`)}>
+          </Select>
+          <Button size="sm" onClick={() => svgRef.current && downloadSVG(svgRef.current, `${filename}.svg`)}>
             SVG
-          </BrutalButton>
-          <BrutalButton size="sm" onClick={() => svgRef.current && downloadSVGasPNG(svgRef.current, `${filename}.png`)}>
+          </Button>
+          <Button size="sm" onClick={() => svgRef.current && downloadSVGasPNG(svgRef.current, `${filename}.png`)}>
             PNG
-          </BrutalButton>
+          </Button>
         </div>
       }
     >
@@ -81,7 +81,7 @@ export function MarginChart({ rows, metric, onMetric, title, unit, className, se
             {pooled !== null && ` · pooled ${pooled >= 0 ? "+" : ""}${pooled.toFixed(2)}`}
           </text>
           <line x1={mid} y1={TOP - 6} x2={mid} y2={TOP + ROW_H * rows.length + 4}
-            stroke="currentColor" strokeWidth="2" />
+            stroke="var(--border-strong)" strokeWidth="1" />
           {rows.map((r, i) => {
             const y = TOP + i * ROW_H;
             const w = (Math.abs(r.margin) / span) * (plot / 2);
@@ -97,8 +97,8 @@ export function MarginChart({ rows, metric, onMetric, title, unit, className, se
                 </text>
                 <rect
                   x={x} y={y + 7} width={Math.max(w, 2)} height={ROW_H - 14} rx="3"
-                  fill={`var(${win ? "--success" : "--critical"})`}
-                  stroke="currentColor" strokeWidth={isSelected ? 3 : 1.5}
+                  fill={`var(${win ? "--teal-700" : "--warning-ink"})`}
+                  stroke="none"
                 />
                 <text
                   x={win ? mid + w + 7 : mid - w - 7} y={y + ROW_H / 2 + 4}
@@ -117,6 +117,6 @@ export function MarginChart({ rows, metric, onMetric, title, unit, className, se
       <figcaption className="muted small">
         Click a {unit} to filter the table below. {selected && <strong>Filtered: {selected}.</strong>}
       </figcaption>
-    </BrutalPanel>
+    </Panel>
   );
 }

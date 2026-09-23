@@ -39,8 +39,11 @@ function CropCanvas({ source, region, hover, onHover }: {
     ctx.imageSmoothingEnabled = false;       // show real pixels, not interpolated ones
     ctx.drawImage(source, region.x0, region.y0, w, h, 0, 0, cw, ch);
     if (hover) {
+      // Two rings, dark inside and light outside, so the cursor stays visible over
+      // both bright cloud top and dark ocean. These are imagery colours, not chrome:
+      // they must hold against the frame, so they do not follow the theme.
       ctx.lineWidth = 2;
-      ctx.strokeStyle = "#000000";
+      ctx.strokeStyle = "#134E4A";
       ctx.strokeRect((hover.x - region.x0) * scale, (hover.y - region.y0) * scale, scale, scale);
       ctx.strokeStyle = "#FFFFFF";
       ctx.strokeRect((hover.x - region.x0) * scale - 2, (hover.y - region.y0) * scale - 2, scale + 4, scale + 4);
@@ -81,15 +84,15 @@ export function CropModal({ region, onClose, crops, fields, bbox, width, height 
   return (
     <Overlay open onClose={onClose} title="Region inspector" variant="dialog">
       <p className="mono small">
-        rows {region.y0}–{region.y1 - 1} · cols {region.x0}–{region.x1 - 1} ·{" "}
+        rows {region.y0}–{region.y1 - 1} · cols {region.x0}–{region.x1 - 1} ·{""}
         {region.x1 - region.x0}×{region.y1 - region.y0} px
         {bbox && <> · {corner(region.x0, region.y0)} → {corner(region.x1 - 1, region.y1 - 1)}</>}
       </p>
 
       <div className="crop__grid">
         {crops.map((c) => (
-          <figure key={c.key} className="crop brutal-card">
-            <figcaption className="brutal-card__title">{c.title}</figcaption>
+          <figure key={c.key} className="crop card">
+            <figcaption className="card__title">{c.title}</figcaption>
             <CropCanvas source={c.source} region={region} hover={hover} onHover={setHover} />
           </figure>
         ))}
@@ -104,7 +107,7 @@ export function CropModal({ region, onClose, crops, fields, bbox, width, height 
       </p>
 
       <div className="table-scroll">
-        <table className="brutal-table">
+        <table className="table">
           <thead>
             <tr><th scope="col">Series</th><th scope="col">Mean</th><th scope="col">Min</th><th scope="col">Max</th>
               <th scope="col">RMSE vs truth</th><th scope="col">Bias vs truth</th></tr>

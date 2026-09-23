@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { BrutalPanel } from "./brutal";
+import { Panel } from "./ui";
 import type { Rect } from "../lib/fields";
 import { panBy, pixelAt, visibleRect, zoomAt, type View } from "../lib/view";
 
@@ -64,7 +64,7 @@ export function SyncPanel(props: Props) {
 
     const sx = cw / r.w;
     const toScreen = (x: number, y: number) => [(x - r.x) * sx, (y - r.y) * sx] as const;
-    const stroke = getComputedStyle(document.documentElement).getPropertyValue("--border").trim() || "#000";
+    const stroke = getComputedStyle(document.documentElement).getPropertyValue("--teal-500").trim() || "#14B8A6";
 
     if (hover) {
       const [hx, hy] = toScreen(hover.x + 0.5, hover.y + 0.5);
@@ -150,7 +150,7 @@ export function SyncPanel(props: Props) {
   };
 
   return (
-    <BrutalPanel as="figure" className="sync-panel" title={title} actions={subtitle}>
+    <Panel as="figure" className="sync-panel" title={title} actions={subtitle}>
       <div className="sync-panel__stage">
         <canvas
           ref={canvasRef}
@@ -166,6 +166,6 @@ export function SyncPanel(props: Props) {
         />
         {!source && <p className="sync-panel__empty muted">{missing ?? "Loading…"}</p>}
       </div>
-    </BrutalPanel>
+    </Panel>
   );
 }

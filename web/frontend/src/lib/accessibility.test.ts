@@ -10,42 +10,72 @@ import { contrastRatio, luminance, parseHex, parseTokens, simulate, type RGB } f
 const CSS = readFileSync(resolve(process.cwd(), "src/styles/tokens.css"), "utf8");
 const LIGHT = parseTokens(CSS, ":root {");
 const DARK = parseTokens(CSS, ':root[data-theme="dark"]');
+// Dark reaches viewers two ways: the OS preference and the explicit toggle. They
+// are separate blocks, so they are checked against each other, not assumed equal.
+const DARK_MEDIA = parseTokens(CSS, ":root:not(");
 
 const AA_NORMAL = 4.5;
-const AA_LARGE = 3.0;      // >=24px or >=18.66px bold
+const NON_TEXT = 3.0;      // WCAG 1.4.11, for the boundary of a control
+
+/** Dark redefines only what changes, so fall back to the light value. */
+function token(theme: Record<string, string>, name: string): string {
+  return theme[name] ?? LIGHT[name];
+}
 
 describe("token contrast (WCAG 2.1 AA)", () => {
   const themes: Array<[string, Record<string, string>]> = [["light", LIGHT], ["dark", DARK]];
 
-  it.each(themes)("%s: body and muted text on both grounds", (_name, t) => {
-    expect(contrastRatio(t["--text"], t["--bg"])).toBeGreaterThanOrEqual(AA_NORMAL);
-    expect(contrastRatio(t["--text"], t["--surface"])).toBeGreaterThanOrEqual(AA_NORMAL);
-    expect(contrastRatio(t["--text-muted"], t["--surface"])).toBeGreaterThanOrEqual(AA_NORMAL);
-  });
-
-  it.each(themes)("%s: header text on the lavender header", (_name, t) => {
-    // The spec's white-on-lavender measured ~3.0:1 in dark mode, which is why the
-    // header and every accent fill carry near-black text instead.
-    expect(contrastRatio(t["--header-text"] ?? LIGHT["--header-text"], t["--header-bg"]))
-      .toBeGreaterThanOrEqual(AA_NORMAL);
-  });
-
-  it.each(themes)("%s: text on every flat accent fill", (_name, t) => {
-    const onAccent = t["--on-accent"] ?? LIGHT["--on-accent"];
-    for (const accent of ["--model", "--baseline", "--success", "--warning", "--critical"]) {
-      const ratio = contrastRatio(onAccent, t[accent] ?? LIGHT[accent]);
-      expect(ratio, `${accent} in ${_name}`).toBeGreaterThanOrEqual(AA_NORMAL);
+  it.each(themes)("%s: every text colour on both grounds", (name, t) => {
+    for (const text of ["--text-primary", "--text-secondary", "--text-muted"]) {
+      for (const ground of ["--background", "--surface", "--surface-secondary"]) {
+        const ratio = contrastRatio(token(t, text), token(t, ground));
+        expect(ratio, `${text} on ${ground} in ${name}`).toBeGreaterThanOrEqual(AA_NORMAL);
+      }
     }
   });
 
-  it.each(themes)("%s: borders stay visible against their surface", (_name, t) => {
-    // Borders are structure here, not decoration: they carry the whole design.
-    expect(contrastRatio(t["--border"], t["--surface"])).toBeGreaterThanOrEqual(AA_LARGE);
+  it.each(themes)("%s: the primary button and links", (name, t) => {
+    // teal-700 is the only teal that carries text; teal-500 marks and indicators
+    // never do, because white on it measures 2.49:1.
+    expect(contrastRatio(token(t, "--text-on-accent"), token(t, "--teal-700")),
+      `primary button in ${name}`).toBeGreaterThanOrEqual(AA_NORMAL);
+    expect(contrastRatio(token(t, "--teal-700"), token(t, "--surface")),
+      `link in ${name}`).toBeGreaterThanOrEqual(AA_NORMAL);
   });
 
-  it("the inverted (pressed) button is legible in both themes", () => {
-    for (const t of [LIGHT, DARK]) {
-      expect(contrastRatio(t["--bg"], t["--border"])).toBeGreaterThanOrEqual(AA_NORMAL);
+  it.each(themes)("%s: the selected run in the explorer", (name, t) => {
+    expect(contrastRatio(token(t, "--accent-ink"), token(t, "--teal-100")),
+      `selected run in ${name}`).toBeGreaterThanOrEqual(AA_NORMAL);
+  });
+
+  it.each(themes)("%s: every status chip reads on its own background", (name, t) => {
+    const pairs: Array<[string, string]> = [
+      ["--accent-ink", "--observed-bg"],
+      ["--synthetic-ink", "--synthetic-bg"],
+      ["--success-ink", "--success-bg"],
+      ["--warning-ink", "--warning-bg"],
+      ["--error-ink", "--error-bg"],
+    ];
+    for (const [ink, bg] of pairs) {
+      expect(contrastRatio(token(t, ink), token(t, bg)), `${ink} in ${name}`)
+        .toBeGreaterThanOrEqual(AA_NORMAL);
+    }
+  });
+
+  it.each(themes)("%s: a control's boundary is identifiable", (name, t) => {
+    // Hairline --border is decorative; --border-control draws inputs and
+    // secondary buttons, so it has to clear the non-text threshold.
+    expect(contrastRatio(token(t, "--border-control"), token(t, "--surface")),
+      `control border in ${name}`).toBeGreaterThanOrEqual(NON_TEXT);
+  });
+
+  it("status colours stay distinguishable from teal for colour-blind viewers", () => {
+    const observed = parseHex(LIGHT["--teal-700"]);
+    const synthetic = parseHex(LIGHT["--synthetic"]);
+    for (const kind of ["protanopia", "deuteranopia"] as const) {
+      const [a, b] = [simulate(observed, kind), simulate(synthetic, kind)];
+      const distance = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      expect(distance, `observed vs synthetic under ${kind}`).toBeGreaterThan(40);
     }
   });
 });
@@ -89,7 +119,7 @@ describe("contrast maths", () => {
   it("matches the WCAG reference values", () => {
     expect(contrastRatio("#000000", "#FFFFFF")).toBeCloseTo(21, 5);
     expect(contrastRatio("#FFFFFF", "#FFFFFF")).toBeCloseTo(1, 5);
-    expect(contrastRatio("#767676", "#FFFFFF")).toBeGreaterThanOrEqual(4.5);  // the AA boundary grey
+    expect(contrastRatio("#767676", "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
   });
 
   it("parses short and long hex", () => {
@@ -98,8 +128,18 @@ describe("contrast maths", () => {
     expect(() => parseHex("nope")).toThrow();
   });
 
+  it("both dark blocks define the same tokens", () => {
+    // A token added to only one of them renders one theme's text on the other's
+    // ground for every viewer who never touched the toggle.
+    expect(Object.keys(DARK_MEDIA).sort()).toEqual(Object.keys(DARK).sort());
+    for (const key of Object.keys(DARK)) {
+      expect(DARK_MEDIA[key], `${key} differs between the dark blocks`).toBe(DARK[key]);
+    }
+  });
+
   it("reads the real token blocks", () => {
-    expect(LIGHT["--model"]).toBe("#00C2A8");
-    expect(DARK["--bg"]).toBe("#121212");
+    expect(LIGHT["--teal-700"]).toBe("#0F766E");
+    expect(LIGHT["--background"]).toBe("#F6FBFA");
+    expect(DARK["--background"]).toBe("#0B1918");
   });
 });

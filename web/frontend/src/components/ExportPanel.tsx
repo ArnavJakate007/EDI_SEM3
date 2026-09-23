@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { BrutalBadge, BrutalButton, BrutalCard, BrutalSelect } from "./brutal";
+import { CircleStop, Download, Video } from "lucide-react";
+import { Badge, Button, Card, Select } from "./ui";
 import { api, type ExportJob, type Manifest } from "../lib/api";
 
 type Props = {
@@ -55,32 +56,32 @@ export function ExportPanel({ manifest, shown, recording, canRecord, onRecord }:
   const progress = job && job.total ? Math.round((job.done / job.total) * 100) : 0;
 
   return (
-    <BrutalCard title="Export" className="export-card">
+    <Card title="Export" className="export-card">
       <p className="label">This frame</p>
       <div className="pill-group">
-        <BrutalButton size="sm" href={api.frameDownloadUrl(manifest.run_id, shown)} download>
-          ⤓ .nc
-        </BrutalButton>
-        <BrutalButton size="sm" href={api.frameUrl(manifest.run_id, shown)} download>
-          ⤓ .png
-        </BrutalButton>
+        <Button size="sm" variant="secondary" href={api.frameDownloadUrl(manifest.run_id, shown)} download>
+          <Download size={13} /> NetCDF
+        </Button>
+        <Button size="sm" variant="secondary" href={api.frameUrl(manifest.run_id, shown)} download>
+          <Download size={13} /> PNG
+        </Button>
       </div>
 
       <p className="label">Whole run</p>
       <div className="pill-group">
-        <BrutalButton size="sm" href={api.downloadUrl(manifest.run_id)} download>⤓ .nc</BrutalButton>
-        <BrutalButton size="sm" href={api.animationUrl(manifest.run_id, "interpolated", "webp")} download>
-          ⤓ .webp
-        </BrutalButton>
-        <BrutalButton
+        <Button size="sm" variant="secondary" href={api.downloadUrl(manifest.run_id)} download><Download size={13} /> NetCDF</Button>
+        <Button size="sm" variant="secondary" href={api.animationUrl(manifest.run_id, "interpolated", "webp")} download>
+          <Download size={13} /> WebP
+        </Button>
+        <Button
           size="sm"
-          tone={recording ? "critical" : "default"}
+          variant={recording ? "danger" : "secondary"}
           onClick={onRecord}
           disabled={!canRecord && !recording}
           title="Records the player canvas to WebM while it plays through the run"
         >
-          {recording ? "■ Recording…" : "● Record .webm"}
-        </BrutalButton>
+          {recording ? <><CircleStop size={13} /> Recording…</> : <><Video size={13} /> Record WebM</>}
+        </Button>
       </div>
 
       <p className="label">Batch</p>
@@ -88,7 +89,7 @@ export function ExportPanel({ manifest, shown, recording, canRecord, onRecord }:
         <label>
           <span className="sr-only">First frame</span>
           <input
-            id="export-start" className="brutal-input mono" type="number" min={0} max={count - 1}
+            id="export-start" className="input mono" type="number" min={0} max={count - 1}
             value={start} onKeyDown={(e) => e.stopPropagation()}
             onChange={(e) => setStart(Math.min(Number(e.target.value), end))}
           />
@@ -97,41 +98,41 @@ export function ExportPanel({ manifest, shown, recording, canRecord, onRecord }:
         <label>
           <span className="sr-only">Last frame</span>
           <input
-            id="export-end" className="brutal-input mono" type="number" min={0} max={count - 1}
+            id="export-end" className="input mono" type="number" min={0} max={count - 1}
             value={end} onKeyDown={(e) => e.stopPropagation()}
             onChange={(e) => setEnd(Math.max(Number(e.target.value), start))}
           />
         </label>
-        <BrutalSelect
+        <Select
           id="export-format" value={format} aria-label="Batch format"
           onChange={(e) => setFormat(e.target.value as "nc" | "png")}
         >
           <option value="nc">NetCDF</option>
           <option value="png">PNG</option>
-        </BrutalSelect>
-        <BrutalButton size="sm" tone="model" onClick={submit} disabled={busy}>
+        </Select>
+        <Button size="sm" variant="primary" onClick={submit} disabled={busy}>
           {busy ? "Starting…" : `Export ${end - start + 1}`}
-        </BrutalButton>
+        </Button>
       </div>
 
       {job && (
         <div className="export-job" aria-live="polite">
-          <div className="export-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100}
+          <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100}
             aria-valuenow={progress} aria-label="Export progress">
-            <span className="export-progress__fill" style={{ width: `${progress}%` }} />
+            <span className="progress__fill" style={{ width: `${progress}%` }} />
           </div>
           <p className="small mono">
             {job.state} · {job.done}/{job.total}
             {job.error && <> · {job.error}</>}
           </p>
           {job.state === "done" && (
-            <BrutalButton size="sm" tone="success" href={api.exportDownloadUrl(job.job_id)} download>
-              ⤓ {job.filename}
-            </BrutalButton>
+            <Button size="sm" variant="primary" href={api.exportDownloadUrl(job.job_id)} download>
+              <Download size={13} /> {job.filename}
+            </Button>
           )}
-          {job.state === "failed" && <BrutalBadge tone="critical">failed</BrutalBadge>}
+          {job.state === "failed" && <Badge tone="error">failed</Badge>}
         </div>
       )}
-    </BrutalCard>
+    </Card>
   );
 }

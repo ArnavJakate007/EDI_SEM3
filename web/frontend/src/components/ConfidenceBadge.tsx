@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { BrutalBadge } from "./brutal";
+import { Badge } from "./ui";
 import { Overlay } from "./Overlay";
 import type { Field } from "../lib/fields";
 import {
   CONFIDENT_SIGMA_K, sigmaHistogram, summariseConfidence, type ConfidenceLevel,
 } from "../lib/uncertainty";
 
-const TONE: Record<ConfidenceLevel, "success" | "warning" | "critical"> = {
-  good: "success", fair: "warning", poor: "critical",
+const TONE: Record<ConfidenceLevel, "success" | "warning" | "error"> = {
+  good: "success", fair: "warning", poor: "error",
 };
 
 type Props = { variance: Field | null; className?: string; loading?: boolean };
@@ -23,9 +23,9 @@ export function ConfidenceBadge({ variance, className, loading }: Props) {
 
   if (!summary) {
     return (
-      <BrutalBadge className={className}>
+      <Badge className={className}>
         {loading ? "Conf…" : "No σ²"}
-      </BrutalBadge>
+      </Badge>
     );
   }
 
@@ -35,7 +35,7 @@ export function ConfidenceBadge({ variance, className, loading }: Props) {
 
   return (
     <>
-      <BrutalBadge
+      <Badge
         className={className}
         tone={TONE[summary.level]}
         onClick={() => setOpen(true)}
@@ -43,7 +43,7 @@ export function ConfidenceBadge({ variance, className, loading }: Props) {
         aria-label={`Confidence ${percent} percent. Open the uncertainty distribution.`}
       >
         {percent}% conf
-      </BrutalBadge>
+      </Badge>
 
       {open && (
         <Overlay open onClose={() => setOpen(false)} title="Predicted uncertainty" variant="dialog">
@@ -55,7 +55,7 @@ export function ConfidenceBadge({ variance, className, loading }: Props) {
             <dt>Pixels</dt><dd className="mono">{summary.n.toLocaleString()}</dd>
           </dl>
           <figure className="histogram">
-            <figcaption className="brutal-card__title">Distribution of predicted σ</figcaption>
+            <figcaption className="card__title">Distribution of predicted σ</figcaption>
             <div className="histogram__bars">
               {bins.map((b) => (
                 <div
