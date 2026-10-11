@@ -141,6 +141,36 @@ def build_validation(
     return truth, farneback, records, reliability
 
 
+def calibration_error(bins: Sequence[dict[str, float]]) -> float:
+    """Population-weighted mean gap between claimed sigma and observed RMS error, in K.
+
+    The regression analogue of expected calibration error. Zero means the predicted
+    uncertainty matches the error actually made; the sign is deliberately discarded,
+    because over- and under-confidence are both failures and must not cancel.
+    """
+    rows = [b for b in bins if b.get("n", 0) > 0]
+    if not rows:
+        return float("nan")
+    total = float(sum(b["n"] for b in rows))
+    return float(
+        sum(b["n"] * abs(b["predicted"] - b["observed"]) for b in rows) / total
+    )
+
+
+def z_scores(error: np.ndarray, sigma: np.ndarray) -> np.ndarray:
+    """Errors in units of their own predicted sigma, non-finite pixels dropped.
+
+    For an honest Gaussian variance these have unit spread, so the standard deviation
+    says which way a model is wrong: above 1 is overconfident, below 1 timid. The
+    binned diagram shows where the miscalibration sits; this single number says which
+    direction it runs.
+    """
+    e = np.asarray(error, dtype=np.float64).ravel()
+    s = np.asarray(sigma, dtype=np.float64).ravel()
+    ok = np.isfinite(e) & np.isfinite(s) & (s > 0)
+    return e[ok] / s[ok]
+
+
 def reliability_bins(
     sigma: np.ndarray, error: np.ndarray, *, bins: int = RELIABILITY_BINS
 ) -> list[dict[str, float]]:
