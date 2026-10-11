@@ -7,6 +7,7 @@ import math
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
+from enum import Enum
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,57 @@ DEFAULT_METHODS: tuple[str, ...] = ("model", "linear", "farneback")
 _BASELINE_NAMES = frozenset({"linear", "farneback"})
 
 
+#: Cloud-top cooling thresholds from the convective-initiation literature, converted
+#: from the per-15-minute form it is published in. Mecikalski & Bedka (2006) and
+#: Roberts & Rutledge treat 4 K/15 min as weak growth and 8 K/15 min as vigorous.
+_GROWING_K_PER_MIN = 4.0 / 15.0          # 0.267
+_VIGOROUS_K_PER_MIN = 8.0 / 15.0         # 0.533
+#: Below this the scene is neither growing nor decaying in any meaningful sense.
+_STEADY_K_PER_MIN = 0.05
+#: Only the coldest tops carry a growth signal; warmer pixels dilute it with surface.
+_CORE_PERCENTILE = 5.0
+
+
+class CoolingBand(str, Enum):
+    """How fast the cold core is changing, in the bands the CI literature uses."""
+
+    DECAYING = "decaying"
+    STEADY = "steady"
+    GROWING = "growing"
+    VIGOROUS = "vigorous"
+
+
+def cooling_rate(i0: np.ndarray, i2: np.ndarray, *, minutes: float) -> float:
+    """Cold-core cooling in K/min between two frames; positive means cooling.
+
+    Measured on the coldest few percent of each frame rather than the whole scene,
+    because a growing tower occupies a small fraction of the pixels and its signal
+    vanishes into the surface background when averaged over everything.
+    """
+    if minutes <= 0:
+        return 0.0
+    a, b = np.asarray(i0, dtype=np.float64), np.asarray(i2, dtype=np.float64)
+    fa, fb = a[np.isfinite(a)], b[np.isfinite(b)]
+    if fa.size == 0 or fb.size == 0:
+        return 0.0
+    core_a = float(np.percentile(fa, _CORE_PERCENTILE))
+    core_b = float(np.percentile(fb, _CORE_PERCENTILE))
+    return (core_a - core_b) / minutes
+
+
+def cooling_band(rate: float) -> CoolingBand:
+    """Bucket a cooling rate into the published bands."""
+    if not np.isfinite(rate) or abs(rate) < _STEADY_K_PER_MIN:
+        return CoolingBand.STEADY
+    if rate < 0:
+        return CoolingBand.DECAYING
+    if rate >= _VIGOROUS_K_PER_MIN:
+        return CoolingBand.VIGOROUS
+    if rate >= _GROWING_K_PER_MIN:
+        return CoolingBand.GROWING
+    return CoolingBand.STEADY
+
+
 @dataclass(frozen=True)
 class SampleResult:
     """One method's score on one triplet."""
@@ -48,6 +100,9 @@ class SampleResult:
     category: EventCategory
     method: str
     metrics: dict[str, float]
+    #: How fast the cold core was changing over this interval. Defaulted so older
+    #: callers keep working; the evaluation loop always supplies it.
+    cooling: CoolingBand = CoolingBand.STEADY
 
 
 def _clean(value: float | None) -> float | None:
@@ -108,6 +163,8 @@ def evaluate_triplets(
         category = classify_event(
             np.stack([i0, truth, i2]), data_range=norm.data_range, thresholds=thresholds
         )
+        span_min = (triplet.t2.timestamp - triplet.t0.timestamp).total_seconds() / 60.0
+        band = cooling_band(cooling_rate(i0, i2, minutes=span_min))
 
         for method in methods:
             if method == "model":
@@ -120,7 +177,9 @@ def evaluate_triplets(
 
             metrics = metric_suite(pred, truth, data_range=norm.data_range)
             metrics.update(motion_suite(i0, pred, truth, data_range=norm.data_range))
-            results.append(SampleResult(triplet.t1.timestamp, category, method, metrics))
+            results.append(
+                SampleResult(triplet.t1.timestamp, category, method, metrics, band)
+            )
     return results
 
 
@@ -144,7 +203,8 @@ def aggregate(results: Sequence[SampleResult]) -> dict[str, Any]:
     """Mean of every metric, overall and per event category."""
     if not results:
         return {"n_samples": 0, "methods": [], "counts": category_counts([]),
-                "overall": {}, "by_category": {}}
+                "overall": {}, "by_category": {}, "by_cooling": {},
+                "cooling_counts": {}}
 
     per_timestamp: dict[datetime, EventCategory] = {r.timestamp: r.category for r in results}
     by_category: dict[str, dict[str, dict[str, float]]] = {}
@@ -159,6 +219,18 @@ def aggregate(results: Sequence[SampleResult]) -> dict[str, Any]:
         "counts": category_counts(per_timestamp.values()),
         "overall": _summarise(results),
         "by_category": by_category,
+        # Cooling-rate strata. Every published geostationary interpolation result is
+        # domain-aggregate, so a method that helps only on rapidly growing tops is
+        # averaged away against clear sky any method handles well.
+        "by_cooling": {
+            band.value: _summarise([r for r in results if r.cooling is band])
+            for band in CoolingBand
+            if any(r.cooling is band for r in results)
+        },
+        "cooling_counts": {
+            band.value: len({r.timestamp for r in results if r.cooling is band})
+            for band in CoolingBand
+        },
     }
 
 
