@@ -8,6 +8,7 @@ import numpy as np
 import torch
 
 from sattsr.config import NormalizationConfig
+from sattsr.models.flow import classical_flow_pair
 from sattsr.data.radiometry import denormalize_bt, normalize_bt
 from sattsr.data.tiling import crop_to, extract_tile, pad_to_multiple, reassemble, tile_positions
 from sattsr.io.base import Frame
@@ -61,7 +62,17 @@ def _predict(
         x0 = torch.from_numpy(np.stack(tiles_a[chunk]))[:, None].to(device)
         x2 = torch.from_numpy(np.stack(tiles_b[chunk]))[:, None].to(device)
         tt = torch.full((x0.shape[0],), float(t), device=device, dtype=x0.dtype)
-        out_tiles = model(x0, x2, tt)
+        # A model trained on classical flow has no flow network, so inference has to
+        # estimate the flow the same way training did or the model runs blind.
+        pair = None
+        if getattr(model, "flow_source", "raft") == "classical":
+            pair = torch.from_numpy(
+                np.stack([
+                    np.concatenate(classical_flow_pair(p0, p2), axis=0)
+                    for p0, p2 in zip(tiles_a[chunk], tiles_b[chunk], strict=True)
+                ])
+            ).to(device=device, dtype=x0.dtype)
+        out_tiles = model(x0, x2, tt, flow_pair=pair)
         predictions.extend(out_tiles["pred"].float().cpu().numpy()[:, 0])
         if want_variance and "log_var" in out_tiles:
             variances.extend(torch.exp(out_tiles["log_var"]).float().cpu().numpy()[:, 0])

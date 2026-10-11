@@ -71,6 +71,8 @@ class FrameInterpolator(nn.Module):
     def __init__(self, cfg: ModelConfig) -> None:
         super().__init__()
         self.cfg = cfg
+        #: Inference reads this to know whether it must supply a flow itself.
+        self.flow_source = cfg.flow_source
         learned = cfg.flow_source == "raft" and cfg.use_raft_init
         self.flow_net = RaftLiteFlow.from_config(cfg) if learned else None
         self.ifnet = IFNet(cfg)
