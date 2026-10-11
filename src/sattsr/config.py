@@ -86,6 +86,9 @@ class TrainConfig(_Base):
     seed: int = 1337
     checkpoint_dir: Path = Path("checkpoints")
     val_fraction: float = 0.1
+    #: Extra gap widths in minutes to train on, widened progressively. Empty keeps the
+    #: single cadence gap. Validation always scores every span, never a curriculum.
+    curriculum_gaps: list[float] = []
     freeze_prefixes: list[str] = []
     lr_head_multiplier: float = 10.0
 

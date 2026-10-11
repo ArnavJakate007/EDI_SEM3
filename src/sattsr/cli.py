@@ -20,7 +20,7 @@ from sattsr.data.index import (
     save_index,
 )
 from sattsr.data.prune import prune_verified_raw, subsample_index
-from sattsr.data.triplets import build_triplets, split_triplets
+from sattsr.data.triplets import build_triplets, build_triplets_multi, split_triplets
 from sattsr.eval.report import evaluate_triplets, write_report
 from sattsr.geo.grid import TargetGrid
 from sattsr.infer.pipeline import run_inference
@@ -75,9 +75,10 @@ def _cached_refs(config: Config, *, progress: bool = False) -> list[FrameRef]:
 def build_datasets(config: Config) -> tuple[TripletDataset, TripletDataset]:
     """Cache-backed training and validation datasets, split by calendar day."""
     refs = _cached_refs(config)
-    triplets = build_triplets(
+    gaps = config.train.curriculum_gaps or [config.data.cadence_minutes]
+    triplets = build_triplets_multi(
         refs,
-        step=timedelta(minutes=config.data.cadence_minutes),
+        steps=[timedelta(minutes=g) for g in gaps],
         tolerance=timedelta(minutes=config.data.tolerance_minutes),
     )
     if not triplets:
@@ -95,6 +96,11 @@ def build_datasets(config: Config) -> tuple[TripletDataset, TripletDataset]:
         return TripletDataset(
             items, config.data.normalization, config.train.tile_size,
             augment=augment, seed=config.train.seed,
+            with_flow=config.model.flow_source == "classical",
+            # Only training widens its gaps; validation scores every span on every
+            # epoch, otherwise the curve measures a moving population, not progress.
+            curriculum=augment and len(gaps) > 1,
+            curriculum_epochs=config.train.epochs,
         )
 
     return make(train_t, True), make(val_t, False)

@@ -85,7 +85,12 @@ def _run_epoch(
 
         with torch.set_grad_enabled(training):
             with torch.autocast(device_type=device.type, enabled=scaler is not None):
-                out = model(batch["i0"], batch["i2"], batch["t"])
+                # A dataset configured for classical flow ships it with the batch;
+                # passing it is what makes the model use it instead of its own.
+                out = model(
+                    batch["i0"], batch["i2"], batch["t"],
+                    flow_pair=batch.get("flow_pair"),
+                )
                 loss, parts = criterion(out, batch)
 
             if training:
