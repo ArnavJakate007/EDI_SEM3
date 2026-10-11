@@ -62,6 +62,13 @@ class ModelConfig(_Base):
     flow_channels: int = 96
     flow_radius: int = 3
     flow_iters: int = 4
+    #: Refinement stage. WR-Net measures +2.31 dB on IR from its refine stage over
+    #: warp-only, the largest single measured gain in this literature, and the default
+    #: here carries one ResBlock against IFNet's twelve. Kept configurable so the
+    #: depth can be ablated against the flow source rather than argued about.
+    refine_channels: int = 32
+    refine_blocks: int = 1
+    refine_levels: int = 2
     #: Predict a per-pixel variance alongside the frame (trained with Gaussian NLL).
     variance_head: bool = False
 
