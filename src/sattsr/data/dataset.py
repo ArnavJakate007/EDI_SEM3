@@ -12,7 +12,7 @@ from sattsr.config import NormalizationConfig
 from sattsr.data.index import load_cached
 from sattsr.data.radiometry import normalize_bt, valid_mask
 from sattsr.data.tiling import TileSpec, extract_tile, tile_positions
-from sattsr.data.triplets import Triplet, curriculum_spans
+from sattsr.data.triplets import Triplet, curriculum_spans, span_bucket
 
 
 class TripletDataset(Dataset):
@@ -45,7 +45,7 @@ class TripletDataset(Dataset):
         self.with_flow = bool(with_flow)
         self.curriculum = bool(curriculum)
         self.curriculum_epochs = int(curriculum_epochs)
-        self._spans = sorted({tr.span for tr in self.triplets})
+        self._spans = sorted({span_bucket(tr.span) for tr in self.triplets})
         self._active: list[Triplet] | None = None
         self.min_valid_fraction = float(min_valid_fraction)
         self.seed = int(seed)
@@ -67,7 +67,9 @@ class TripletDataset(Dataset):
                     epoch=self._epoch, epochs=self.curriculum_epochs, spans=self._spans
                 )
             )
-            self._active = [tr for tr in self.triplets if tr.span in allowed]
+            self._active = [
+                tr for tr in self.triplets if span_bucket(tr.span) in allowed
+            ]
         return self._active
 
     def __len__(self) -> int:

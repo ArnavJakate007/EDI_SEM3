@@ -83,6 +83,17 @@ def build_triplets_multi(
     return out
 
 
+def span_bucket(span: timedelta, *, minutes: float = 1.0) -> timedelta:
+    """Round a span to the nearest `minutes` so jitter does not split one gap width.
+
+    Scan times drift by seconds, so a nominal 20-minute gap arrives as dozens of
+    distinct timedeltas. Left unbucketed, a curriculum treats each as its own
+    difficulty level and its first epoch can expose a single sample.
+    """
+    step = max(minutes, 1e-6) * 60.0
+    return timedelta(seconds=round(span.total_seconds() / step) * step)
+
+
 def curriculum_spans(
     *, epoch: int, epochs: int, spans: Sequence[timedelta]
 ) -> list[timedelta]:

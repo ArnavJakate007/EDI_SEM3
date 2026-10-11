@@ -98,3 +98,36 @@ def test_curriculum_is_off_by_default(tmp_path):
     ds = TripletDataset(triplets, NORM, tile_size=64, augment=False)
     ds.set_epoch(0)
     assert len(ds) == len(triplets)
+
+
+def _jittered_refs(tmp_path: Path, n: int = 30) -> list[FrameRef]:
+    """Real scan times drift by seconds; nominal 10-min frames are never exact."""
+    t0 = datetime(2026, 9, 4, 0, 0, tzinfo=timezone.utc)
+    rng = np.random.default_rng(7)
+    out = []
+    for i in range(n):
+        offset = timedelta(minutes=10 * i, seconds=float(rng.integers(-4, 5)))
+        path = tmp_path / f"j{i}.npy"
+        np.save(path, (250.0 + 20 * rng.random((96, 96))).astype(np.float32))
+        out.append(FrameRef(t0 + offset, path, "goes19"))
+    return out
+
+
+def test_curriculum_buckets_jittered_spans_into_nominal_gaps(tmp_path):
+    """Second-level jitter must not explode one gap width into dozens."""
+    refs = _jittered_refs(tmp_path)
+    triplets = build_triplets_multi(
+        refs,
+        steps=[timedelta(minutes=10), timedelta(minutes=20), timedelta(minutes=30)],
+        tolerance=timedelta(minutes=2),
+    )
+    ds = TripletDataset(
+        triplets, NORM, tile_size=64, augment=False,
+        curriculum=True, curriculum_epochs=12,
+    )
+    assert len(ds._spans) == 3, f"jitter split the gaps into {len(ds._spans)} buckets"
+    ds.set_epoch(0)
+    # The narrowest bucket must hold a usable share of the data, not a single sample.
+    assert len(ds) > len(triplets) * 0.2, f"epoch 0 exposed only {len(ds)} of {len(triplets)}"
+    ds.set_epoch(11)
+    assert len(ds) == len(triplets)
