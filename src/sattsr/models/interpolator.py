@@ -78,7 +78,11 @@ class FrameInterpolator(nn.Module):
         self.ifnet = IFNet(cfg)
         # i0, i2, warped0, warped2, merged, mask
         self.refine = RefineNet(in_ch=6, channels=max(cfg.base_channels // 2, 8))
-        self.variance = VarianceHead(in_ch=6) if cfg.variance_head else None
+        # 7 inputs: the refinement's six, plus the warped pair's disagreement. Where
+        # the two warped neighbours disagree the interpolation is uncertain, and the
+        # head should be given that rather than made to subtract two near-identical
+        # fields -- a conditioning lesson this project measured on its own data.
+        self.variance = VarianceHead(in_ch=7) if cfg.variance_head else None
 
     @property
     def size_multiple(self) -> int:
@@ -137,7 +141,13 @@ class FrameInterpolator(nn.Module):
         out["pred"] = torch.clamp(out["merged"] + residual, 0.0, 1.0)
         if self.variance is not None:
             out["log_var"] = self.variance(
-                torch.cat([i0, i2, out["warped0"], out["warped2"], out["merged"], out["mask"]], dim=1)
+                torch.cat(
+                    [
+                        i0, i2, out["warped0"], out["warped2"], out["merged"],
+                        out["mask"], (out["warped0"] - out["warped2"]).abs(),
+                    ],
+                    dim=1,
+                )
             )
         return out
 
