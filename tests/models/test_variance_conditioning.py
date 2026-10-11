@@ -10,6 +10,7 @@ a curvature predictor from r=0.175 to r=0.238 on the same data.
 
 from __future__ import annotations
 
+import pytest
 import torch
 
 from sattsr.config import ModelConfig
@@ -72,3 +73,35 @@ def test_variance_still_absent_when_the_head_is_disabled():
     model = build_model(_cfg(variance_head=False))
     out = model(torch.rand(1, 1, 64, 64), torch.rand(1, 1, 64, 64), 0.5)
     assert "log_var" not in out
+
+
+def test_variance_floor_sits_below_the_errors_the_model_actually_makes():
+    """The clamp must not stop the head claiming an honest small sigma.
+
+    _LOG_VAR_MIN bounds the NORMALISED log-variance, so the sigma it permits scales
+    with the brightness range: exp(min/2) * (bt_max - bt_min). At -9.0 with a 150 K
+    range the floor was 1.67 K, while the measured error on easy pixels was 1.03 K --
+    so 82% of pixels were pinned to the bound and the model read as timid (z-spread
+    0.65) for a reason that was arithmetic, not learning.
+    """
+    import math
+
+    from sattsr.models.interpolator import _LOG_VAR_MAX, _LOG_VAR_MIN
+
+    data_range = 330.0 - 180.0
+    sigma_min = math.exp(_LOG_VAR_MIN / 2) * data_range
+    sigma_max = math.exp(_LOG_VAR_MAX / 2) * data_range
+    assert sigma_min < 0.3, f"variance floor is {sigma_min:.3f} K, too high to be honest"
+    assert sigma_max > 50.0, f"variance ceiling is {sigma_max:.1f} K, too low for a bad miss"
+
+
+def test_variance_head_can_reach_near_its_floor_and_ceiling():
+    head = VarianceHead(in_ch=7)
+    from sattsr.models.interpolator import _LOG_VAR_MAX, _LOG_VAR_MIN
+
+    with torch.no_grad():
+        head.out.weight.zero_()
+        head.out.bias.fill_(-50.0)
+        assert float(head(torch.randn(1, 7, 32, 32)).min()) == pytest.approx(_LOG_VAR_MIN)
+        head.out.bias.fill_(50.0)
+        assert float(head(torch.randn(1, 7, 32, 32)).max()) == pytest.approx(_LOG_VAR_MAX)

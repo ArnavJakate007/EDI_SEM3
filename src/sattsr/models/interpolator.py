@@ -13,10 +13,16 @@ from sattsr.models.ifnet import IFNet
 
 _RESIDUAL_LIMIT = 0.5
 
-#: Bounds on predicted log-variance (normalised units). exp(-9) ~ 1e-4 and exp(1) ~ 2.7
-#: keep sigma inside a sane range and stop NLL from running away to +/-inf early in
-#: training, when the cheapest way to cut the loss is to claim infinite uncertainty.
-_LOG_VAR_MIN = -9.0
+#: Bounds on predicted log-variance (normalised units), stopping NLL from running away
+#: to +/-inf early in training when the cheapest way to cut the loss is to claim
+#: infinite uncertainty. These are NORMALISED, so the sigma they permit scales with the
+#: brightness range: sigma = exp(bound / 2) * (bt_max - bt_min).
+#:
+#: The floor was -9.0, which over a 150 K range is a sigma of 1.67 K -- above the 1.03 K
+#: error the model actually makes on easy pixels. 82% of pixels pinned to the bound and
+#: the model scored timid (z-spread 0.65) for a reason that was arithmetic, not
+#: learning. At -14.0 the floor is 0.14 K, below anything the sensor can resolve.
+_LOG_VAR_MIN = -14.0
 _LOG_VAR_MAX = 1.0
 
 
