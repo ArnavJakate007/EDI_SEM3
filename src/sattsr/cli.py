@@ -86,7 +86,10 @@ def build_datasets(config: Config) -> tuple[TripletDataset, TripletDataset]:
             "no triplets could be formed; check cadence_minutes and the input directory"
         )
     train_t, val_t = split_triplets(
-        triplets, val_fraction=config.train.val_fraction, seed=config.train.seed
+        triplets,
+        val_fraction=config.train.val_fraction,
+        seed=config.train.seed,
+        block=config.train.split_block,
     )
     if not val_t:                       # single-day dataset: hold out the tail
         cut = max(1, int(len(train_t) * 0.8))

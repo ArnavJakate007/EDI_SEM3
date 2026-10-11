@@ -12,6 +12,10 @@ Sensor = Literal["goes19", "himawari8", "insat3dr", "insat3ds"]
 #: Where the interpolator's initial flow comes from. "classical" expects the
 #: flow to be supplied from outside (computed in dataloader workers).
 FlowSource = Literal["raft", "classical", "none"]
+#: The independent unit a train/val split holds out whole. "week" is stricter and is
+#: what a reported result should use: two days in one week usually sit under the same
+#: synoptic system, so day-blocking still credits the model for weather it has seen.
+SplitBlock = Literal["day", "week"]
 
 
 class _Base(BaseModel):
@@ -86,6 +90,7 @@ class TrainConfig(_Base):
     seed: int = 1337
     checkpoint_dir: Path = Path("checkpoints")
     val_fraction: float = 0.1
+    split_block: SplitBlock = "day"
     #: Extra gap widths in minutes to train on, widened progressively. Empty keeps the
     #: single cadence gap. Validation always scores every span, never a curriculum.
     curriculum_gaps: list[float] = []

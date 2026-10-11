@@ -112,32 +112,48 @@ def curriculum_spans(
 
 
 def split_triplets(
-    triplets: Sequence[Triplet], *, val_fraction: float, seed: int
+    triplets: Sequence[Triplet],
+    *,
+    val_fraction: float,
+    seed: int,
+    block: str = "day",
 ) -> tuple[list[Triplet], list[Triplet]]:
-    """Split by calendar day so no frame can appear on both sides.
+    """Split by whole calendar days or whole ISO weeks, never per sample.
 
     Adjacent triplets share input frames, so a per-sample random split would put a
     validation target into the training set and inflate every reported metric.
+
+    `block="week"` is the stricter unit and the one to report. Two days in the same
+    week usually sit under the same synoptic system -- the same storm complex, the
+    same air mass, often the same cloud field advected a few hundred kilometres --
+    so a day-blocked split still credits the model for weather it has seen. ISO weeks
+    are used rather than day-of-year arithmetic so a split spanning New Year behaves.
     """
+    if block not in ("day", "week"):
+        raise ValueError(f"block must be 'day' or 'week', got {block!r}")
     if not triplets:
         return [], []
 
-    by_day: dict[date, list[Triplet]] = {}
-    for tri in triplets:
-        by_day.setdefault(tri.t0.timestamp.date(), []).append(tri)
+    def key(tri: Triplet):
+        stamp = tri.t0.timestamp
+        return stamp.isocalendar()[:2] if block == "week" else stamp.date()
 
-    days = sorted(by_day)
-    if len(days) == 1:
+    grouped: dict[object, list[Triplet]] = {}
+    for tri in triplets:
+        grouped.setdefault(key(tri), []).append(tri)
+
+    units = sorted(grouped)
+    if len(units) == 1:
         return list(triplets), []
 
     rng = random.Random(seed)
-    shuffled = list(days)
+    shuffled = list(units)
     rng.shuffle(shuffled)
 
-    n_val = max(1, round(len(days) * val_fraction))
-    n_val = min(n_val, len(days) - 1)          # always leave a training day
-    val_days = set(shuffled[:n_val])
+    n_val = max(1, round(len(units) * val_fraction))
+    n_val = min(n_val, len(units) - 1)         # always leave a training unit
+    val_units = set(shuffled[:n_val])
 
-    train = [t for d in days if d not in val_days for t in by_day[d]]
-    val = [t for d in days if d in val_days for t in by_day[d]]
+    train = [t for u in units if u not in val_units for t in grouped[u]]
+    val = [t for u in units if u in val_units for t in grouped[u]]
     return train, val
