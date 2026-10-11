@@ -63,6 +63,43 @@ def build_triplets(
     return out
 
 
+def build_triplets_multi(
+    refs: Sequence[FrameRef], *, steps: Sequence[timedelta], tolerance: timedelta
+) -> list[Triplet]:
+    """Every triplet the series supports at each of several gap widths.
+
+    Training on one fixed gap teaches the model one displacement regime. Widening the
+    gap during training is what buys large-motion accuracy, and it does so without
+    moving in-distribution scores, so a single-gap score cannot detect its absence.
+    """
+    seen: set[tuple[datetime, datetime, datetime]] = set()
+    out: list[Triplet] = []
+    for step in steps:
+        for triplet in build_triplets(refs, step=step, tolerance=tolerance):
+            key = (triplet.t0.timestamp, triplet.t1.timestamp, triplet.t2.timestamp)
+            if key not in seen:
+                seen.add(key)
+                out.append(triplet)
+    return out
+
+
+def curriculum_spans(
+    *, epoch: int, epochs: int, spans: Sequence[timedelta]
+) -> list[timedelta]:
+    """The gap widths active at `epoch`, narrowest first, widening monotonically.
+
+    The full set is reached by the final third of training, so the model spends real
+    time on the widest gaps rather than meeting them once at the end.
+    """
+    ordered = sorted(set(spans))
+    if len(ordered) <= 1 or epochs <= 1:
+        return ordered
+    reveal_by = max(1, int(epochs * 2 / 3))
+    fraction = min(1.0, max(0, epoch) / reveal_by)
+    count = 1 + int(fraction * (len(ordered) - 1))
+    return ordered[:count]
+
+
 def split_triplets(
     triplets: Sequence[Triplet], *, val_fraction: float, seed: int
 ) -> tuple[list[Triplet], list[Triplet]]:
