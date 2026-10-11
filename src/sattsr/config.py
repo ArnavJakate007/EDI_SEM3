@@ -9,6 +9,9 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 Sensor = Literal["goes19", "himawari8", "insat3dr", "insat3ds"]
+#: Where the interpolator's initial flow comes from. "classical" expects the
+#: flow to be supplied from outside (computed in dataloader workers).
+FlowSource = Literal["raft", "classical", "none"]
 
 
 class _Base(BaseModel):
@@ -51,6 +54,7 @@ class ModelConfig(_Base):
     base_channels: int = 64
     scales: list[int] = [4, 2, 1]
     use_raft_init: bool = True
+    flow_source: FlowSource = "raft"
     flow_channels: int = 96
     flow_radius: int = 3
     flow_iters: int = 4

@@ -31,6 +31,7 @@ class TripletDataset(Dataset):
         tile_size: int,
         *,
         augment: bool = True,
+        with_flow: bool = False,
         min_valid_fraction: float = 0.5,
         seed: int = 0,
         max_tile_tries: int = 8,
@@ -39,6 +40,7 @@ class TripletDataset(Dataset):
         self.norm = norm
         self.tile_size = int(tile_size)
         self.augment = augment
+        self.with_flow = bool(with_flow)
         self.min_valid_fraction = float(min_valid_fraction)
         self.seed = int(seed)
         self.max_tile_tries = int(max_tile_tries)
@@ -109,10 +111,20 @@ class TripletDataset(Dataset):
                 images = [images[2], images[1], images[0]]
                 t_value = 1.0 - t_value
 
-        return {
+        item = {
             "i0": torch.from_numpy(images[0])[None],
             "i1": torch.from_numpy(images[1])[None],
             "i2": torch.from_numpy(images[2])[None],
             "valid": torch.from_numpy(valid)[None],
             "t": torch.tensor(t_value, dtype=torch.float32),
         }
+        if self.with_flow:
+            # After augmentation, never before: a flip reverses apparent motion, and
+            # transforming a flow field by hand is a reliable source of sign errors.
+            from sattsr.models.flow import classical_flow_pair
+
+            f02, f20 = classical_flow_pair(images[0], images[2])
+            item["flow_pair"] = torch.from_numpy(
+                np.concatenate([f02, f20], axis=0).astype(np.float32)
+            )
+        return item

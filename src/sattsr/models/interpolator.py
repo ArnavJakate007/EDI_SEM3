@@ -71,7 +71,8 @@ class FrameInterpolator(nn.Module):
     def __init__(self, cfg: ModelConfig) -> None:
         super().__init__()
         self.cfg = cfg
-        self.flow_net = RaftLiteFlow.from_config(cfg) if cfg.use_raft_init else None
+        learned = cfg.flow_source == "raft" and cfg.use_raft_init
+        self.flow_net = RaftLiteFlow.from_config(cfg) if learned else None
         self.ifnet = IFNet(cfg)
         # i0, i2, warped0, warped2, merged, mask
         self.refine = RefineNet(in_ch=6, channels=max(cfg.base_channels // 2, 8))
@@ -81,6 +82,16 @@ class FrameInterpolator(nn.Module):
     def size_multiple(self) -> int:
         """Input height and width must both be divisible by this."""
         return max(self.ifnet.size_multiple, 8)
+
+    @staticmethod
+    def flow_init_from_pair(pair: Tensor, t: Tensor) -> Tensor:
+        """Scale a full-resolution (N, 4, H, W) flow pair to the target instant.
+
+        `pair` holds [flow_02, flow_20] in pixels. The linear-motion identity is the
+        same whoever estimated the flow, so this is shared by both sources.
+        """
+        tt = t.reshape(-1, 1, 1, 1).to(pair.dtype)
+        return torch.cat([-tt * pair[:, :2], -(1.0 - tt) * pair[:, 2:4]], dim=1)
 
     def _flow_init(self, i0: Tensor, i2: Tensor, t: Tensor) -> Tensor | None:
         if self.flow_net is None:
@@ -95,13 +106,28 @@ class FrameInterpolator(nn.Module):
             F.interpolate(coarse, size=i0.shape[-2:], mode="bilinear", align_corners=False) * 8.0
         )
 
-    def forward(self, i0: Tensor, i2: Tensor, t: Tensor | float = 0.5) -> dict[str, Tensor]:
-        """Synthesize the frame at normalised time `t` between `i0` and `i2`."""
+    def forward(
+        self,
+        i0: Tensor,
+        i2: Tensor,
+        t: Tensor | float = 0.5,
+        flow_pair: Tensor | None = None,
+    ) -> dict[str, Tensor]:
+        """Synthesize the frame at normalised time `t` between `i0` and `i2`.
+
+        `flow_pair` is an externally estimated (N, 4, H, W) [flow_02, flow_20] in
+        pixels; when given it replaces the learned estimate entirely.
+        """
         if not torch.is_tensor(t):
             t = torch.full((i0.shape[0],), float(t), device=i0.device, dtype=i0.dtype)
         t = t.to(device=i0.device, dtype=i0.dtype).reshape(-1)
 
-        out = self.ifnet(i0, i2, t, flow_init=self._flow_init(i0, i2, t))
+        init = (
+            self.flow_init_from_pair(flow_pair.to(i0.dtype), t)
+            if flow_pair is not None
+            else self._flow_init(i0, i2, t)
+        )
+        out = self.ifnet(i0, i2, t, flow_init=init)
         residual = self.refine(
             torch.cat([i0, i2, out["warped0"], out["warped2"], out["merged"], out["mask"]], dim=1)
         )
