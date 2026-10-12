@@ -83,6 +83,45 @@ def build_triplets_multi(
     return out
 
 
+def build_triplets_any_t(
+    refs: Sequence[FrameRef],
+    *,
+    span: timedelta,
+    tolerance: timedelta,
+    min_interior: int = 1,
+    max_targets: int | None = None,
+    seed: int = 0,
+) -> list[Triplet]:
+    """Triplets whose target sits anywhere inside the interval, not only halfway.
+
+    `build_triplets` places every target at the midpoint, so a model with a continuous
+    time input only ever learns t = 0.5 and cannot be trusted at any other instant --
+    which is why densification reaches other times by recursive bisection, synthesising
+    frames from frames it already synthesised.
+
+    Given a series sampled finer than `span` (1-minute mesoscale, say), every interior
+    observation is a legitimate target for the same pair of endpoints, and each one
+    teaches a different t. `max_targets` thins them, because neighbouring interior
+    frames of a 1-minute series are nearly the same sample.
+    """
+    ordered = sorted(refs, key=lambda r: r.timestamp)
+    times = [r.timestamp for r in ordered]
+    rng = random.Random(seed)
+
+    out: list[Triplet] = []
+    for i, start in enumerate(ordered):
+        end_at = _nearest(times, start.timestamp + span, tolerance)
+        if end_at is None or end_at <= i + 1:
+            continue
+        interior = list(range(i + 1, end_at))
+        if len(interior) < min_interior:
+            continue
+        if max_targets is not None and len(interior) > max_targets:
+            interior = sorted(rng.sample(interior, max_targets))
+        out.extend(Triplet(start, ordered[k], ordered[end_at]) for k in interior)
+    return out
+
+
 def span_bucket(span: timedelta, *, minutes: float = 1.0) -> timedelta:
     """Round a span to the nearest `minutes` so jitter does not split one gap width.
 

@@ -98,6 +98,15 @@ class TrainConfig(_Base):
     checkpoint_dir: Path = Path("checkpoints")
     val_fraction: float = 0.1
     split_block: SplitBlock = "day"
+    #: Train on targets anywhere inside the interval rather than only at its midpoint.
+    #: The model takes t as an input and threads it through every fusion block, but
+    #: every triplet from the default builder places its target halfway, so t is never
+    #: taught -- which is why densification bisects recursively instead of predicting
+    #: directly. Needs a series sampled finer than the gap.
+    continuous_time: bool = False
+    #: Interior targets kept per interval; neighbouring frames of a 1-minute series are
+    #: nearly the same sample, so taking all of them buys repetition, not coverage.
+    continuous_targets: int = 4
     #: Extra gap widths in minutes to train on, widened progressively. Empty keeps the
     #: single cadence gap. Validation always scores every span, never a curriculum.
     curriculum_gaps: list[float] = []

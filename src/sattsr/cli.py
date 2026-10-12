@@ -20,7 +20,12 @@ from sattsr.data.index import (
     save_index,
 )
 from sattsr.data.prune import prune_verified_raw, subsample_index
-from sattsr.data.triplets import build_triplets, build_triplets_multi, split_triplets
+from sattsr.data.triplets import (
+    build_triplets,
+    build_triplets_any_t,
+    build_triplets_multi,
+    split_triplets,
+)
 from sattsr.eval.report import evaluate_triplets, write_report
 from sattsr.geo.grid import TargetGrid
 from sattsr.infer.pipeline import run_inference
@@ -76,11 +81,22 @@ def build_datasets(config: Config) -> tuple[TripletDataset, TripletDataset]:
     """Cache-backed training and validation datasets, split by calendar day."""
     refs = _cached_refs(config)
     gaps = config.train.curriculum_gaps or [config.data.cadence_minutes]
-    triplets = build_triplets_multi(
-        refs,
-        steps=[timedelta(minutes=g) for g in gaps],
-        tolerance=timedelta(minutes=config.data.tolerance_minutes),
-    )
+    if config.train.continuous_time:
+        triplets = []
+        for g in gaps:
+            triplets += build_triplets_any_t(
+                refs,
+                span=timedelta(minutes=2 * g),
+                tolerance=timedelta(minutes=config.data.tolerance_minutes),
+                max_targets=config.train.continuous_targets,
+                seed=config.train.seed,
+            )
+    else:
+        triplets = build_triplets_multi(
+            refs,
+            steps=[timedelta(minutes=g) for g in gaps],
+            tolerance=timedelta(minutes=config.data.tolerance_minutes),
+        )
     if not triplets:
         raise typer.BadParameter(
             "no triplets could be formed; check cadence_minutes and the input directory"
