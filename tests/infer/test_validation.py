@@ -110,7 +110,7 @@ def test_records_hold_model_and_farneback_metrics():
         frames, [False, True, False], _frames([10]), cadence_minutes=10, data_range=150.0,
     )
     model = records[0]["model"]
-    assert set(model) == {"mse", "rmse", "psnr", "ssim", "fsim"}
+    assert set(model) == {"mse", "mae", "rmse", "psnr", "ssim", "fsim"}
     assert model["rmse"] == pytest.approx(1.0, abs=1e-5)
 
 
