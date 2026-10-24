@@ -462,9 +462,16 @@ def evaluate(
             # code, the weights and the sample list that produced it instead of to a
             # filename. The leak was undetectable from a report for exactly this
             # reason: nothing in it said which frames had been scored.
+            # n_scored counts TRIPLETS. `results` holds one row per triplet per
+            # method, so len(results) was 3x the triplet count: the first six test
+            # reports recorded 480 scored against 468 available and therefore
+            # truncated=False, on runs that scored 160 of 468. Each row carries its
+            # triplet's target time, unique per triplet, so the distinct times are
+            # the count.
             "provenance": evaluation_provenance(
                 cfg, checkpoint=checkpoint, split=chosen,
-                n_scored=len(results), n_available=len(triplets),
+                n_scored=len({r.timestamp for r in results}),
+                n_available=len(triplets),
             ),
         },
     )

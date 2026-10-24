@@ -259,16 +259,24 @@ def test_an_existing_day_directory_is_never_written_into(tmp_path):
 # --- end to end, with the network replaced --------------------------------------------
 
 class _FakeFS:
-    def __init__(self, keys_by_sector):
-        self.keys = keys_by_sector
+    """The two s3fs calls the fetcher makes. `size` is what the listing reports;
+    `served` is what a transfer actually delivers, so a short transfer can be faked."""
 
-    def find(self, directory, prefix):
+    def __init__(self, keys_by_sector, size: int = 7, served: int | None = None):
+        self.keys = keys_by_sector
+        self.size = size
+        self.served = size if served is None else served
+        self.gets = 0
+
+    def find(self, directory, prefix, detail=False):
         sector = int(prefix.split("RadM")[1][0])
         hour = directory.rstrip("/").split("/")[-1]
-        return [k for k in self.keys.get(sector, []) if f"/{hour}/" in k]
+        hits = [k for k in self.keys.get(sector, []) if f"/{hour}/" in k]
+        return {k: {"size": self.size} for k in hits} if detail else hits
 
     def get(self, key, local):
-        Path(local).write_bytes(b"granule")
+        self.gets += 1
+        Path(local).write_bytes(b"x" * self.served)
 
 
 class _FakeReader:
@@ -280,6 +288,46 @@ class _FakeReader:
     def read(self, path, grid):
         return Frame(self.timestamp_of(path), np.full(grid.shape, 250.0, np.float32),
                      "goes19", Path(path))
+
+
+def test_a_truncated_granule_left_by_a_kill_is_downloaded_again(tmp_path):
+    """The pilot was killed mid-transfer; resuming must not trust what it left."""
+    fs, key = _FakeFS({}, size=10), _key(1, T0)
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / Path(key).name).write_bytes(b"xxx")
+    [path] = ms.download(fs, {key: 10}, raw)
+    assert path.stat().st_size == 10
+    assert fs.gets == 1
+
+
+def test_a_complete_granule_is_not_downloaded_again(tmp_path):
+    fs, key = _FakeFS({}, size=10), _key(1, T0)
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / Path(key).name).write_bytes(b"y" * 10)
+    ms.download(fs, {key: 10}, raw)
+    assert fs.gets == 0
+
+
+def test_a_short_transfer_never_lands_under_the_final_name(tmp_path):
+    fs, key = _FakeFS({}, size=10, served=4), _key(1, T0)
+    raw = tmp_path / "raw"
+    with pytest.raises(OSError, match="listing says 10"):
+        ms.download(fs, {key: 10}, raw, attempts=1)
+    assert not (raw / Path(key).name).exists()
+    assert not list(raw.glob("*.part"))
+
+
+def test_a_short_transfer_is_retried_as_a_whole(tmp_path):
+    class Flaky(_FakeFS):
+        def get(self, key, local):
+            self.gets += 1
+            Path(local).write_bytes(b"x" * (4 if self.gets == 1 else 10))
+
+    fs, key = Flaky({}, size=10), _key(1, T0)
+    [path] = ms.download(fs, {key: 10}, tmp_path / "raw", attempts=2)
+    assert path.stat().st_size == 10 and fs.gets == 2
 
 
 def test_fetch_day_keeps_only_the_longest_stable_run(tmp_path, monkeypatch):

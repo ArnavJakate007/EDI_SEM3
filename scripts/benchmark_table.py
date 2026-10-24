@@ -50,10 +50,12 @@ def render(report: dict, *, name: str, block: str, seed: int) -> list[str]:
         f"Split: **{split}**"
         + ("" if prov.get("split_is_reportable") else "  — *not a final estimate*")
     )
-    if prov.get("truncated"):
-        lines.append(
-            f"Truncated: {prov.get('n_scored')} of {prov.get('n_available')} samples."
-        )
+    # Counted from the samples: the first six test reports recorded n_scored as rows
+    # (triplets x methods), which made truncated=False on runs that scored 160 of 468.
+    scored = len({row["timestamp"] for row in samples})
+    available = prov.get("n_available")
+    if available is not None and scored < available:
+        lines.append(f"Truncated: {scored} of {available} triplets scored.")
     if prov.get("git_commit"):
         lines.append(f"Code: `{prov['git_commit'][:12]}`  "
                      f"Weights: `{(prov.get('checkpoint_sha256') or '')[:12]}`")

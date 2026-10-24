@@ -60,6 +60,16 @@ def discover(reports: Path) -> dict[int, dict[str, Path]]:
     return dict(found)
 
 
+def n_triplets(samples) -> int:
+    """Triplets scored, counted from the samples rather than read from provenance.
+
+    The first six test reports carry n_scored = 480 for runs that scored 160 triplets
+    -- one row per triplet per method was counted -- so the field cannot be trusted on
+    them. The distinct target times are the count.
+    """
+    return len({row["timestamp"] for row in samples})
+
+
 def relabel(samples, method: str, as_name: str) -> list[dict]:
     """A report's `model` rows, renamed so two reports can be paired against each other."""
     return [
@@ -121,7 +131,7 @@ def main() -> int:
 
     # --- H1: does the model beat Farneback, per seed, per arm ---------------------
     lines += ["## H1 — model vs Farneback, on the frozen test split", "",
-              "| seed | arm | n | weeks | MAE (K) | RMSE (K) | PSNR (dB) | SSIM |",
+              "| seed | arm | triplets | weeks | MAE (K) | RMSE (K) | PSNR (dB) | SSIM |",
               "|---|---|---|---|---|---|---|---|"]
     h1: dict[tuple[int, str], dict] = {}
     for seed in sorted(found):
@@ -136,7 +146,7 @@ def main() -> int:
             h1[(seed, arm)] = row
             any_iv = next((v for k, v in row.items() if k != "seed" and v is not None), None)
             lines.append(
-                f"| {seed} | {arm} | {prov.get('n_scored', '?')} | "
+                f"| {seed} | {arm} | {n_triplets(samples)} of {prov.get('n_available', '?')} | "
                 f"{any_iv.n_blocks if any_iv else '?'} | "
                 + " | ".join(fmt(row[m], 4 if m == "ssim" else 3) for m in METRICS) + " |"
             )

@@ -283,32 +283,59 @@ def _retry(fn, *args, attempts: int = 4, **kwargs):
     return None
 
 
-def list_keys(fs, day: date, hours: range, sector: int) -> list[str]:
-    """Every C13 key for one sector over `hours`, sorted by scan time."""
-    def one(hour: int) -> list[str]:
+def list_keys(fs, day: date, hours: range, sector: int) -> dict[str, int]:
+    """Every C13 key for one sector over `hours` -> its size in bytes, in scan order.
+
+    Sizes come from the same listing call, at no extra cost, and are what lets a
+    resumed download tell a complete granule from one cut off mid-write.
+    """
+    def one(hour: int) -> dict[str, int]:
         directory, prefix = hour_listing(day, hour, sector)
         try:
-            found = _retry(fs.find, directory, prefix=prefix)
+            found = _retry(fs.find, directory, prefix=prefix, detail=True)
         except FileNotFoundError:
-            return []
-        return [k for k in found if (p := parse_key(k)) is not None and p[0] == sector]
+            return {}
+        return {k: int(info["size"]) for k, info in found.items()
+                if (p := parse_key(k)) is not None and p[0] == sector}
 
     with ThreadPoolExecutor(max_workers=8) as ex:
-        keys = [k for chunk in ex.map(one, hours) for k in chunk]
-    return sorted(set(keys), key=lambda k: parse_key(k)[1])
+        merged: dict[str, int] = {}
+        for chunk in ex.map(one, hours):
+            merged.update(chunk)
+    return {k: merged[k] for k in sorted(merged, key=lambda k: parse_key(k)[1])}
 
 
-def download(fs, keys: Sequence[str], raw_dir: Path, *, workers: int = 16) -> list[Path]:
+def download(
+    fs, keys: dict[str, int], raw_dir: Path, *, workers: int = 16, attempts: int = 4
+) -> list[Path]:
+    """Fetch each key unless a complete local copy exists; return paths in key order.
+
+    A local file counts as complete only when its size equals the listed size. A
+    process killed mid-transfer leaves a non-empty, truncated file, and trusting any
+    non-empty file -- this function's first version -- would feed it to the reader on
+    resume. Transfers land in `<name>.part` and are renamed only once whole; a short
+    transfer is retried as a whole, and never lands under the final name.
+    """
     raw_dir.mkdir(parents=True, exist_ok=True)
 
-    def get(key: str) -> Path:
+    def transfer(key: str, size: int, local: Path) -> None:
+        part = local.with_name(local.name + ".part")
+        fs.get(key, str(part))
+        got = part.stat().st_size
+        if got != size:
+            part.unlink(missing_ok=True)
+            raise OSError(f"{local.name}: got {got} bytes, listing says {size}")
+        part.replace(local)
+
+    def get(item: tuple[str, int]) -> Path:
+        key, size = item
         local = raw_dir / Path(key).name
-        if not local.exists() or local.stat().st_size == 0:
-            _retry(fs.get, key, str(local))
+        if not (local.exists() and local.stat().st_size == size):
+            _retry(transfer, key, size, local, attempts=attempts)
         return local
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
-        return list(ex.map(get, keys))
+        return list(ex.map(get, keys.items()))
 
 
 def fetch_day(

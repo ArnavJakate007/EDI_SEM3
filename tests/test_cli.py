@@ -140,6 +140,20 @@ def test_infer_render_and_evaluate_produce_a_complete_run(tmp_path):
     assert result.exit_code == 0, result.output
     assert (run_dir / "report.json").exists()
 
+    # Provenance must count triplets, not rows. The first six test reports recorded
+    # n_scored = 480 (160 triplets x 3 methods) against 468 available, and therefore
+    # truncated = False, on runs that scored 160 of 468.
+    import json
+
+    report = json.loads((run_dir / "report.json").read_text(encoding="utf-8"))
+    prov = report["config"]["provenance"]
+    triplets = len({s["timestamp"] for s in report["samples"]})
+    methods = len({s["method"] for s in report["samples"]})
+    assert methods > 1, "precondition: rows outnumber triplets"
+    assert prov["n_scored"] == triplets == 2, prov
+    assert prov["n_scored"] <= prov["n_available"]
+    assert prov["truncated"] is (prov["n_available"] > 2)
+
 
 def test_prune_is_a_dry_run_without_yes(tmp_path):
     config = _write_config(tmp_path)
