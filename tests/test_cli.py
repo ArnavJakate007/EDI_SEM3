@@ -58,12 +58,36 @@ def _write_config(tmp_path: Path) -> Path:
     return path
 
 
+#: Every CLI command, exactly. Pinned as a set rather than checked by membership
+#: because the failure that motivated it was an *extra* registration: a helper written
+#: between `@app.command()` and `def evaluate` became a command, Typer tried to build
+#: a CLI signature from a `Config` parameter, and six tests broke on an error that
+#: named neither the helper nor the decorator.
+EXPECTED_COMMANDS = {
+    "prepare", "fetch-goes", "train", "finetune", "evaluate", "infer", "render",
+    "serve", "prune",
+}
+
+
 def test_help_lists_every_command():
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
-    for command in ("prepare", "train", "finetune", "evaluate", "infer", "render", "serve",
-                    "prune"):
+    for command in EXPECTED_COMMANDS:
         assert command in result.stdout
+
+
+def test_no_helper_has_been_registered_as_a_command():
+    registered = {
+        (c.name or c.callback.__name__).replace("_", "-") for c in app.registered_commands
+    }
+    assert registered == EXPECTED_COMMANDS, f"unexpected: {registered ^ EXPECTED_COMMANDS}"
+
+
+def test_every_command_can_build_its_own_help():
+    """A command whose signature Typer cannot render breaks the whole CLI, not itself."""
+    for command in sorted(EXPECTED_COMMANDS):
+        result = runner.invoke(app, [command, "--help"])
+        assert result.exit_code == 0, f"{command} --help failed: {result.output}"
 
 
 def test_resolve_device_accepts_auto_and_explicit():

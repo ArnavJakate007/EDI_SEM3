@@ -20,6 +20,7 @@ from sattsr.data.index import (
     save_index,
 )
 from sattsr.data.prune import prune_verified_raw, subsample_index
+from sattsr.data.splits import SPLIT_NAMES, sample_id, split_triplets_three_way
 from sattsr.data.triplets import (
     build_triplets,
     build_triplets_any_t,
@@ -77,8 +78,61 @@ def _cached_refs(config: Config, *, progress: bool = False) -> list[FrameRef]:
     )
 
 
+def three_way_split(config: Config, triplets):
+    """The config's train/val/test assignment, or None when a test split is disabled.
+
+    Block assignment depends only on the block keys, the seed, the fractions and the
+    order -- never on which triplet builder produced the samples -- so training and
+    evaluation derive the same assignment from the same config without having to share
+    a triplet list. `tests/test_evaluate_split.py` checks that rather than trusting it.
+    """
+    if config.train.test_fraction <= 0.0:
+        return None
+    try:
+        return _three_way(config, triplets)
+    except ValueError as exc:
+        # An archive too small to carry three blocks cannot have an untouched test
+        # split, and pretending otherwise would be worse than saying so. Small
+        # fixtures and single-day smoke runs land here.
+        log.warning("no test split: %s", exc)
+        return None
+
+
+def _three_way(config: Config, triplets):
+    return split_triplets_three_way(
+        triplets,
+        val_fraction=config.train.val_fraction,
+        test_fraction=config.train.test_fraction,
+        seed=config.train.seed,
+        block=config.train.split_block,
+        buffer_minutes=config.train.split_buffer_minutes,
+        order=config.train.split_order,
+    )
+
+
+def _train_val(config: Config, triplets) -> tuple[list, list]:
+    """Fitting and selection samples. The test blocks are not returned from here.
+
+    Training must be unable to reach the test split even by accident, so this returns
+    two lists and the third is simply absent rather than filtered downstream.
+    """
+    split = three_way_split(config, triplets)
+    if split is not None:
+        return split.train, split.val
+    train_t, val_t = split_triplets(
+        triplets,
+        val_fraction=config.train.val_fraction,
+        seed=config.train.seed,
+        block=config.train.split_block,
+    )
+    if not val_t:                       # single-day dataset: hold out the tail
+        cut = max(1, int(len(train_t) * 0.8))
+        train_t, val_t = train_t[:cut], train_t[cut:] or train_t[-1:]
+    return train_t, val_t
+
+
 def build_datasets(config: Config) -> tuple[TripletDataset, TripletDataset]:
-    """Cache-backed training and validation datasets, split by calendar day."""
+    """Cache-backed training and validation datasets, split by whole day or week."""
     refs = _cached_refs(config)
     gaps = config.train.curriculum_gaps or [config.data.cadence_minutes]
     if config.train.continuous_time:
@@ -101,15 +155,7 @@ def build_datasets(config: Config) -> tuple[TripletDataset, TripletDataset]:
         raise typer.BadParameter(
             "no triplets could be formed; check cadence_minutes and the input directory"
         )
-    train_t, val_t = split_triplets(
-        triplets,
-        val_fraction=config.train.val_fraction,
-        seed=config.train.seed,
-        block=config.train.split_block,
-    )
-    if not val_t:                       # single-day dataset: hold out the tail
-        cut = max(1, int(len(train_t) * 0.8))
-        train_t, val_t = train_t[:cut], train_t[cut:] or train_t[-1:]
+    train_t, val_t = _train_val(config, triplets)
 
     def make(items: list, augment: bool) -> TripletDataset:
         return TripletDataset(
@@ -193,66 +239,191 @@ def finetune(
     typer.echo(f"fine-tuned checkpoint: {best}")
 
 
-@app.command()
-def evaluation_triplets(config: Config, *, held_out_only: bool = True):
-    """Triplets to score on: by default only those the model never trained on.
+def evaluation_triplets(config: Config, *, split: str = "test"):
+    """Triplets to score on. Defaults to the split nothing has ever selected on.
 
-    This used to build from every cached frame with no split, so a 60-triplet run
-    scored 53 the model had trained on. The baselines do not train, so their numbers
-    were unaffected and the model's were inflated -- every margin over a baseline
-    measured that way was optimistic by an unknown amount.
+    This used to build from every cached frame with no split at all, so a 60-triplet
+    run scored 53 the model had trained on. The baselines do not train, so their
+    numbers were unaffected and the model's were inflated -- every margin over a
+    baseline measured that way was optimistic by an unknown amount.
 
-    The held-out set here is the validation split, which was also used to pick the
-    best checkpoint. That makes it a fair comparison between methods on unseen frames,
-    but still optimistic in absolute terms; a clean figure needs a third split that
-    nothing selected on.
+    Fixing that moved scoring onto the validation split, which was an improvement and
+    still not a final estimate: validation also picked `best.pt`, so a number from it
+    is a fair comparison between methods on unseen frames and an optimistic absolute
+    at the same time. "test" is the third split, withheld from fitting and from
+    selection, and it is the only one a reported figure should come from.
+
+    "all" scores the whole archive including trained frames. It is a diagnostic and
+    never a reported number.
     """
+    if split not in (*SPLIT_NAMES, "all"):
+        raise ValueError(f"split must be one of {(*SPLIT_NAMES, 'all')}, got {split!r}")
     refs = _cached_refs(config)
     triplets = build_triplets(
         refs,
         step=timedelta(minutes=config.data.cadence_minutes),
         tolerance=timedelta(minutes=config.data.tolerance_minutes),
     )
-    if not held_out_only:
+    if split == "all":
         return triplets
+
+    three = three_way_split(config, triplets)
+    if three is not None:
+        chosen = three[split]
+        if not chosen:
+            raise typer.BadParameter(
+                f"the {split} split is empty for this config; the archive has too few "
+                f"{config.train.split_block} blocks to support it"
+            )
+        return chosen
+
+    # No test split is available (archive too small, or test_fraction disabled). Fall
+    # back to validation rather than to everything, and refuse to call it "test":
+    # silently serving a different population under the asked-for name is how the
+    # original leak survived six weeks of reported numbers.
     _, held = split_triplets(
         triplets,
         val_fraction=config.train.val_fraction,
         seed=config.train.seed,
         block=config.train.split_block,
     )
+    if split == "test" and held:
+        raise typer.BadParameter(
+            "no test split exists for this config (test_fraction is 0, or the archive "
+            "has fewer than 3 blocks). Pass --split val to score on validation, and "
+            "report it as validation evidence rather than a final estimate."
+        )
     return held or triplets
 
 
+def _git_commit() -> str | None:
+    """The working tree's commit, with a marker when the tree is dirty.
+
+    Recorded rather than assumed because two numbers in this project turned out to
+    have come from different code: nine checkpoints were trained before the refiner
+    gained its seventh input channel, and nothing in their reports said so.
+    """
+    import subprocess
+
+    try:
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"], capture_output=True, text=True,
+            timeout=10, check=True,
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain"], capture_output=True, text=True,
+            timeout=10, check=True,
+        ).stdout.strip()
+    except Exception:                                   # not a repo, no git, timeout
+        return None
+    return f"{head}-dirty" if dirty else head
+
+
+def _sha256_file(path: Path) -> str:
+    import hashlib
+
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def evaluation_provenance(
+    config: Config, *, checkpoint: Path, split: str, n_scored: int, n_available: int
+) -> dict:
+    """Everything needed to tell whether two reported numbers are comparable.
+
+    The sample digest is the important field: it is a hash of the scored samples'
+    timestamp-derived ids, so a report measured on a different population can be
+    *told apart* from one measured on this population rather than assumed to match.
+    """
+    import hashlib
+
+    refs = _cached_refs(config)
+    triplets = build_triplets(
+        refs,
+        step=timedelta(minutes=config.data.cadence_minutes),
+        tolerance=timedelta(minutes=config.data.tolerance_minutes),
+    )
+    three = three_way_split(config, triplets)
+    counts = three.counts if three is not None else None
+    scored = three[split] if three is not None and split in SPLIT_NAMES else triplets
+    ids = sorted(sample_id(tri, config.data.sensor) for tri in scored)
+    return {
+        "git_commit": _git_commit(),
+        "checkpoint_sha256": _sha256_file(checkpoint),
+        "split": split,
+        "split_is_reportable": split == "test",
+        "split_counts": counts,
+        "split_config": {
+            "block": config.train.split_block,
+            "order": config.train.split_order,
+            "seed": config.train.seed,
+            "val_fraction": config.train.val_fraction,
+            "test_fraction": config.train.test_fraction,
+            "buffer_minutes": config.train.split_buffer_minutes,
+        },
+        "sample_digest": hashlib.sha256("\n".join(ids).encode()).hexdigest(),
+        "n_available": n_available,
+        "n_scored": n_scored,
+        "truncated": n_scored < n_available,
+    }
+
+
+@app.command()
 def evaluate(
     config: Path = ConfigOpt,
     checkpoint: Path = typer.Option(..., "--checkpoint", exists=True, dir_okay=False),
     out: Path = typer.Option(Path("reports/report.json"), "--out"),
     device: str = DeviceOpt,
     limit: int | None = typer.Option(None, "--limit"),
+    split: str = typer.Option(
+        "test", "--split",
+        help="Which split to score: test (nothing selected on it), val (chose the "
+             "checkpoint, so optimistic), train, or all. Only test is reportable.",
+    ),
     score_all: bool = typer.Option(
         False, "--score-all",
-        help="Score every cached triplet, including ones the model trained on. "
-             "Diagnostic only -- never for a reported number.",
+        help="Deprecated alias for --split all. Scores frames the model trained on; "
+             "diagnostic only, never a reported number.",
     ),
 ) -> None:
-    """Score the model against both baselines on frames it never trained on."""
+    """Score the model against both baselines on a named, independent split."""
     cfg = load_config(config)
     dev = resolve_device(device)
+    chosen = "all" if score_all else split
 
     model = build_model(cfg.model)
     load_checkpoint(checkpoint, model, map_location=str(dev))
     model.eval().to(dev)
 
-    triplets = evaluation_triplets(cfg, held_out_only=not score_all)
+    triplets = evaluation_triplets(cfg, split=chosen)
+    if chosen != "test":
+        typer.secho(
+            f"scoring the {chosen!r} split: not a final generalisation estimate",
+            fg=typer.colors.YELLOW,
+        )
     results = evaluate_triplets(
         model, triplets, device=dev, norm=cfg.data.normalization,
         tile_size=cfg.train.tile_size, tile_overlap=cfg.train.tile_overlap,
         limit=limit, progress=True,
     )
-    report = write_report(out, results, run_id=out.parent.name,
-                          config_summary={"sensor": cfg.data.sensor,
-                                          "checkpoint": str(checkpoint)})
+    report = write_report(
+        out, results, run_id=out.parent.name,
+        config_summary={
+            "sensor": cfg.data.sensor,
+            "checkpoint": str(checkpoint),
+            # Provenance travels with the number, so a figure can be traced to the
+            # code, the weights and the sample list that produced it instead of to a
+            # filename. The leak was undetectable from a report for exactly this
+            # reason: nothing in it said which frames had been scored.
+            "provenance": evaluation_provenance(
+                cfg, checkpoint=checkpoint, split=chosen,
+                n_scored=len(results), n_available=len(triplets),
+            ),
+        },
+    )
     for method, metrics in report["summary"]["overall"].items():
         typer.echo(f"{method:>10}  psnr={metrics.get('psnr')}  ssim={metrics.get('ssim')}")
 

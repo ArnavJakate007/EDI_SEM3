@@ -16,6 +16,11 @@ FlowSource = Literal["raft", "classical", "none"]
 #: what a reported result should use: two days in one week usually sit under the same
 #: synoptic system, so day-blocking still credits the model for weather it has seen.
 SplitBlock = Literal["day", "week"]
+#: How whole blocks become train/val/test. "stratified" spreads every split across the
+#: archive's full date range; "chronological" trains on the earliest blocks and tests on
+#: the latest, which is deployment order but, on a 46-day archive spread over 20 months,
+#: also puts the whole test set in a different season.
+SplitOrder = Literal["stratified", "chronological"]
 
 
 class _Base(BaseModel):
@@ -97,7 +102,19 @@ class TrainConfig(_Base):
     seed: int = 1337
     checkpoint_dir: Path = Path("checkpoints")
     val_fraction: float = 0.1
+    #: Blocks withheld from BOTH fitting and selection, so a reported number comes from
+    #: data nothing ever looked at. Validation alone used to do both jobs, which made
+    #: every published figure a fair method comparison and an optimistic absolute at the
+    #: same time. 0.0 restores the old two-way behaviour and is only for reproducing a
+    #: pre-existing run.
+    test_fraction: float = 0.20
     split_block: SplitBlock = "day"
+    split_order: SplitOrder = "stratified"
+    #: Extra separation, in minutes, required between a kept sample and the nearest
+    #: frame of another split. On the GOES archive each block is a few contiguous hours
+    #: a week apart, so block spacing already supplies ~6.8 days and this is a no-op;
+    #: it matters for an archive of back-to-back days.
+    split_buffer_minutes: float = 0.0
     #: Train on targets anywhere inside the interval rather than only at its midpoint.
     #: The model takes t as an input and threads it through every fusion block, but
     #: every triplet from the default builder places its target halfway, so t is never

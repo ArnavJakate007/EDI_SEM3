@@ -1,5 +1,22 @@
 # Classical flow beats the learned initialiser, and beats Farneback
 
+> **RETRACTED, 2026-10-24.** Every number in the table below was measured through a
+> leaking evaluator: `sattsr evaluate` built its scoring triplets from the whole cache
+> with no split, and 53 of the 60 scored triplets (88%) were frames the model had
+> trained on. The baselines do not train, so theirs are unaffected and the model's rows
+> are inflated by an unknown amount.
+>
+> Re-measured on held-out frames, the margin over Farneback is **+0.51 to +0.62 dB**
+> rather than +0.70 dB. The *ordering* -- classical flow above the learned initialiser,
+> and above Farneback -- is unchanged, and is independently supported by the
+> three-seed paired comparison in `docs/multiseed-result.md`, which was never scored
+> through this path.
+>
+> The table is kept rather than deleted so the retraction is auditable. Do not cite it.
+> See `docs/evaluation-audit.md` for the full account, and note that the corrected
+> figures are **validation** evidence: no test-split number exists yet, because every
+> checkpoint on disk was trained under the superseded two-way split.
+
 Three arms trained from the same seed on the same GOES-19 cache, differing only in
 where the initial flow comes from, then scored on identical samples by the `evaluate`
 command against both baselines.

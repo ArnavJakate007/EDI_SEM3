@@ -1,5 +1,25 @@
 # Classical flow is worth +0.84 dB, and the analysis that said otherwise was wrong
 
+> **Two corrections, 2026-10-24.** The result stands; two labels on it do not.
+>
+> 1. **This is validation evidence, not a final estimate.** The per-seed scores below
+>    are each arm's best validation PSNR, and validation also chose `best.pt`. That
+>    makes the *comparison* between arms fair -- both were selected the same way on the
+>    same unseen weeks -- and makes the absolute values optimistic. A final estimate
+>    needs the test split introduced in `docs/evaluation-audit.md`, which no checkpoint
+>    on disk predates its own training set for.
+> 2. **The seed-1337 pair carries a second difference.** `paper_classical_s1337` was
+>    trained before `0aabb0a` and its refiner takes 6 input channels; every other arm,
+>    including `paper_raft_s1337`, takes 7. So that pair varies flow source *and* the
+>    disagreement channel. The confound runs **against** the winning arm -- classical
+>    had less information on that seed and still won by +0.697 dB -- so the direction is
+>    safe and the p-value is not clean. Retraining that arm is the repair; dropping it
+>    would leave two paired seeds and no usable interval.
+>
+> The sentence below comparing this with "+0.94 dB measured independently on a fixed
+> test set by the `evaluate` path" is withdrawn: that path was scoring 88% training
+> frames. See `docs/evaluation-audit.md`.
+
 Three seeds per arm, week-blocked splits, identical data and schedule. The seed
 controls both weight initialisation and which weeks are held out, so the two sources
 of run-to-run variance move together, which is the honest coupling: a result that
@@ -16,9 +36,10 @@ Per-seed difference: **+0.69, +0.66, +1.16 dB**.
 
 **Paired mean +0.837 dB, sd 0.280, 95% CI [+0.14, +1.53], t = 5.17 on 2 df, p = 0.036.**
 
-Consistent with the +0.94 dB measured independently on a fixed test set by the
+~~Consistent with the +0.94 dB measured independently on a fixed test set by the
 `evaluate` path, where the same two checkpoints scored 40.13 and 39.27 dB against a
-shared Farneback baseline of 39.43.
+shared Farneback baseline of 39.43.~~ **Withdrawn:** that `evaluate` run scored 88%
+training frames, so it is not independent corroboration of anything.
 
 ## The analysis error, recorded because it nearly inverted the conclusion
 
