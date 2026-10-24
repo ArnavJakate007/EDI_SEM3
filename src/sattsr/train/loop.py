@@ -186,8 +186,15 @@ def fit(
     config: Config | None = None,
     scheduler: object | None = None,
     on_epoch: Callable[[int, EpochResult, EpochResult], None] | None = None,
+    extra: dict | None = None,
 ) -> Path:
-    """Train for `epochs`, tracking the best validation PSNR. Returns the best checkpoint."""
+    """Train for `epochs`, tracking the best validation PSNR. Returns the best checkpoint.
+
+    `extra` is stored verbatim in every checkpoint. It carries the provenance a
+    checkpoint cannot otherwise answer for: nine runs on disk record a config saying
+    `split_block: week` while the script that may have trained them ignored that field
+    and split by day, and nothing in the file says which path ran.
+    """
     ckpt_dir = Path(checkpoint_dir)
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     model.to(device)
@@ -217,11 +224,11 @@ def fit(
         )
 
         save_checkpoint(ckpt_dir / "last.pt", model=model, optimizer=optimizer, epoch=epoch,
-                        best_metric=best_psnr, config=config)
+                        best_metric=best_psnr, config=config, extra=extra)
         if val_result.psnr > best_psnr or not best_path.exists():
             best_psnr = max(best_psnr, val_result.psnr)
             save_checkpoint(best_path, model=model, optimizer=optimizer, epoch=epoch,
-                            best_metric=best_psnr, config=config)
+                            best_metric=best_psnr, config=config, extra=extra)
 
         if on_epoch is not None:
             on_epoch(epoch, train_result, val_result)

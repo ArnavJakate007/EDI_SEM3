@@ -199,6 +199,50 @@ def prepare(config: Path = ConfigOpt) -> None:
     typer.echo(f"cached {len(refs)} frames; index at {index_path}")
 
 
+def training_provenance(config: Config) -> dict:
+    """What a checkpoint needs to record about the data it was fitted to.
+
+    Nine checkpoints on disk carry a config saying `split_block: week` while a script
+    that may have trained them called `split_triplets` without that argument and split
+    by day. Nothing in the file distinguishes the two, so the runs cannot be described
+    with confidence and have to be retrained instead. This stops that recurring: the
+    split the loader actually built is written into the checkpoint, not the field that
+    was supposed to produce it.
+    """
+    refs = _cached_refs(config)
+    triplets = build_triplets(
+        refs,
+        step=timedelta(minutes=config.data.cadence_minutes),
+        tolerance=timedelta(minutes=config.data.tolerance_minutes),
+    )
+    three = three_way_split(config, triplets)
+    return {
+        "git_commit": _git_commit(),
+        "has_test_split": three is not None,
+        "split_counts": three.counts if three is not None else None,
+        "split_config": {
+            "block": config.train.split_block,
+            "order": config.train.split_order,
+            "seed": config.train.seed,
+            "val_fraction": config.train.val_fraction,
+            "test_fraction": config.train.test_fraction,
+            "buffer_minutes": config.train.split_buffer_minutes,
+        },
+        "train_digest": _split_digest(three, "train", config),
+        "test_digest": _split_digest(three, "test", config),
+    }
+
+
+def _split_digest(three, name: str, config: Config) -> str | None:
+    """Hash of a split's sample ids, so two runs can be shown to share a split."""
+    import hashlib
+
+    if three is None:
+        return None
+    ids = sorted(sample_id(tri, config.data.sensor) for tri in three[name])
+    return hashlib.sha256("\n".join(ids).encode()).hexdigest()
+
+
 @app.command()
 def train(config: Path = ConfigOpt, device: str = DeviceOpt) -> None:
     """Pretrain the interpolator on the configured sensor."""
@@ -213,7 +257,7 @@ def train(config: Path = ConfigOpt, device: str = DeviceOpt) -> None:
     )
     best = fit(model, train_loader, val_loader, CompositeLoss(cfg.loss), optimizer, dev,
                epochs=cfg.train.epochs, checkpoint_dir=cfg.train.checkpoint_dir,
-               amp=cfg.train.amp, config=cfg)
+               amp=cfg.train.amp, config=cfg, extra=training_provenance(cfg))
     typer.echo(f"best checkpoint: {best}")
 
 
@@ -235,7 +279,7 @@ def finetune(
     train_loader, val_loader = _loaders(cfg)
     best = fit(model, train_loader, val_loader, CompositeLoss(cfg.loss), optimizer, dev,
                epochs=cfg.train.epochs, checkpoint_dir=cfg.train.checkpoint_dir,
-               amp=cfg.train.amp, config=cfg)
+               amp=cfg.train.amp, config=cfg, extra=training_provenance(cfg))
     typer.echo(f"fine-tuned checkpoint: {best}")
 
 

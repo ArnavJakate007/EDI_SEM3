@@ -49,8 +49,10 @@ def _valid_fraction(tri) -> float:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("-c", "--config", required=True, type=Path)
-    ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("-c", "--config", required=True, type=Path,
+                    help="YAML config whose split parameters define the manifest.")
+    ap.add_argument("--out", required=True, type=Path,
+                    help="CSV to write; a .json sidecar beside it records the hash.")
     ap.add_argument(
         "--order", default=None, choices=["stratified", "chronological"],
         help="Override the config's split order, for writing the robustness variant.",
