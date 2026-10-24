@@ -194,14 +194,49 @@ def finetune(
 
 
 @app.command()
+def evaluation_triplets(config: Config, *, held_out_only: bool = True):
+    """Triplets to score on: by default only those the model never trained on.
+
+    This used to build from every cached frame with no split, so a 60-triplet run
+    scored 53 the model had trained on. The baselines do not train, so their numbers
+    were unaffected and the model's were inflated -- every margin over a baseline
+    measured that way was optimistic by an unknown amount.
+
+    The held-out set here is the validation split, which was also used to pick the
+    best checkpoint. That makes it a fair comparison between methods on unseen frames,
+    but still optimistic in absolute terms; a clean figure needs a third split that
+    nothing selected on.
+    """
+    refs = _cached_refs(config)
+    triplets = build_triplets(
+        refs,
+        step=timedelta(minutes=config.data.cadence_minutes),
+        tolerance=timedelta(minutes=config.data.tolerance_minutes),
+    )
+    if not held_out_only:
+        return triplets
+    _, held = split_triplets(
+        triplets,
+        val_fraction=config.train.val_fraction,
+        seed=config.train.seed,
+        block=config.train.split_block,
+    )
+    return held or triplets
+
+
 def evaluate(
     config: Path = ConfigOpt,
     checkpoint: Path = typer.Option(..., "--checkpoint", exists=True, dir_okay=False),
     out: Path = typer.Option(Path("reports/report.json"), "--out"),
     device: str = DeviceOpt,
     limit: int | None = typer.Option(None, "--limit"),
+    score_all: bool = typer.Option(
+        False, "--score-all",
+        help="Score every cached triplet, including ones the model trained on. "
+             "Diagnostic only -- never for a reported number.",
+    ),
 ) -> None:
-    """Score the model against both baselines and write the comparison report."""
+    """Score the model against both baselines on frames it never trained on."""
     cfg = load_config(config)
     dev = resolve_device(device)
 
@@ -209,12 +244,7 @@ def evaluate(
     load_checkpoint(checkpoint, model, map_location=str(dev))
     model.eval().to(dev)
 
-    refs = _cached_refs(cfg)
-    triplets = build_triplets(
-        refs,
-        step=timedelta(minutes=cfg.data.cadence_minutes),
-        tolerance=timedelta(minutes=cfg.data.tolerance_minutes),
-    )
+    triplets = evaluation_triplets(cfg, held_out_only=not score_all)
     results = evaluate_triplets(
         model, triplets, device=dev, norm=cfg.data.normalization,
         tile_size=cfg.train.tile_size, tile_overlap=cfg.train.tile_overlap,
