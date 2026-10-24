@@ -1,0 +1,11 @@
+[
+  {
+    "arm": "classical",
+    "seed": 1337,
+    "order": "stratified",
+    "checkpoint_dir": "checkpoints\\clean_classical_s1337",
+    "config": "experiments\\configs\\clean_classical_s1337.yaml",
+    "returncode": 0,
+    "minutes": 30.97
+  }
+]

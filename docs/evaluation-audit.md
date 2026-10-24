@@ -139,3 +139,76 @@ Two things follow, and they point opposite ways:
   wide, and should be reported wide rather than narrowed by resampling pixels.
 - **46 days over 20 months** remains the binding constraint. Seed spread (~1.0 dB)
   still exceeds the effect being measured (~0.84 dB).
+
+## Addendum: integrity verification of the retraining sweep
+
+Checked against artifacts, not against the status of the runs.
+
+### Verified from `checkpoints/clean_classical_s1337/best.pt`
+
+| field | value |
+|---|---|
+| recorded commit | `8f458dd…-dirty` |
+| refiner input channels | 7 |
+| parameters | 1,126,544 |
+| flow network present | no (classical arm) |
+| loss weights | recon 1.0, ssim 0.25, smooth 0.05, consistency 0.10, radiometric 0.05, nll 0.0 |
+| seed / block / order | 1337 / week / stratified |
+| split counts | 1331 / 486 / 468 |
+| selected at | epoch 36 on validation PSNR 39.825 |
+| recorded `test_digest` | `4a94e83d87739ed0…` |
+| manifest's test digest | `4a94e83d87739ed0…` — **match** |
+
+The digest match is the chain that matters: the run records which 468 samples it was
+forbidden to touch, and that set is byte-for-byte the frozen manifest's test rows.
+
+### The `-dirty` marker, resolved rather than waved away
+
+Run 1 recorded `8f458dd-dirty`; later runs record a later commit, so the sweep is not
+single-commit. The files that differ between those commits are
+`src/sattsr/eval/metrics.py` and `src/sattsr/eval/report.py` — both reachable from
+`sattsr.cli`'s import graph, and neither called by the training path: `train/loop.py`
+imports only `sattsr.config` and `sattsr.train.checkpoint`, and computes its own
+`_batch_psnr`. The changes added an `mae` function, a dict key, and a metadata block.
+No module in the training path changed, so the arms are numerically comparable.
+
+Worth recording how this was established, because the first attempt got it wrong: a
+`comm`-based comparison of the import closure against `git diff --name-only` returned
+"nothing changed", which was a path-quoting artefact. Redone in Python it returned the
+two files above. A verification that reports clean because it compared nothing is worse
+than no verification.
+
+### A third inert knob: `val_fraction` does nothing
+
+`split_order` and `test_fraction` work. `val_fraction` does not. Measured across its
+whole plausible range on the real archive:
+
+| `val_fraction` | blocks train/val/test | triplets train/val/test |
+|---|---|---|
+| 0.05 | 25 / 8 / 8 | 1331 / 486 / 468 |
+| 0.10 | 25 / 8 / 8 | 1331 / 486 / 468 |
+| 0.15 | 25 / 8 / 8 | 1331 / 486 / 468 |
+| 0.20 | 25 / 8 / 8 | 1331 / 486 / 468 |
+
+41 blocks divide into eight 5-block strata plus one leftover, and inside a 5-block
+stratum `max(1, round(5 * 0.10))` is 1 — so one val block per stratum, 20%, whatever
+the config says. The configs ask for 10% validation and get 20%.
+
+This is the same species as the other defects in this file: not an error, a plausible
+wrong number. A reviewer reading `val_fraction: 0.1` beside a manifest showing 486 of
+2285 would reasonably doubt the whole split description.
+
+**Deliberately not fixed yet.** Changing the assignment mid-sweep would mean the six
+arms were trained against different splits, which is the one thing the digest gate
+exists to prevent. The fix — quota-based assignment by largest remainder, so the
+achieved fractions match the requested ones, plus an assertion that they do — lands
+after the sweep completes, and the sweep's split stays as frozen in
+`final_split_v1.csv`.
+
+### Reading hazard: `best.pt` mid-run
+
+Half-way through the sweep the raft arm's best-so-far sat at epoch 19 of 40 with
+validation PSNR 35.845, which against the completed classical arm's 39.825 looked like
+a 4 dB gap. It was an unfinished run; two epochs later the same arm read 37.350.
+`scripts/evaluate_sweep.py` now compares `last.pt`'s epoch against the configured epoch
+count and excludes any arm still training, so an unfinished run cannot enter a table.

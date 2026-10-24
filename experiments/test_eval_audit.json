@@ -1,0 +1,52 @@
+[
+  {
+    "epochs_planned": 40,
+    "epochs_reached": 40,
+    "finished": true,
+    "checkpoint": "checkpoints\\clean_classical_s1337\\best.pt",
+    "sha256": "f5c115b1bff91aaa81e456a7622f0892abcf9447dabc7b0981da697b2369dac9",
+    "epoch": 36,
+    "val_psnr": 39.82524876249069,
+    "refine_in_ch": 7,
+    "n_params": 1126544,
+    "flow_source": "classical",
+    "seed": 1337,
+    "loss": {
+      "w_recon": 1.0,
+      "w_ssim": 0.25,
+      "w_smooth": 0.05,
+      "w_consistency": 0.1,
+      "w_radiometric": 0.05,
+      "w_nll": 0.0
+    },
+    "git_commit": "8f458dd33f888715c87141002df0d00732ceadef-dirty",
+    "test_digest": "4a94e83d87739ed07910e1f34281359ddb20d2d3fa23a5eed59702a8c84365cf",
+    "digest_matches": true,
+    "arm": "clean_classical_s1337"
+  },
+  {
+    "epochs_planned": 40,
+    "epochs_reached": 21,
+    "finished": false,
+    "checkpoint": "checkpoints\\clean_raft_s1337\\best.pt",
+    "sha256": "1775e12c612024e7439baf0180bb93dc115757223b3e3c9a01e3db6613401f5e",
+    "epoch": 20,
+    "val_psnr": 37.3503787516484,
+    "refine_in_ch": 7,
+    "n_params": 1557274,
+    "flow_source": "raft",
+    "seed": 1337,
+    "loss": {
+      "w_recon": 1.0,
+      "w_ssim": 0.25,
+      "w_smooth": 0.05,
+      "w_consistency": 0.1,
+      "w_radiometric": 0.05,
+      "w_nll": 0.0
+    },
+    "git_commit": "30549c70bef1d435e582559b568f517af6332320-dirty",
+    "test_digest": "4a94e83d87739ed07910e1f34281359ddb20d2d3fa23a5eed59702a8c84365cf",
+    "digest_matches": true,
+    "arm": "clean_raft_s1337"
+  }
+]
