@@ -20,7 +20,10 @@ SplitBlock = Literal["day", "week"]
 #: archive's full date range; "chronological" trains on the earliest blocks and tests on
 #: the latest, which is deployment order but, on a 46-day archive spread over 20 months,
 #: also puts the whole test set in a different season.
-SplitOrder = Literal["stratified", "chronological"]
+#: "quota" honours val_fraction and test_fraction exactly; "stratified" does not (one
+#: block per split per 5-block stratum, whatever the fractions) and is kept only because
+#: every frozen 10-minute manifest was built with it.
+SplitOrder = Literal["stratified", "chronological", "quota"]
 
 
 class _Base(BaseModel):

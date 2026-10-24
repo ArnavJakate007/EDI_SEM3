@@ -220,3 +220,71 @@ def test_nearest_gap_sees_frames_on_both_sides():
     assert nearest_gap([stamps[1]], lo, hi) == timedelta(minutes=5)
     assert nearest_gap(stamps, lo, hi) == timedelta(minutes=5)
     assert nearest_gap([base + timedelta(minutes=10)], lo, hi) == timedelta(0)
+
+
+# --- quota: the order whose fractions mean what they say ------------------------------
+
+from sattsr.data.splits import assign_blocks  # noqa: E402
+
+
+@pytest.mark.parametrize("n", [10, 41, 48, 57])
+def test_quota_honours_the_fractions_exactly(n):
+    units = list(range(n))
+    a = assign_blocks(units, val_fraction=0.2, test_fraction=0.2, seed=1337, order="quota")
+    counts = {s: sum(1 for v in a.values() if v == s) for s in ("train", "val", "test")}
+    assert counts["test"] == round(n * 0.2)
+    assert counts["val"] == round(n * 0.2)
+    assert counts["train"] == n - counts["test"] - counts["val"]
+
+
+def test_quota_makes_val_fraction_a_real_knob():
+    """The defect being fixed: under `stratified` 0.05-0.20 all gave the same 20%."""
+    units = list(range(41))
+    sizes = {
+        f: sum(1 for v in assign_blocks(units, val_fraction=f, test_fraction=0.2,
+                                        seed=1337, order="quota").values() if v == "val")
+        for f in (0.05, 0.10, 0.15, 0.20)
+    }
+    assert sizes == {0.05: 2, 0.10: 4, 0.15: 6, 0.20: 8}
+    legacy = {
+        f: sum(1 for v in assign_blocks(units, val_fraction=f, test_fraction=0.2,
+                                        seed=1337, order="stratified").values() if v == "val")
+        for f in (0.05, 0.10, 0.15, 0.20)
+    }
+    assert len(set(legacy.values())) == 1, "precondition: stratified ignores the knob"
+
+
+def test_quota_spreads_every_split_across_the_archive():
+    units = list(range(48))
+    a = assign_blocks(units, val_fraction=0.2, test_fraction=0.2, seed=7, order="quota")
+    for split in ("train", "val", "test"):
+        idx = [i for i, v in a.items() if v == split]
+        assert max(idx) - min(idx) >= 48 * 0.6, f"{split} bunched: {idx}"
+        gaps = [b - a_ for a_, b in zip(idx, idx[1:])]
+        if split != "train":
+            assert max(gaps) <= 2 * 48 / len(idx) + 1, f"{split} gaps {gaps}"
+
+
+def test_quota_is_reproducible_and_seed_dependent():
+    units = list(range(48))
+    kw = dict(val_fraction=0.2, test_fraction=0.2, order="quota")
+    assert assign_blocks(units, seed=1, **kw) == assign_blocks(units, seed=1, **kw)
+    assert assign_blocks(units, seed=1, **kw) != assign_blocks(units, seed=2, **kw)
+
+
+def test_quota_refuses_fractions_that_leave_nothing_to_train():
+    """Four blocks at 0.4/0.4 round to 2 test + 2 val: none left to train on.
+    (Five would leave one, which is legitimate -- the first draft of this test used
+    five and so never exercised the refusal.)"""
+    assert assign_blocks(list(range(5)), val_fraction=0.4, test_fraction=0.4, seed=1,
+                         order="quota")
+    with pytest.raises(ValueError, match="nothing to train"):
+        assign_blocks(list(range(4)), val_fraction=0.4, test_fraction=0.4, seed=1,
+                      order="quota")
+
+
+def test_the_three_way_split_accepts_quota_end_to_end():
+    out = split_triplets_three_way(_triplets(20), order="quota", val_fraction=0.2,
+                                   test_fraction=0.2)
+    assert_independent(out)
+    assert {v for v in out.assignment.values()} == {"train", "val", "test"}

@@ -90,8 +90,10 @@ def split_triplets_three_way(
     frame owned by a different split, so adjacent-scene dependence cannot carry
     information across a boundary.
     """
-    if order not in ("stratified", "chronological"):
-        raise ValueError(f"order must be 'stratified' or 'chronological', got {order!r}")
+    if order not in ("stratified", "chronological", "quota"):
+        raise ValueError(
+            f"order must be 'stratified', 'chronological' or 'quota', got {order!r}"
+        )
     if not 0.0 < val_fraction < 1.0 or not 0.0 < test_fraction < 1.0:
         raise ValueError("val_fraction and test_fraction must each be in (0, 1)")
     if val_fraction + test_fraction >= 1.0:
@@ -109,11 +111,8 @@ def split_triplets_three_way(
             "this archive cannot support an untouched test split"
         )
 
-    assignment = (
-        _assign_chronological(units, val_fraction, test_fraction)
-        if order == "chronological"
-        else _assign_stratified(units, val_fraction, test_fraction, seed)
-    )
+    assignment = assign_blocks(units, val_fraction=val_fraction,
+                               test_fraction=test_fraction, seed=seed, order=order)
 
     # Frame-level ownership, so the buffer is checked against real observations rather
     # than against block edges. A frame used by triplets from two splits is itself the
@@ -149,6 +148,61 @@ def split_triplets_three_way(
         (out[mine] if clear else purged).append(tri)
 
     return ThreeWaySplit(out["train"], out["val"], out["test"], purged, assignment)
+
+
+def assign_blocks(units, *, val_fraction: float, test_fraction: float, seed: int,
+                  order: str) -> dict[object, str]:
+    """Block -> split name, for blocks already in chronological order.
+
+    Public so an archive whose blocks are known before its data is -- the mesoscale
+    plan -- can freeze its assignment without building a single triplet.
+    """
+    units = list(units)
+    if order == "chronological":
+        return _assign_chronological(units, val_fraction, test_fraction)
+    if order == "quota":
+        return _assign_quota(units, val_fraction, test_fraction, seed)
+    return _assign_stratified(units, val_fraction, test_fraction, seed)
+
+
+def _assign_quota(units, val_fraction, test_fraction, seed) -> dict[object, str]:
+    """Exactly the requested fractions, each split spread evenly across the archive.
+
+    `stratified` deals each 5-block stratum with a floor of one block per split, so on
+    the 41-week archive any `val_fraction` from 0.05 to 0.20 gives the same 20%: the
+    knob did nothing. It is kept unchanged, because every frozen 10-minute manifest was
+    built with it. `quota` is what it should have been: round(n * fraction) blocks per
+    split, placed by systematic sampling with a seeded phase -- every split spans the
+    whole range, and the fractions mean what they say.
+    """
+    n = len(units)
+    n_test = max(1, round(n * test_fraction))
+    n_val = max(1, round(n * val_fraction))
+    if n_test + n_val >= n:
+        raise ValueError(
+            f"{n_test} test + {n_val} val blocks of {n} leave nothing to train on"
+        )
+    rng = random.Random(seed)
+    test_idx = _systematic(n, n_test, rng)
+    rest = [i for i in range(n) if i not in test_idx]
+    val_idx = {rest[p] for p in _systematic(len(rest), n_val, rng)}
+    assignment = {
+        u: "test" if i in test_idx else "val" if i in val_idx else "train"
+        for i, u in enumerate(units)
+    }
+    _ensure_all_three(assignment, units)
+    return assignment
+
+
+def _systematic(n: int, k: int, rng: random.Random) -> set[int]:
+    """k distinct indices of range(n), evenly spaced: floor(phase + j * n / k).
+
+    With k <= n the step is at least 1, so the floors are distinct and the largest is
+    below n; the phase is the only randomness.
+    """
+    step = n / k
+    phase = rng.random() * step
+    return {int(phase + j * step) for j in range(k)}
 
 
 def _assign_stratified(units, val_fraction, test_fraction, seed) -> dict[object, str]:
