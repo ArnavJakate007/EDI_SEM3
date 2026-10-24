@@ -145,8 +145,8 @@ Seeds listed 1337 / 2024 / 7. Seed 1337 is identical in both columns because non
 its 160 test triplets has a missing input pixel.
 
 Under the protocol as specified, the classical model beats Farneback in kelvin in every
-seed and every one of the 24 seed-weeks, by about 0.08 K MAE -- roughly 8-9% of
-Farneback's own error of 0.8-1.1 K, and +0.5 to +0.7 dB PSNR. Small, and consistent.
+seed and every one of the 24 seed-weeks, by 0.073-0.081 K MAE -- 7.6-9.6% of
+Farneback's own error of 0.79-0.96 K -- and +0.5 to +0.7 dB PSNR. Small, and consistent.
 
 ### How to read the two columns together
 
