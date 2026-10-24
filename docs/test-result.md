@@ -103,6 +103,60 @@ secondary by construction, and the confirmatory H1 belongs to the one-minute arc
 untouched test split.
 
 **New, and worth reporting in its own right.** An interpolator's handling of missing
-data decides its worst case. Degraded frames are rare -- 0.25% of this archive -- and
-seasonal, and on them the comparison inverted. An evaluation that drops them, or a
-pipeline that sentinel-fills them, would never have shown it.
+data decides its worst case. Frames with any missing pixel are rare -- 12 of 2,385,
+0.50% of this archive; 6 of them below 95% finite -- and seasonal, and on them the
+comparison inverted. An evaluation that drops them, or a pipeline that sentinel-fills
+them, would never have shown it.
+
+## Secondary analysis: protocol-corrected, not confirmatory
+
+Pre-registered in the addendum to `docs/test-split-preregistration.md` before it ran.
+Same six checkpoints, same 160 triplets per arm, same rules, same analysis script; the
+only change is that missing pixels reach the model as they reach the baselines.
+Tables: `docs/test-result-secondary-tables.md`.
+
+### Integrity check: VALID
+
+By the rule written before the re-score finished (`scripts/compare_rescore.py`):
+
+- every triplet with complete frames reproduces the original run to within ~1e-6 K
+  per arm (tolerance 1e-3 K) -- GPU floating-point noise;
+- every baseline score is bit-identical;
+- only triplets with a missing input pixel changed, as predicted: 7.383 -> 1.284 K,
+  8.912 -> 2.848 K, 12.390 -> 3.227 K, 12.792 -> 3.365 K among them.
+
+Two details strengthen it. A triplet whose *target* frame is 77% finite but whose two
+inputs are complete (2025-09-10 04:30) did not change at all, which is exactly the
+fix's scope -- it touches inputs, nothing else. And a triplet with only 3% of one input
+missing (2025-02-05 01:30) fell from 2.276 to 0.761 K: the 180 K sentinel did damage
+at small gap sizes too, not only on the severely degraded frames.
+
+### Result
+
+| hypothesis | primary (as run) | secondary (protocol-corrected) |
+|---|---|---|
+| **H1** | REJECTED, 1 of 3 seeds | **3 of 3 seeds pass** |
+| H1 MAE margin, K | +0.081 / -0.060 / +0.007 | +0.081 / +0.073 / +0.076 |
+| H1 RMSE margin, K | +0.111 / -0.181 / -0.049 | +0.111 / +0.106 / +0.117 |
+| H3 weeks won on MAE | 8/8, 7/8, 7/8 | 8/8, 8/8, 8/8 |
+| **H2** mean PSNR delta | +1.238 dB, accepted | +1.232 dB, accepted |
+
+Seeds listed 1337 / 2024 / 7. Seed 1337 is identical in both columns because none of
+its 160 test triplets has a missing input pixel.
+
+Under the protocol as specified, the classical model beats Farneback in kelvin in every
+seed and every one of the 24 seed-weeks, by about 0.08 K MAE -- roughly 8-9% of
+Farneback's own error of 0.8-1.1 K, and +0.5 to +0.7 dB PSNR. Small, and consistent.
+
+### How to read the two columns together
+
+The primary verdict stands: H1 was rejected as run, and that is the record. The
+secondary column says why, and is the better estimate of the method -- but it was
+reached by looking for a defect after a disappointing result, which is precisely the
+path that inflates false positives even when, as here, the defect is real and its fix
+was chosen by the protocol's own rule. It is therefore not confirmatory.
+
+The confirmatory test of H1 is the one-minute mesoscale archive's own test split:
+data no one has scored, a protocol now free of the deviation, pre-registered before it
+is touched. If H1 holds there, the claim is established; if not, this column was the
+optimistic one.
