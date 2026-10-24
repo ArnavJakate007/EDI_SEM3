@@ -58,6 +58,11 @@ def main() -> None:
         help="Override the config's split order, for writing the robustness variant.",
     )
     ap.add_argument(
+        "--seed", type=int, default=None,
+        help="Override the config's seed. The seed sets BOTH weight init and which "
+             "weeks are held out, so each seed has its own split and its own manifest.",
+    )
+    ap.add_argument(
         "--no-valid-fraction", action="store_true",
         help="Skip reading target frames; faster, leaves the column blank.",
     )
@@ -65,6 +70,7 @@ def main() -> None:
 
     cfg = load_config(args.config)
     order = args.order or cfg.train.split_order
+    seed = args.seed if args.seed is not None else cfg.train.seed
     refs = _cached_refs(cfg)
     triplets = build_triplets(
         refs,
@@ -75,7 +81,7 @@ def main() -> None:
         triplets,
         val_fraction=cfg.train.val_fraction,
         test_fraction=cfg.train.test_fraction,
-        seed=cfg.train.seed,
+        seed=seed,
         block=cfg.train.split_block,
         buffer_minutes=cfg.train.split_buffer_minutes,
         order=order,
@@ -87,7 +93,7 @@ def main() -> None:
         sensor=cfg.data.sensor,
         block=cfg.train.split_block,
         order=order,
-        seed=cfg.train.seed,
+        seed=seed,
         buffer_minutes=cfg.train.split_buffer_minutes,
         valid_fraction=None if args.no_valid_fraction else _valid_fraction,
     )

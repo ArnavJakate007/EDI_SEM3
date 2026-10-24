@@ -10,20 +10,33 @@ and the audit of it (`docs/evaluation-audit.md`, `docs/multiseed-result.md`) fou
 factors tested on one archive with the analysis chosen after seeing a null. This is the
 replication that fixes that, and it only fixes it if written down first.
 
-## The frozen target
+## The frozen target: one split per seed, not one split
 
-| field | value |
-|---|---|
-| manifest | `experiments/manifests/final_split_v1.csv` |
-| manifest SHA-256 | `4ff12c35244c2d78…` (full value in the `.json` sidecar) |
-| test triplets | 468 |
-| test ISO weeks | 8 |
-| test sample digest | `4a94e83d87739ed0…` |
+Amended before any test scoring, after the artifacts corrected the first draft of this
+section. It described a single manifest, which was wrong about the project's own
+design: the seed sets **both** weight initialisation and which weeks are held out, so
+each seed has its own train/val/test split and its own manifest.
 
-The digest is already recorded inside `checkpoints/clean_classical_s1337/best.pt` and
-has been verified equal to the digest recomputed from the manifest's 468 test rows. Any
-run whose `extra.test_digest` differs from that value was trained against a different
-split and is not comparable.
+That is deliberate and it is the stronger design. A result that survives only one
+particular choice of held-out weeks is not a result, and the ~1 dB spread this project
+measures across seeds is mostly split difficulty rather than initialisation. The
+pairing that makes the comparison valid is **within** a seed: the two arms of a seed
+share an identical test split, verified by digest.
+
+| seed | manifest | SHA-256 | train / val / test |
+|---|---|---|---|
+| 1337 | `final_split_v1_s1337.csv` | `4ff12c35244c2d78…` | 1331 / 486 / 468 |
+| 2024 | `final_split_v1_s2024.csv` | `e0176748a64cae18…` | 1449 / 462 / 374 |
+| 7 | `final_split_v1_s7.csv` | `2b6106e1a65f02b4…` | 1420 / 415 / 450 |
+
+Verified from the artifacts: within each of seeds 1337, 2024 and 7 the classical and
+raft arms carry **identical** `test_digest` values, and across seeds the three digests
+are distinct. `scripts/evaluate_sweep.py --audit-only` prints that check.
+
+The first version of the gate compared every arm against seed 1337's manifest and
+therefore excluded the valid 2024 and 7 arms as "trained against a different test
+split". The gate was wrong, not the runs. It now looks up the manifest for an arm's own
+seed and additionally reports whether a seed's two arms are paired.
 
 ## What will be scored
 
@@ -39,10 +52,12 @@ and never on test.
 
 ### Sample count, declared now
 
-**160 of the 468 test triplets**, taken by the existing `_subsample` helper, which
-spreads evenly across the series rather than taking a prefix. Verified before writing
-this: 160 covers all 8 ISO weeks (11, 12, 14, 14, 15, 16, 30, 48 per week), so the
-bootstrap's resampling unit count is unchanged at 8.
+**160 test triplets per arm**, taken by the existing `_subsample` helper, which spreads
+evenly across the series rather than taking a prefix. Verified for seed 1337 before
+writing this: 160 of its 468 covers all 8 ISO weeks (11, 12, 14, 14, 15, 16, 30, 48 per
+week), so the bootstrap's resampling unit count is unchanged at 8. Each seed's test
+split has its own size (468, 374, 450), so the reported fraction differs per seed and
+the sample count is stated per arm rather than once.
 
 The reason is cost, stated plainly rather than hidden: scoring three methods on one arm
 runs about 9 s per triplet, so the full 468 is ~70 min per arm and ~7 h for six, against

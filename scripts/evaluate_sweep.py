@@ -26,17 +26,28 @@ from pathlib import Path
 
 import torch
 
-MANIFEST = Path("experiments/manifests/final_split_v1.csv")
+#: One manifest per seed, because the seed sets both weight init and which weeks are
+#: held out. Within a seed the two arms share an identical test split, which is what
+#: makes their comparison paired; across seeds the splits deliberately differ, so a
+#: result that survives only one particular choice of held-out weeks is not a result.
+MANIFEST_DIR = Path("experiments/manifests")
 
 
-def manifest_test_digest(path: Path = MANIFEST) -> str:
-    """Digest of the frozen manifest's test rows, recomputed rather than trusted."""
+def manifest_for(seed: int, *, order: str = "") -> Path:
+    suffix = f"_{order}" if order else ""
+    return MANIFEST_DIR / f"final_split_v1{suffix}_s{seed}.csv"
+
+
+def manifest_test_digest(path: Path) -> str | None:
+    """Digest of a frozen manifest's test rows, recomputed rather than trusted."""
+    if not path.exists():
+        return None
     with path.open(encoding="utf-8") as fh:
         ids = sorted(r["sample_id"] for r in csv.DictReader(fh) if r["split"] == "test")
     return hashlib.sha256("\n".join(ids).encode()).hexdigest()
 
 
-def audit(checkpoint: Path, expected: str) -> dict:
+def audit(checkpoint: Path) -> dict:
     """Everything about an arm that has to match before it may be scored.
 
     Includes whether the run actually finished. A `best.pt` read while its run is
@@ -70,7 +81,6 @@ def audit(checkpoint: Path, expected: str) -> dict:
         "loss": config.get("loss"),
         "git_commit": extra.get("git_commit"),
         "test_digest": extra.get("test_digest"),
-        "digest_matches": extra.get("test_digest") == expected,
     }
 
 
@@ -87,7 +97,6 @@ def main() -> int:
                     help="Print the integrity table and stop without scoring anything.")
     args = ap.parse_args()
 
-    expected = manifest_test_digest()
     names = args.arms or sorted(
         p.name for p in Path("checkpoints").glob("clean_*") if (p / "best.pt").exists()
     )
@@ -98,12 +107,23 @@ def main() -> int:
     rows, runnable = [], []
     for name in names:
         ckpt = Path("checkpoints") / name / "best.pt"
-        row = audit(ckpt, expected) | {"arm": name}
+        row = audit(ckpt) | {"arm": name}
+        frozen = manifest_test_digest(manifest_for(row["seed"] or 0))
+        row["expected_digest"] = frozen
+        row["digest_matches"] = frozen is not None and row["test_digest"] == frozen
         rows.append(row)
         if row["digest_matches"] and row["finished"]:
             runnable.append(name)
 
-    print(f"frozen test digest: {expected[:16]}…\n")
+    # Pairing is what the comparison actually rests on: the two arms of one seed must
+    # have scored the identical test samples. Across seeds the splits differ on
+    # purpose -- the seed sets both weight init and which weeks are held out -- so
+    # comparing digests globally rejects the design itself, which is what the first
+    # version of this gate did.
+    by_seed: dict[object, set] = {}
+    for row in rows:
+        by_seed.setdefault(row["seed"], set()).add(row["test_digest"])
+
     head = (f"{'arm':26} {'flow':10} {'seed':>5} {'ch':>3} {'epochs':>7} "
             f"{'valPSNR':>8} status")
     print(head)
@@ -126,6 +146,13 @@ def main() -> int:
         "losses": {json.dumps(r["loss"], sort_keys=True) for r in rows if r["digest_matches"] and r["finished"]},
         "commits": {r["git_commit"] for r in rows if r["digest_matches"] and r["finished"]},
     }
+    print("\nper-seed pairing (both arms of a seed must share one test split):")
+    for seed in sorted(by_seed, key=str):
+        digests = by_seed[seed]
+        arms = [r["arm"] for r in rows if r["seed"] == seed]
+        verdict = "PAIRED" if len(digests) == 1 else f"NOT PAIRED ({len(digests)} splits)"
+        print(f"  seed {str(seed):>5}: {verdict:22} {', '.join(arms)}")
+
     print(f"\nacross runnable arms: channels={distinct['channels']} "
           f"loss_variants={len(distinct['losses'])} commits={len(distinct['commits'])}")
     if len(distinct["channels"]) > 1:
