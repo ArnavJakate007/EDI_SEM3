@@ -71,3 +71,37 @@ The spread across seeds -- about 1 dB on each arm -- is itself a finding worth
 reporting: on this dataset, **which weeks are held out matters more than which flow
 estimator is used**. Any single-split result in this literature, including the ones
 this project published earlier in its own history, should be read with that in mind.
+
+## The statistical unit, stated plainly
+
+Asked of this result directly, because "p = 0.036" is doing more work in a reader's
+head than the design can support.
+
+- **Unit of analysis: the seed.** n = 3. Each seed contributes exactly one paired
+  difference (+0.697, +0.662, +1.163 dB). Scenes and pixels are *not* units here --
+  they are correlated within a split, and treating them as independent is the mistake
+  `src/sattsr/eval/benchmark.py` now exists to prevent.
+- **Test:** paired t on three differences, 2 df. The assumption is that those three
+  differences are normally distributed, which at n = 3 cannot be checked. A sign test,
+  which assumes almost nothing, gives the best it can at n = 3: **p = 0.25** two-sided
+  (0.125 one-sided). Three out of three in the same direction is simply not much
+  evidence on its own; the t-test's 0.0349 is buying its strength from the assumption
+  that the three differences are normal, and that assumption is untested.
+- **Not pre-registered.** G2, G3 and G4 fixed their thresholds in git before any data
+  was fetched. This comparison did not. The paired analysis is correct *by design* --
+  the same seed produces the same split for both arms, so the pairing was determined
+  before any number was seen -- but it was *performed* after the unpaired test returned
+  a null. Choosing an analysis after seeing a result is the pattern that inflates
+  p-values, and nothing about this one's correctness removes that it happened in that
+  order.
+- **Not the only comparison made on this data.** Flow source, curriculum, continuous
+  time, refinement depth and the variance head were all measured on the same archive.
+  Five comparisons, one at p = 0.036: a Bonferroni correction puts that at 0.18, and
+  the other four were all null. The effect is the largest of the five by a wide margin
+  and the only one with a mechanism argued in advance, which is why it is the one
+  carried forward -- not because 0.036 clears a threshold.
+
+**How this should be cited.** "+0.84 dB on three paired seeds, 95% CI [+0.14, +1.53],
+the largest of five architectural factors tested, four of which were null." Not "a
+statistically significant improvement". The repair is more seeds and a pre-registered
+replication on the test split, not a firmer adjective.

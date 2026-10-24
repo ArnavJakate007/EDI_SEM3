@@ -27,8 +27,40 @@ from sattsr.infer.recursive import predict_midframe
 from sattsr.models.interpolator import FrameInterpolator
 
 METRIC_KEYS: tuple[str, ...] = (
-    "mse", "rmse", "psnr", "ssim", "fsim", "displacement_error", "csi", "pod", "far",
+    "mse", "mae", "rmse", "psnr", "ssim", "fsim", "displacement_error",
+    "csi", "pod", "far",
 )
+
+#: Unit, direction and definition for every reported metric, carried in the report
+#: itself. A number without its units or its direction is not a result: "0.0054 SSIM"
+#: and "1.45 K RMSE" cannot be read off a bare key name, and PSNR in particular is
+#: meaningless without the data range it was computed against.
+METRIC_DEFINITIONS: dict[str, dict[str, str]] = {
+    "mse": {"unit": "K^2", "better": "lower",
+            "definition": "Mean squared error over finite pixels."},
+    "mae": {"unit": "K", "better": "lower",
+            "definition": "Mean absolute error over finite pixels."},
+    "rmse": {"unit": "K", "better": "lower", "definition": "sqrt(mse)."},
+    "psnr": {"unit": "dB", "better": "higher",
+             "definition": "10*log10(data_range^2 / mse), data_range = bt_max - bt_min "
+                           "from the config's normalisation (150 K by default). Not "
+                           "comparable with a PSNR computed against another range."},
+    "ssim": {"unit": "dimensionless", "better": "higher",
+             "definition": "Structural similarity, Gaussian window, same data_range."},
+    "fsim": {"unit": "dimensionless", "better": "higher",
+             "definition": "Feature similarity from phase congruency and gradient "
+                           "magnitude."},
+    "displacement_error": {"unit": "pixels", "better": "lower",
+                           "definition": "Mean magnitude of the difference between "
+                                         "predicted and observed Farneback flow."},
+    "csi": {"unit": "dimensionless", "better": "higher",
+            "definition": "Critical success index on the cold-cloud mask: "
+                          "hits / (hits + misses + false alarms)."},
+    "pod": {"unit": "dimensionless", "better": "higher",
+            "definition": "Probability of detection on the cold-cloud mask."},
+    "far": {"unit": "dimensionless", "better": "lower",
+            "definition": "False alarm ratio on the cold-cloud mask."},
+}
 
 CATEGORY_DISCLAIMER = (
     "Event categories are assigned by a documented heuristic on brightness temperature "
@@ -309,6 +341,7 @@ def write_report(
         "config": config_summary,
         "notes": notes,
         "metric_keys": list(METRIC_KEYS),
+        "metric_definitions": METRIC_DEFINITIONS,
         "category_disclaimer": CATEGORY_DISCLAIMER,
         "summary": _sanitise(aggregate(results)),
         "head_to_head": _sanitise(head_to_head(aggregate(results))),
