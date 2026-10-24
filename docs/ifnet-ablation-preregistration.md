@@ -81,3 +81,16 @@ plus a practical margin, as for H1 and H2.
   is still paired. Cost ~28 minutes per run, ~4.2 hours for nine.
 - **The `val_fraction` defect is not fixed first.** Fixing it changes the splits, and
   the arms must share A0's split to be paired. It is fixed after this sweep.
+
+## Addendum, written while the arms train and before any is scored
+
+Writing the decision code exposed a case the rule above does not define: mean d_k
+under delta, but one seed's d_k above 2 delta. That is neither non-inferior (which
+requires every seed within 2 delta) nor inferior (which requires the mean at or above
+delta). It is reported as **inconclusive**, not assigned to whichever neighbouring label
+reads better. The other verdicts are unchanged; `superior` is checked first, since an arm
+better in every seed also satisfies non-inferiority.
+
+`scripts/ifnet_ablation.py` implements the rule and was validated on planted effects --
+superior, non-inferior, inferior, inconclusive, a missing seed, and arms scored on
+different triplets -- in `tests/test_ifnet_ablation.py` before it read a real report.
