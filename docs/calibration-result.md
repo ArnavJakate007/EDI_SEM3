@@ -83,10 +83,21 @@ convection. Any downstream use that thresholds on uncertainty should know that.
 
 ## Cost
 
-Training on pure NLL costs frame quality: 39.19 dB against the classical arm's
-40.13 dB on the same validation split, about 0.94 dB. NLL rewards an honest variance,
-not a sharp frame. Whether to pay that, or to fit the variance head on a frozen
-classical backbone and keep both, is an open decision this measurement should inform.
+~~Training on pure NLL costs frame quality: 39.19 dB against the classical arm's
+40.13 dB on the same validation split, about 0.94 dB.~~ **Withdrawn, 2026-10-25.** The
+40.13 dB figure is not a validation-split number: it is the classical arm's score from
+the `evaluate` path before the leak fix, which scored 53 of 60 triplets the model had
+trained on (`docs/evaluation-audit.md`). Comparing it with this document's 39.19 dB
+compares a held-out score with a mostly-trained-on one, so the 0.94 dB cost is not a
+measurement. The cost of NLL training is unknown until both arms are scored on the same
+held-out triplets.
+
+The calibration figures themselves stand as **validation evidence**: the script that
+produced them scored `build_datasets(cfg)`'s validation split (verified against its
+source), not the leaking path. Two limits remain. The model is a pre-0aabb0a checkpoint
+with a 6-channel refiner, which current code cannot load, so the result cannot be
+re-scored -- re-establishing it on a clean test split needs the variance head retrained.
+And it rests on the old two-way split, where validation also chose the checkpoint.
 
 ## Limits
 
