@@ -121,6 +121,14 @@ def test_runs_are_built_in_time_order_whatever_the_input_order():
     assert [len(r) for r in runs] == [6, 4]
 
 
+def test_breaks_are_classified_as_moves_or_gaps():
+    """A move keeps the one-minute rhythm; a gap breaks it."""
+    stamps, fps = _series(60, move_at=20, drop=(40,))
+    runs = ms.stable_runs(stamps, fps)
+    kinds = [b["kind"] for b in ms.classify_breaks(runs, stamps)]
+    assert kinds == ["move", "gap"]
+
+
 def test_longest_prefers_the_earliest_of_equal_runs():
     assert ms.longest([[0, 1], [2, 3], [4]]) == [0, 1]
     assert ms.longest([]) == []
@@ -350,6 +358,7 @@ def test_fetch_day_keeps_only_the_longest_stable_run(tmp_path, monkeypatch):
     assert rec["status"] == "ok", rec
     assert rec["frames"] == 150
     assert rec["attempts"][0]["runs"] == [150, 90]
+    assert [b["kind"] for b in rec["attempts"][0]["breaks"]] == ["move"]
     assert abs(rec["centre_lat"] - 30) < 0.01 and abs(rec["centre_lon"] + 85) < 0.01
     frames = sorted((root / "20260304").glob("*.npy"))
     assert len(frames) == 150

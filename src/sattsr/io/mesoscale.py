@@ -145,6 +145,24 @@ def stable_runs(
     return runs
 
 
+def classify_breaks(
+    runs: Sequence[list[int]], stamps: Sequence[datetime], *, max_gap_s: float = MAX_GAP_S
+) -> list[dict]:
+    """What ended each run: a time `gap` (missing granules) or a sector `move`.
+
+    Recorded so an archive's coverage can be explained from its sidecars instead of
+    inferred: the pilot split 2025-05-13 into runs of 240, 149 and 91 with all 480
+    granules present, which implies two moves, but nothing on disk said so.
+    """
+    out = []
+    for prev, nxt in zip(runs, runs[1:], strict=False):
+        a, b = stamps[prev[-1]], stamps[nxt[0]]
+        gap = (b - a).total_seconds()
+        out.append({"at": b.isoformat(), "kind": "gap" if gap > max_gap_s else "move",
+                    "seconds": round(gap, 1)})
+    return out
+
+
 def longest(runs: Sequence[list[int]]) -> list[int]:
     """The longest run; the earliest of equal-length runs, so the choice is stable."""
     return max(runs, key=len, default=[])
@@ -381,6 +399,7 @@ def fetch_day(
             best = longest(runs)
             attempt["runs"] = sorted((len(r) for r in runs), reverse=True)
             attempt["moves_or_gaps"] = len(runs) - 1
+            attempt["breaks"] = classify_breaks(runs, stamps)
             if len(best) < min_frames:
                 attempt["result"] = f"longest stable run {len(best)} < {min_frames}"
                 continue
