@@ -114,3 +114,64 @@ finding from one holding in 7 of 8, and the aggregate hides which.
   and seed spread (~1 dB) exceeds the effect being measured (~0.84 dB); a null here is
   an informative statement about that regime, and adding days until the interval clears
   zero is the specific failure this document exists to prevent.
+
+## Addendum, written after the first test evaluation and before any re-scoring
+
+### What the first run found
+
+The pre-registered analysis ran on all six arms and returned **H1 REJECTED** (1 of 3
+seeds) and **H2 ACCEPTED** (3 of 3 seeds, every metric, every interval clear of zero,
+mean +1.24 dB). That record stands and is not revised by anything below.
+
+A post-hoc diagnostic -- for understanding, with nothing selected on it -- traced the H1
+rejection to four triplets. In 22 of 24 (seed, week) pairs the model beats Farneback by
++0.05 to +0.11 K MAE; in the other two it loses by ~0.47 K, and each such week's loss is
+one or three triplets with 7-13 K MAE where Farneback made 1-4 K. Every one of those
+triplets contains a degraded frame: 65-91% finite, unphysically warm pixels up to
+329.6 K. Only 6 of the archive's 2,385 frames are below 95% finite, and all six sit at
+04-05 UTC in April or September -- consistent with equinox eclipse / midnight stray
+light at GOES-East, a hypothesis the cache cannot confirm because DQF flags were not
+kept.
+
+### The protocol deviation
+
+The pre-registration required identical normalisation and identical validity masks for
+every method. The run did not deliver that for missing data. `normalize_bt` maps NaN to
+0.0 -- 180 K, colder than any cloud top -- on the model path, while the Farneback
+baseline fills missing pixels with the field mean. A region missing from one input
+therefore reached the model as an ultra-cold cloud appearing between frames, and only
+the model. Training never showed it this: the dataset applies a joint validity mask to
+all three frames, so a missing region is static and loss-masked.
+
+Established causally on **seed 1337's validation triplets** (2025-04-10 04-05 UTC), not
+on any test split: same model, same triplets, only the fill changed. Degraded triplets
+went from 4.1-11.5 K MAE under the 180 K fill to 0.89-3.56 K under the field-mean fill,
+against Farneback's 0.92-3.60 K. Clean triplets were identical under both fills.
+
+### The fix, chosen by the protocol rather than by any score
+
+`fill_missing` gives the model exactly the rule the baselines already use: each frame's
+missing pixels take that frame's own finite mean, before tiling. It was chosen because
+the pre-registration demands identical inputs across methods, not because it scores
+better; no candidate fill was compared on test data. Output masking is unchanged and
+already identical across methods.
+
+### Secondary analysis, fixed now
+
+Labelled **protocol-corrected, secondary, not confirmatory**. It cannot overturn the
+H1 verdict above, because the decision to look for a defect was prompted by the result.
+
+- Same six checkpoints, same 160 triplets per arm, same seeds, same metrics, same
+  acceptance rules for H1, H2 and H3, unchanged analysis script.
+- Written to `reports/test_fixed/`. The original reports are not modified.
+- **Integrity check, falsifiable:** on every triplet whose three frames are 100% finite,
+  `fill_missing` returns its input unchanged, so the model's per-sample metrics must
+  match the original run to within GPU floating-point noise (|delta MAE| < 1e-3 K).
+  Baseline metrics must match exactly, since baseline code did not change. Any larger
+  difference means something other than the fill changed, and the re-run is void.
+
+### Confirmatory test of H1, deferred to data nobody has seen
+
+The 10-minute test split has now been looked at in detail and cannot carry a
+confirmatory H1. That test belongs to the one-minute mesoscale archive's own frozen
+test split, pre-registered separately before it is scored.

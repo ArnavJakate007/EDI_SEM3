@@ -9,7 +9,7 @@ import torch
 
 from sattsr.config import NormalizationConfig
 from sattsr.models.flow import classical_flow_pair
-from sattsr.data.radiometry import denormalize_bt, normalize_bt
+from sattsr.data.radiometry import denormalize_bt, fill_missing, normalize_bt
 from sattsr.data.tiling import crop_to, extract_tile, pad_to_multiple, reassemble, tile_positions
 from sattsr.io.base import Frame
 from sattsr.models.interpolator import FrameInterpolator
@@ -47,8 +47,14 @@ def _predict(
     # both edges, and a wider band would make the two ramps collide.
     effective_overlap = max(min(tile_overlap, effective_tile // 4), 0)
 
-    a_pad, original = pad_to_multiple(a, multiple, min_size=effective_tile)
-    b_pad, _ = pad_to_multiple(b, multiple, min_size=effective_tile)
+    # Missing pixels are filled with each frame's own finite mean BEFORE padding and
+    # tiling -- the rule the baselines apply -- so no missing region reaches the model
+    # as normalize_bt's 180 K sentinel. New names on purpose: `both_invalid` below is
+    # computed from the ORIGINAL frames, and filling in place would silently stop the
+    # output being masked where neither input saw anything.
+    a_in, b_in = fill_missing(a), fill_missing(b)
+    a_pad, original = pad_to_multiple(a_in, multiple, min_size=effective_tile)
+    b_pad, _ = pad_to_multiple(b_in, multiple, min_size=effective_tile)
 
     specs = tile_positions(a_pad.shape, effective_tile, effective_overlap)
     tiles_a = [normalize_bt(extract_tile(a_pad, s), norm) for s in specs]
