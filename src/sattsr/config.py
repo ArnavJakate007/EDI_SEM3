@@ -62,6 +62,11 @@ class DataConfig(_Base):
 class ModelConfig(_Base):
     base_channels: int = 64
     scales: list[int] = [4, 2, 1]
+    #: ResBlocks in each IFBlock's body. IFNet holds 86% of the classical model's
+    #: parameters and its depth used to be a hard-coded four; it is a knob so the
+    #: capacity question can be measured rather than assumed. Four reproduces every
+    #: checkpoint trained before the knob existed.
+    ifnet_blocks: int = Field(4, ge=1)
     use_raft_init: bool = True
     flow_source: FlowSource = "raft"
     flow_channels: int = 96

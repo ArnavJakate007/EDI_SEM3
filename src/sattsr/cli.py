@@ -27,7 +27,7 @@ from sattsr.data.triplets import (
     build_triplets_multi,
     split_triplets,
 )
-from sattsr.eval.report import evaluate_triplets, write_report
+from sattsr.eval.report import DEFAULT_METHODS, evaluate_triplets, write_report
 from sattsr.geo.grid import TargetGrid
 from sattsr.infer.pipeline import run_inference
 from sattsr.infer.validation import render_validation_frames
@@ -432,11 +432,23 @@ def evaluate(
         help="Deprecated alias for --split all. Scores frames the model trained on; "
              "diagnostic only, never a reported number.",
     ),
+    methods: str = typer.Option(
+        ",".join(DEFAULT_METHODS), "--methods",
+        help="Comma-separated methods to score. Baselines do not depend on the "
+             "checkpoint, so an ablation can score them once and its other arms "
+             "model-only on the same triplets.",
+    ),
 ) -> None:
     """Score the model against both baselines on a named, independent split."""
     cfg = load_config(config)
     dev = resolve_device(device)
     chosen = "all" if score_all else split
+    wanted = [m.strip() for m in methods.split(",") if m.strip()]
+    unknown = [m for m in wanted if m not in DEFAULT_METHODS]
+    if not wanted or unknown:
+        raise typer.BadParameter(
+            f"--methods must name some of {', '.join(DEFAULT_METHODS)}; got {methods!r}"
+        )
 
     model = build_model(cfg.model)
     load_checkpoint(checkpoint, model, map_location=str(dev))
@@ -451,7 +463,7 @@ def evaluate(
     results = evaluate_triplets(
         model, triplets, device=dev, norm=cfg.data.normalization,
         tile_size=cfg.train.tile_size, tile_overlap=cfg.train.tile_overlap,
-        limit=limit, progress=True,
+        limit=limit, progress=True, methods=wanted,
     )
     report = write_report(
         out, results, run_id=out.parent.name,

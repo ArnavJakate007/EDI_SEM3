@@ -155,6 +155,37 @@ def test_infer_render_and_evaluate_produce_a_complete_run(tmp_path):
     assert prov["truncated"] is (prov["n_available"] > 2)
 
 
+def test_evaluate_can_score_the_model_alone(tmp_path):
+    """An ablation scores baselines once and its other arms model-only."""
+    import json
+
+    config = _write_config(tmp_path)
+    checkpoint = save_checkpoint(tmp_path / "m.pt", model=build_model(CFG), epoch=0,
+                                 best_metric=0.0)
+    assert runner.invoke(app, ["prepare", "--config", str(config)]).exit_code == 0
+    out = tmp_path / "model_only.json"
+    result = runner.invoke(app, [
+        "evaluate", "--config", str(config), "--checkpoint", str(checkpoint),
+        "--out", str(out), "--device", "cpu", "--limit", "2", "--methods", "model",
+    ])
+    assert result.exit_code == 0, result.output
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert {s["method"] for s in report["samples"]} == {"model"}
+    assert report["config"]["provenance"]["n_scored"] == 2
+
+
+def test_evaluate_refuses_an_unknown_method(tmp_path):
+    config = _write_config(tmp_path)
+    checkpoint = save_checkpoint(tmp_path / "m.pt", model=build_model(CFG), epoch=0,
+                                 best_metric=0.0)
+    result = runner.invoke(app, [
+        "evaluate", "--config", str(config), "--checkpoint", str(checkpoint),
+        "--device", "cpu", "--methods", "model,optical-magic",
+    ])
+    assert result.exit_code != 0
+    assert "--methods" in result.output
+
+
 def test_prune_is_a_dry_run_without_yes(tmp_path):
     config = _write_config(tmp_path)
     assert runner.invoke(app, ["prepare", "--config", str(config)]).exit_code == 0
