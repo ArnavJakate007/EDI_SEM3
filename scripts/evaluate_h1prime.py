@@ -13,7 +13,7 @@ days are reported, never replaced.
 `--smoke-day` checks the evaluator on a day outside the test set and measures its cost.
 Its reports go elsewhere, are marked not reportable, and decide nothing.
 
-    python scripts/evaluate_h1prime.py --smoke-day 2025-07-17 --limit 3 --device cpu
+    python scripts/evaluate_h1prime.py --smoke-day 2025-07-17 --limit 3 --device cpu \n        --arms clean_classical_s1337 ifnet_width_s1337
     python scripts/evaluate_h1prime.py
 """
 
@@ -42,7 +42,13 @@ MANIFEST = Path("experiments/manifests/mesoscale_days_v1.json")
 FETCH_LOG = Path("experiments/mesoscale_fetch.jsonl")
 AUDIT = Path("experiments/test_eval_audit.json")
 CACHE = Path("cache/goes19_1min")
-ARMS = [(arm, seed) for seed in (1337, 2024, 7) for arm in ("classical", "raft")]
+#: The six H1'/H2' checkpoints, then the three H4' compact models -- added in the
+#: pre-registration's addendum before any test day was scored. Every report lands under
+#: its run name; paired_seeds.py reads only test_clean_*, so H4's files cannot leak into
+#: the H1'/H2' analysis.
+RUNS = [f"clean_{arm}_s{seed}" for seed in (1337, 2024, 7) for arm in ("classical", "raft")]
+RUNS += [f"ifnet_width_s{seed}" for seed in (1337, 2024, 7)]
+H4_AUDIT = Path("experiments/h4prime_audit.json")
 #: Every tenth one-minute frame starts a triplet, so consecutive triplets are not the
 #: near-duplicates that starting one on every frame would give.
 GRID = 10
@@ -105,7 +111,7 @@ def main() -> int:
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu",
                     help="Torch device for the model.")
     ap.add_argument("--arms", nargs="*", default=None,
-                    help="Smoke runs only: e.g. classical_s1337. Default: all six.")
+                    help="Smoke runs only: e.g. clean_classical_s1337. Default: all nine.")
     args = ap.parse_args()
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -137,15 +143,16 @@ def main() -> int:
     print(f"{len(days)} day(s), {len(triplets)} triplets"
           + (f"; missing test days: {missing}" if missing else ""))
 
-    audit = {r["arm"]: r for r in json.loads(AUDIT.read_text(encoding="utf-8"))}
-    wanted = ARMS if not args.arms else [a for a in ARMS if f"{a[0]}_s{a[1]}" in args.arms]
+    audit = {r["arm"]: r["sha256"] for r in json.loads(AUDIT.read_text(encoding="utf-8"))}
+    audit |= {r["arm"]: r["sha256"]
+              for r in json.loads(H4_AUDIT.read_text(encoding="utf-8"))["arms"]}
+    wanted = RUNS if not args.arms else [n for n in RUNS if n in args.arms]
     out_dir.mkdir(parents=True, exist_ok=True)
     ids = sorted(sample_id(t, "goes19") for t in triplets)
-    for arm, seed in wanted:
-        name = f"clean_{arm}_s{seed}"
+    for name in wanted:
         ckpt = Path("checkpoints") / name / "best.pt"
         digest = sha256(ckpt)
-        if digest != audit[name]["sha256"]:
+        if digest != audit.get(name):
             print(f"{name}: checkpoint hash differs from the audit -- excluded")
             continue
         payload = torch.load(ckpt, map_location="cpu", weights_only=False)

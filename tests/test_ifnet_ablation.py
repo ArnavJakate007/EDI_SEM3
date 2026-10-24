@@ -93,3 +93,44 @@ def test_arms_scored_on_different_triplets_are_not_compared(tmp_path):
     res = _mod().analyse(tmp_path)
     assert "error" in res["arms"]["depth"]["per_seed"][1337]
     assert res["arms"]["depth"]["verdict"] == "unresolved"
+
+
+# --- H4': the same rule over the mesoscale test reports ------------------------------
+
+def _write_h4(reports: Path, *, a0=0.80, fb=0.88, width: dict):
+    reports.mkdir(parents=True, exist_ok=True)
+    for seed in (1337, 2024, 7):
+        (reports / f"test_clean_classical_s{seed}.json").write_text(
+            json.dumps({"samples": _samples(a0, fb)}), encoding="utf-8")
+        (reports / f"test_ifnet_width_s{seed}.json").write_text(
+            json.dumps({"samples": _samples(width[seed], fb)}), encoding="utf-8")
+
+
+def test_h4_reads_the_test_reports_and_applies_the_same_rule(tmp_path):
+    _write_h4(tmp_path, width={1337: 0.805, 2024: 0.81, 7: 0.803})
+    res = _mod().analyse_h4(tmp_path)
+    assert res["delta"] == pytest.approx(0.02)
+    assert res["arms"]["width"]["verdict"] == "non-inferior"
+
+
+def test_h4_is_not_evaluable_when_the_control_has_no_advantage(tmp_path):
+    """If H1' fails there is no margin to preserve; judging against it means nothing."""
+    _write_h4(tmp_path, a0=0.90, fb=0.88, width={1337: 0.95, 2024: 0.95, 7: 0.95})
+    res = _mod().analyse_h4(tmp_path)
+    assert res["delta"] < 0
+    assert res["arms"]["width"]["verdict"] == "not evaluable"
+
+
+def test_h4_output_never_carries_the_validation_secondary(tmp_path, monkeypatch):
+    """The early return exists because the first version printed validation figures
+    beneath a test result."""
+    import subprocess
+    import sys
+
+    reports = tmp_path / "reports" / "h1prime"
+    _write_h4(reports, width={1337: 0.805, 2024: 0.81, 7: 0.803})
+    done = subprocess.run([sys.executable, str(SCRIPT), "--h4"], capture_output=True,
+                          text=True, cwd=tmp_path)
+    assert done.returncode == 0, done.stderr
+    assert "NON-INFERIOR" in done.stdout
+    assert "validation" not in done.stdout.lower()

@@ -97,14 +97,37 @@ def judge(d: list[float], delta: float) -> str:
     return "non-inferior"
 
 
+def load_samples(path: Path) -> list[dict] | None:
+    return json.loads(path.read_text(encoding="utf-8"))["samples"] if path.exists() else None
+
+
 def analyse(reports: Path) -> dict:
-    """Pre-registered analysis over whatever complete seeds exist in `reports`."""
+    """Pre-registered validation analysis over whatever complete seeds exist in `reports`."""
+    controls = {s: x for s in SEEDS if (x := load_samples(reports / f"val_A0_s{s}.json"))}
+    arms = {arm: {s: x for s in SEEDS if (x := load_samples(reports / f"val_{arm}_s{s}.json"))}
+            for arm in ARMS}
+    return analyse_samples(controls, arms)
+
+
+def analyse_h4(reports: Path = Path("reports/h1prime")) -> dict:
+    """H4': the same rule over the mesoscale test reports (docs/h1prime-preregistration.md)."""
+    controls = {s: x for s in SEEDS
+                if (x := load_samples(reports / f"test_clean_classical_s{s}.json"))}
+    arms = {"width": {s: x for s in SEEDS
+                      if (x := load_samples(reports / f"test_ifnet_width_s{s}.json"))}}
+    return analyse_samples(controls, arms)
+
+
+def analyse_samples(controls: dict[int, list], arms: dict[str, dict[int, list]]) -> dict:
+    """The decision rule, once, for any control/arm report sets.
+
+    One implementation serves the validation ablation and H4', so the rule that was
+    validated on planted effects is the rule that judges the test. When the control has
+    no advantage over Farneback -- delta at or below zero -- there is nothing left to
+    preserve, and every arm is "not evaluable" rather than judged against a margin that
+    means nothing.
+    """
     out: dict = {"seeds": [], "delta": None, "arms": {}}
-    controls = {}
-    for seed in SEEDS:
-        p = reports / f"val_A0_s{seed}.json"
-        if p.exists():
-            controls[seed] = json.loads(p.read_text(encoding="utf-8"))["samples"]
     if not controls:
         return out
 
@@ -117,13 +140,12 @@ def analyse(reports: Path) -> dict:
     delta = 0.25 * float(np.mean(margins))
     out["delta"] = delta
 
-    for arm in ARMS:
+    for arm, by_seed in arms.items():
         rows = {}
         for seed, a0 in controls.items():
-            p = reports / f"val_{arm}_s{seed}.json"
-            if not p.exists():
+            arm_samples = by_seed.get(seed)
+            if arm_samples is None:
                 continue
-            arm_samples = json.loads(p.read_text(encoding="utf-8"))["samples"]
             a0_times = {s["timestamp"] for s in a0 if s["method"] == "model"}
             arm_times = {s["timestamp"] for s in arm_samples if s["method"] == "model"}
             if a0_times != arm_times:
@@ -134,7 +156,12 @@ def analyse(reports: Path) -> dict:
             rows[seed] = {"d": iv.estimate, "lo": iv.lo, "hi": iv.hi, "n": iv.n_samples,
                           "weeks": iv.n_blocks}
         d = [r["d"] for r in rows.values() if "d" in r]
-        verdict = judge(d, delta) if len(d) == len(SEEDS) else "unresolved"
+        if delta <= 0:
+            verdict = "not evaluable"
+        elif len(d) == len(SEEDS):
+            verdict = judge(d, delta)
+        else:
+            verdict = "unresolved"
         out["arms"][arm] = {"per_seed": rows, "mean_d": float(np.mean(d)) if d else None,
                             "verdict": verdict}
     return out
@@ -159,6 +186,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--score", action="store_true",
                     help="Run the twelve validation evaluations instead of analysing.")
+    ap.add_argument("--h4", action="store_true",
+                    help="Judge H4' on the mesoscale test reports instead of validation.")
     ap.add_argument("--limit", type=int, default=160,
                     help="Validation triplets per arm, pre-registered at 160.")
     ap.add_argument("--device", default="auto", help="Passed through to evaluate.")
@@ -170,7 +199,7 @@ def main() -> int:
     if args.score:
         return score(args.limit, args.device)
 
-    res = analyse(args.reports)
+    res = analyse_h4() if args.h4 else analyse(args.reports)
     if res["delta"] is None:
         print(f"no control reports in {args.reports}")
         return 1
@@ -186,6 +215,10 @@ def main() -> int:
                       f"[{row['lo']:+.4f}, {row['hi']:+.4f}]  n={row['n']} weeks={row['weeks']}")
             else:
                 print(f"         seed {seed:5}: {row['error']}")
+    if args.h4:
+        # The secondary below reads VALIDATION checkpoints; printed under a test
+        # result it would read as part of it.
+        return 0
     print("\nsecondary -- best.pt validation PSNR at selection (dB):")
     for seed, row in best_val_psnr().items():
         print(f"   seed {seed:5}: " + "  ".join(f"{k} {v:.3f}" for k, v in row.items()))

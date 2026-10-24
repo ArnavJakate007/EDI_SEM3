@@ -80,3 +80,33 @@ rescue this one.
 A legacy training day, 2025-07-17 -- train-only in this archive, and in no 10-minute
 split week -- is used once to check the evaluator runs and measure its cost. Its scores
 are not reported and decide nothing.
+
+## Addendum: H4', the compact model -- registered before any test day was scored
+
+Written at 03:53 on 2026-10-25, with 28 of the 48 planned days still to download and
+no mesoscale test day scored by any model.
+
+The IFNet ablation (`docs/ifnet-ablation-result.md`) found the 32-channel model --
+408,560 parameters, 64% fewer than A0 -- non-inferior on **validation**. That is a
+model-selection result. H4' asks whether it holds on data that selected nothing.
+
+- **Models.** `ifnet_width_s{1337,2024,7}/best.pt`, SHA-256 frozen in
+  `experiments/h4prime_audit.json` before this was written, against A0 -- the same
+  `clean_classical_s{seed}/best.pt` checkpoints H1' tests. `best.pt` for both because
+  these are the deployable models, each selected on 10-minute validation by the same
+  rule. The ablation used `last.pt` so that no arm gained from choosing its best epoch
+  on the split that then scored it; here neither model has seen these days, so that
+  concern does not arise. (On validation the two readings agreed.)
+- **Triplets.** Exactly H1''s: same days, same grid, same pipeline.
+- **Rule.** The ablation's, unchanged: d = width MAE minus A0 MAE per seed; delta = 25%
+  of A0's MAE margin over Farneback on the same test triplets; superior if d < 0 in
+  every seed, inferior if mean d >= delta, inconclusive if mean d < delta but one seed
+  exceeds 2 delta, otherwise non-inferior. **If A0's margin over Farneback is zero or
+  negative -- that is, if H1' fails -- H4' is not evaluable**: there is no advantage
+  left to preserve, and a margin defined from it would be meaningless.
+- **Multiplicity.** H1', H2' and H4' are three questions on one test set, each with its
+  own rule fixed in advance. None is used to choose another, they are reported
+  separately, and no correction is applied -- stated rather than implied.
+
+H1' still tests the original A0 models. H4' adds a planned comparison; it substitutes
+nothing.
