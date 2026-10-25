@@ -72,14 +72,26 @@ def grid_triplets(day_refs):
             if t.t0.timestamp in grid]
 
 
+#: The one status that means the DATA is unavailable -- listings succeeded and no sector
+#: held a long enough stable run. Anything else that is not "ok", above all a
+#: "FAILED <exception>" record, may be transient: a laptop waking from sleep drops its
+#: connections mid-transfer. Counting such a day as permanently missing would let a
+#: network blip delete a frozen test day from a pre-registered test.
+NO_DATA = "skipped: no sector produced a long enough stable run"
+
+
 def settled(test_days: list[str], cache: Path, log: Path) -> tuple[list[str], list[str], list[str]]:
-    """(present, failed, pending) among the frozen test days."""
-    failed_in_log = set()
+    """(present, failed, pending) among the frozen test days.
+
+    A day is failed only if its LATEST log record says the data itself is unusable;
+    after a transient failure it stays pending until a retry settles it.
+    """
+    latest: dict[str, str] = {}
     if log.exists():
         for line in log.read_text(encoding="utf-8").splitlines():
             rec = json.loads(line)
-            if rec.get("status") != "ok":
-                failed_in_log.add(rec["day"])
+            latest[rec["day"]] = rec.get("status") or ""
+    failed_in_log = {day for day, status in latest.items() if status == NO_DATA}
     present, failed, pending = [], [], []
     for day in test_days:
         if (cache / day.replace("-", "") / "segment.json").exists():

@@ -62,7 +62,7 @@ def test_settled_sorts_days_into_present_failed_and_pending(tmp_path):
     (cache / "20250528").mkdir(parents=True)
     (cache / "20250528" / "segment.json").write_text("{}")
     (cache / "20250605").mkdir(parents=True)          # no sidecar: still being written
-    log.write_text(json.dumps({"day": "2025-06-27", "status": "skipped: no sector"}) + "\n")
+    log.write_text(json.dumps({"day": "2025-06-27", "status": mod.NO_DATA}) + "\n")
     present, failed, pending = mod.settled(
         ["2025-05-28", "2025-06-05", "2025-06-27", "2025-07-05"], cache, log)
     assert present == ["2025-05-28"]
@@ -76,3 +76,29 @@ def test_a_partial_directory_does_not_count_as_fetched(tmp_path):
     (cache / "20250528.partial").mkdir(parents=True)
     _, _, pending = mod.settled(["2025-05-28"], cache, tmp_path / "none.jsonl")
     assert pending == ["2025-05-28"]
+
+
+def test_a_network_failure_leaves_a_test_day_pending_not_missing(tmp_path):
+    """A laptop waking from sleep drops connections mid-transfer. That must not delete a
+    frozen test day from the pre-registered test."""
+    mod = _mod()
+    log = tmp_path / "log.jsonl"
+    log.write_text(json.dumps({"day": "2026-10-16",
+                               "status": "FAILED ClientConnectorError: host unreachable"}) + "\n")
+    present, failed, pending = mod.settled(["2026-10-16"], tmp_path / "cache", log)
+    assert (present, failed, pending) == ([], [], ["2026-10-16"])
+
+
+def test_the_latest_record_decides(tmp_path):
+    """A transient failure followed by a genuine no-data outcome is settled; the reverse
+    order -- no data, then a crash on retry -- stays pending until retried again."""
+    mod = _mod()
+    log = tmp_path / "log.jsonl"
+    log.write_text("\n".join(json.dumps(r) for r in (
+        {"day": "2026-01-01", "status": "FAILED TimeoutError: read"},
+        {"day": "2026-01-01", "status": mod.NO_DATA},
+        {"day": "2026-02-02", "status": mod.NO_DATA},
+        {"day": "2026-02-02", "status": "FAILED OSError: short transfer"},
+    )) + "\n")
+    _, failed, pending = mod.settled(["2026-01-01", "2026-02-02"], tmp_path / "cache", log)
+    assert failed == ["2026-01-01"] and pending == ["2026-02-02"]
