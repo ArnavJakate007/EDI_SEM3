@@ -55,3 +55,12 @@ named in advance.
   stated as such throughout.
 - Single sensor (GOES-19), one archive transfer. Cross-satellite and cross-sensor
   (INSAT) remain untested.
+
+## H4' result: compact model confirmed non-inferior out-of-sample
+
+delta = 0.0192 K (25% of A0's own MAE margin over Farneback on these mesoscale days).
+Width arm (64% fewer parameters): mean d = +0.0052 K, all three seeds' intervals clear
+of zero on the positive side but all within delta -- **NON-INFERIOR, confirmed**. This
+was validation-only before; it now holds on the same out-of-distribution test that
+confirmed H1'/H2'. The 64%-smaller model is not just "as good on the split that trained
+it" -- it generalizes the same way the full model does.
