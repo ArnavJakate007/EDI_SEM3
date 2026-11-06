@@ -4,12 +4,6 @@ export interface StoryCopy {
   body: string;
 }
 
-export interface FeatureCopy {
-  number: string;
-  heading: string;
-  body: string;
-}
-
 export interface HeroStat {
   label: string;
   value: string;
@@ -78,16 +72,201 @@ export const SOLUTION: StoryCopy = {
     "always honest about what it is.",
 };
 
-// Provisional: the real feature copy will be supplied later and should replace this
-// array wholesale. Nothing outside this file should need to change when it does.
-export const FEATURES: FeatureCopy[] = [
-  { number: "01", heading: "Denser monitoring, same satellite.",
-    body: "No new sensor required: cadence goes from 30 → 15 → 7.5 minutes using only the two real frames already being captured." },
-  { number: "02", heading: "Nothing fake passes as real.",
-    body: "Every synthetic frame carries a `synthetic` flag enforced at the file-writer level — there is no code path that can emit an unmarked synthetic frame." },
-  { number: "03", heading: "Confidence you can check, validated against real winds.",
-    body: "A per-pixel uncertainty estimate ships with every synthetic frame, calibrated to 0.125 K error against 59M+ held-out pixels, and checked against NOAA's independently derived motion winds." },
+// ------------------------------------------------------- reconstruction demo
+// A real triplet from runs/demo-post (sensor goes19, 10-min input -> 5-min
+// output cadence): index 0 and 2 are real observations, index 1 is the
+// model's synthetic interpolation between them. Not illustrative -- an
+// actual inference run's output, frames in assets/landing/recon-t{0,1,2}.jpg.
+export interface ReconFrame {
+  timestamp: string;
+  classification: "Observed" | "Synthetic";
+}
+
+export const RECONSTRUCTION_DEMO = {
+  eyebrow: "The reconstruction, not a mockup",
+  headline: "We fill the gap. Not the truth.",
+  body:
+    "This is an actual run: two real GOES-19 observations five minutes apart, " +
+    "with the model's synthetic frame in between. Scrub through it.",
+  sensor: "GOES-19",
+  frames: [
+    { timestamp: "2025-01-05 00:00:20 UTC", classification: "Observed" },
+    { timestamp: "2025-01-05 00:05:20 UTC", classification: "Synthetic" },
+    { timestamp: "2025-01-05 00:10:20 UTC", classification: "Observed" },
+  ] satisfies ReconFrame[],
+};
+
+// -------------------------------------------------------------- architecture
+export interface ArchNode {
+  id: string;
+  title: string;
+  detail: string;
+}
+
+export const ARCHITECTURE_INTRO: StoryCopy = {
+  eyebrow: "Inside the model",
+  headline: "Not just interpolation. A measured reconstruction pipeline.",
+  body: "Click a stage to see what it actually does.",
+};
+
+export const ARCHITECTURE_NODES: ArchNode[] = [
+  { id: "input", title: "Input observations",
+    detail: "I₀ and I₂ — single-channel brightness temperature, normalised from 180–330 K onto [0,1]." },
+  { id: "flow", title: "Farnebäck optical flow",
+    detail: "Classical dense motion estimation — deliberately not a learned flow network. Replacing it with a learned RAFT-lite estimator measured worse, not better (see Research)." },
+  { id: "ifnet", title: "IFNet",
+    detail: "RIFE-style coarse-to-fine fusion at scales [4, 2, 1], 64 channels, 4 ResBlocks per block — about 86% of the model's parameters." },
+  { id: "refine", title: "RefineNet",
+    detail: "Bounded residual correction: a small U-Net, 1 ResBlock, 2 levels, correcting IFNet's output rather than replacing it." },
+  { id: "output", title: "Reconstructed frame",
+    detail: "The interpolated brightness temperature, always written with an explicit synthetic=1 flag — never emitted unmarked." },
 ];
 
-export const CTA_HEADLINE = "See it in motion.";
-export const CTA_BUTTON_LABEL = "Enter the dashboard";
+export const ARCHITECTURE_VARIANCE_NODE: ArchNode = {
+  id: "variance",
+  title: "VarianceHead — optional branch",
+  detail: "Per-pixel log-variance, trained by Gaussian NLL. Not every shipping configuration includes it — shown here as an optional branch, not a mandatory stage.",
+};
+
+export const ARCHITECTURE_STATS: HeroStat[] = [
+  { label: "Parameters", value: "1,126,544" },
+  { label: "IFNet share", value: "~86%" },
+  { label: "Input range", value: "180–330 K" },
+];
+
+// ------------------------------------------------------------------ evidence
+export const EVIDENCE_INTRO: StoryCopy = {
+  eyebrow: "The evidence",
+  headline: "An impressive image isn't proof.",
+  body: "Four chapters: reconstruction performance, model efficiency, uncertainty, and independent validation.",
+};
+
+export const H1PRIME_RESULTS = [
+  { seed: "Seed 1337", value: "+0.075 K" },
+  { seed: "Seed 2024", value: "+0.076 K" },
+  { seed: "Seed 7", value: "+0.079 K" },
+];
+
+export const H1PRIME_NOTE =
+  "Reported out-of-sample MAE improvement over Farnebäck, not absolute model MAE. All three seeds' " +
+  "intervals clear of zero, 9/10 weeks each. Pre-registered before the mesoscale fetch finished and " +
+  "before any test day was scored.";
+
+export const EFFICIENCY_RESULT = {
+  headline: "1.13M",
+  sub: "parameters in the shipping configuration",
+  ablation:
+    "Width ablation: 64 → 32 channels, −64% parameters, mean difference +0.0052 K — inside the " +
+    "pre-registered 0.0192 K non-inferiority margin.",
+};
+
+export const UNCERTAINTY_RESULT = {
+  calibrationError: "0.125 K",
+  zSpread: "1.036",
+  pixelCount: "59,062,500 held-out pixels",
+  note: "Existing reported calibration result, pending its clean-split rerun (pre-registered; the current figure predates the clean split).",
+};
+
+export const WIND_VALIDATION_STEPS = [
+  "Observed-pair motion winds",
+  "Model-frame motion winds",
+  "Held-out-observation motion winds",
+  "NOAA operational reference winds (ABI-L2-DMW)",
+];
+
+export const WIND_VALIDATION_NOTE =
+  "A concept, not a displayed score: this compares winds tracked three ways against NOAA's independently " +
+  "derived operational product. The README documents the workflow; no validation numbers are invented here.";
+
+// ----------------------------------------------------------- research findings
+export interface ResearchFinding {
+  id: string;
+  question: string;
+  hypothesis: string;
+  setup: string;
+  result: string;
+  interpretation: string;
+  doc: string;
+}
+
+export const RESEARCH_INTRO: StoryCopy = {
+  eyebrow: "Beyond the numbers",
+  headline: "Science is also knowing what didn't work.",
+  body: "Select a finding.",
+};
+
+export const RESEARCH_FINDINGS: ResearchFinding[] = [
+  {
+    id: "h1-split",
+    question: "Does the model beat Farnebäck on brightness-temperature error, out of sample?",
+    hypothesis: "H1: yes, on the original 10-minute test split.",
+    setup: "Pre-registered decision rule, 3 seeds, paired by split.",
+    result: "H1 REJECTED on the 10-minute split (1 of 3 seeds met the rule). H1′, the confirmatory " +
+      "replication on 10 mesoscale test days spanning four seasons, was ACCEPTED 3 of 3.",
+    interpretation: "Both results stand in the record. The honest reading: the effect is real but small " +
+      "relative to the 10-minute split's noise, and the confirmatory test had more statistical power.",
+    doc: "docs/test-result.md, docs/h1prime-result.md",
+  },
+  {
+    id: "flow-source",
+    question: "Does a learned optical-flow estimator (RAFT-lite) beat classical Farnebäck flow?",
+    hypothesis: "A learned estimator should better capture atmospheric motion.",
+    setup: "Three seeds, paired comparison on both the 10-minute and mesoscale splits.",
+    result: "Classical Farnebäck won: +1.24 dB (10-minute split), +1.05 dB (mesoscale), all seeds positive.",
+    interpretation: "A replication, not a discovery — the classical-over-learned finding holds on a " +
+      "different sensor than the prior work it echoes.",
+    doc: "docs/test-result.md, docs/h1prime-result.md",
+  },
+  {
+    id: "tvl1",
+    question: "Is TV-L1 flow (what WR-Net used) a better baseline than Farnebäck?",
+    hypothesis: "TV-L1's smoothness prior should help on this data.",
+    setup: "Same paired design as the primary flow-source comparison.",
+    result: "Worse than both Farnebäck (0.95 K MAE) and linear interpolation (1.57 K), at 1.87 K MAE.",
+    interpretation: "A real negative result, kept rather than buried — interesting precisely because " +
+      "TV-L1 is what the closest prior work used.",
+    doc: "docs/tvl1-baseline-result.md",
+  },
+  {
+    id: "physics-gates",
+    question: "Do simple physical models predict the brightness-temperature curvature between frames?",
+    hypothesis: "G2/G2b/G3: a constant-rate or tropopause-relaxation model should fit the data.",
+    setup: "Three pre-registered physics gates, each with a decision rule fixed before scoring.",
+    result: "All rejected or inert: G2's source term is inert (determined by endpoints); G2b's curvature " +
+      "predictability r=0.487 against a 0.999 ceiling; G3's tropopause-relaxation r=0.311, worse than a " +
+      "naive rate difference.",
+    interpretation: "Negative results from a deliberate search for physical structure, not an afterthought.",
+    doc: "docs/g2-result.md, docs/g2-predictability.md, docs/g3-result.md",
+  },
+  {
+    id: "g4-multispectral",
+    question: "Does multi-spectral input improve curvature predictability?",
+    hypothesis: "A CNN probe over multiple channels should beat a linear baseline.",
+    setup: "Linear arm plus a deciding CNN arm.",
+    result: "Incomplete: the linear arm ran (r 0.373→0.390); the deciding CNN arm never did.",
+    interpretation: "Open work, not a finding — listed honestly rather than implied as settled.",
+    doc: "docs/g4-result.md",
+  },
+];
+
+export const DOES_NOT_CLAIM = [
+  "Synthetic frames are not actual observations.",
+  "A denser output cadence does not, by itself, prove better temporal reconstruction.",
+  "INSAT/India validation is not complete — ingestion is blocked on MOSDAC access (0 frames).",
+  "The original H1 result on the 10-minute test split remains rejected.",
+];
+
+export const FOOTER_DESCRIPTION =
+  "Temporal super-resolution of geostationary thermal-infrared satellite imagery — a research " +
+  "pipeline, not a finished product. Synthetic frames are decision-support augmentation, never a " +
+  "substitute for a real observation.";
+export const FOOTER_STATUS = "934 tests passing · updated 2026-11-06";
+export const FOOTER_ACKNOWLEDGEMENTS =
+  "Training data: NOAA GOES-19 (public). Earth texture: NASA Blue Marble, via three.js's example assets.";
+
+export const CTA_HEADLINE = "The best way to understand it is to examine the reconstruction.";
+export const CTA_BODY =
+  "Explore real satellite sequences, inspect reconstructed frames, compare holdout observations, " +
+  "and examine the model's uncertainty estimates.";
+export const CTA_BUTTON_LABEL = "Launch the dashboard";
+export const CTA_SECONDARY_LABEL = "Explore the repository";

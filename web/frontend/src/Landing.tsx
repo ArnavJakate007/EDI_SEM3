@@ -1,8 +1,11 @@
+import { Architecture } from "./components/landing/Architecture";
 import { Cta } from "./components/landing/Cta";
 import { DisasterStory } from "./components/landing/DisasterStory";
-import { Features } from "./components/landing/Features";
+import { Evidence } from "./components/landing/Evidence";
 import { Hero } from "./components/landing/Hero";
 import { LandingFooter } from "./components/landing/LandingFooter";
+import { ReconstructionDemo } from "./components/landing/ReconstructionDemo";
+import { ResearchFindings } from "./components/landing/ResearchFindings";
 import { StorySection } from "./components/landing/StorySection";
 import { PROBLEM, SOLUTION } from "./components/landing/content";
 import { useForceDarkTheme } from "./hooks/useForceDarkTheme";
@@ -16,7 +19,10 @@ export function Landing() {
       <StorySection copy={PROBLEM} />
       <DisasterStory />
       <StorySection copy={SOLUTION} />
-      <Features />
+      <ReconstructionDemo />
+      <Architecture />
+      <Evidence />
+      <ResearchFindings />
       <Cta />
       <LandingFooter />
     </div>
