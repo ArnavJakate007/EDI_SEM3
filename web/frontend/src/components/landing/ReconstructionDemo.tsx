@@ -4,7 +4,7 @@ import reconT0 from "../../assets/landing/recon-t0.jpg";
 import reconT1 from "../../assets/landing/recon-t1.jpg";
 import reconT2 from "../../assets/landing/recon-t2.jpg";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
-import { RECONSTRUCTION_DEMO } from "./content";
+import { RECONSTRUCTION_DEMO, THERMAL_LEGEND } from "./content";
 
 const IMAGES = [reconT0, reconT1, reconT2];
 const T_LABELS = ["0", "½", "1"];
@@ -39,6 +39,12 @@ export function ReconstructionDemo() {
           {frame.classification}
         </span>
         <span className="reconstruction-demo__timestamp mono">{frame.timestamp}</span>
+        <div className="reconstruction-demo__legend">
+          <span className="reconstruction-demo__legend-label">{THERMAL_LEGEND.label}</span>
+          <span className="mono">{THERMAL_LEGEND.min}</span>
+          <span className="reconstruction-demo__legend-bar" aria-hidden="true" />
+          <span className="mono">{THERMAL_LEGEND.max}</span>
+        </div>
       </div>
 
       <div className="reconstruction-demo__controls">
