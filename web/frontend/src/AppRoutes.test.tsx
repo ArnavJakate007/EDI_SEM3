@@ -4,8 +4,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import { AppRoutes } from "./AppRoutes";
 import { CTA_BUTTON_LABEL, HERO_TITLE } from "./components/landing/content";
 
-// jsdom has no IntersectionObserver; framer-motion's `whileInView` (used by the
-// landing page's StorySection/Features/Cta/Footer) needs one to mount.
+// jsdom has no IntersectionObserver; framer-motion's `whileInView` (used across
+// the landing page's sections) needs one to mount.
 class MockIntersectionObserver {
   observe() {}
   unobserve() {}

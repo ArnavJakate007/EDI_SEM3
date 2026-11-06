@@ -5,10 +5,9 @@ import { Evidence } from "./components/landing/Evidence";
 import { Hero } from "./components/landing/Hero";
 import { LandingFooter } from "./components/landing/LandingFooter";
 import { Limitations } from "./components/landing/Limitations";
+import { ObservationGap } from "./components/landing/ObservationGap";
 import { ReconstructionDemo } from "./components/landing/ReconstructionDemo";
 import { ResearchFindings } from "./components/landing/ResearchFindings";
-import { StorySection } from "./components/landing/StorySection";
-import { PROBLEM, SOLUTION } from "./components/landing/content";
 import { useForceDarkTheme } from "./hooks/useForceDarkTheme";
 
 export function Landing() {
@@ -17,9 +16,8 @@ export function Landing() {
   return (
     <div className="landing">
       <Hero />
-      <StorySection copy={PROBLEM} zone="problem" />
       <DisasterStory />
-      <StorySection copy={SOLUTION} zone="solution" />
+      <ObservationGap />
       <ReconstructionDemo />
       <Architecture />
       <Evidence />

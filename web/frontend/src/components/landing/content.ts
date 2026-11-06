@@ -35,23 +35,19 @@ export const HERO_SAMPLE_CAPTION_REAL = "GOES-19 thermal-IR — real observation
 // data. Swap for a real INSAT-3DR/3DS frame once MOSDAC access lands.
 export const HERO_SAMPLE_CAPTION_ILLUSTRATIVE = "India coverage — illustrative, pending real INSAT data";
 
-export const PROBLEM: StoryCopy = {
-  eyebrow: "The problem",
-  headline: "A lot can happen in 30 minutes.",
-  body:
-    "Geostationary satellites image a given region only every 30 minutes. Fire, " +
-    "cyclones, thunderstorms, floods, and fast land change — the kind that have hit " +
-    "Nepal and Assam in recent years — move faster than that gap. By the time the " +
-    "next real image arrives, the window to see what's unfolding has already closed.",
+// ---------------------------------------------------------- featured research
+export const FEATURED_RESEARCH_INTRO = {
+  eyebrow: "Featured research",
+  headline: "When the next observation arrives, the event may have already changed.",
 };
 
-export const OBSERVATION_GAP_INTRO = {
-  eyebrow: "The observation gap / 01",
-  headline: "The atmosphere doesn't wait for the next scan.",
-  body:
-    "Geophysical and atmospheric events evolve continuously. Yet satellite observations " +
-    "arrive at discrete intervals. Between successive observations, important changes " +
-    "can remain temporally unresolved.",
+// The baseline geostationary revisit gap sattsr is built to shrink (see HERO_STATS:
+// "30 → 7.5 min"). A conceptual strip, not a real frame pair -- the real pair with
+// timestamps is OBSERVATION_GAP below.
+export const REVISIT_STRIP = {
+  a: "Observation A",
+  gapLabel: "30 minutes",
+  b: "Observation B",
 };
 
 // Real event photos (see components/landing/DisasterStory.tsx for the image imports).
@@ -61,35 +57,30 @@ export const REGION_EXAMPLES: RegionExample[] = [
     number: "01",
     place: "Nepal",
     label: "Glacial outburst flooding & debris flow",
-    description:
-      "Rapid flooding and debris movement can transform mountain settlements and river " +
-      "systems over short timescales.",
+    description: "Mountain settlements and river systems transformed within hours.",
   },
   {
     number: "02",
     place: "Assam",
     label: "Monsoon-driven river flooding",
-    description:
-      "Seasonal river flooding evolves across large areas, making temporal observation " +
-      "important for understanding how inundation develops.",
+    description: "Seasonal inundation spreading across a wide floodplain.",
   },
 ];
 
 export const GROUND_PHOTO_DISCLAIMER =
-  "Ground-level photographs, not satellite imagery. They establish why temporal resolution " +
-  "matters — they are not evidence of sattsr's performance, not model output, and not proof " +
-  "the system observed these specific events.";
+  "Ground-level photographs, not satellite imagery or model output — they establish why " +
+  "temporal resolution matters, not evidence of sattsr's performance.";
 
-export const SOLUTION: StoryCopy = {
-  eyebrow: "The solution",
-  headline: "We fill the gap — honestly.",
-  body:
-    "sattsr synthesizes the frames between two real satellite observations, raising " +
-    "effective cadence from 30 minutes to 15 or 7.5. Every synthetic frame is " +
-    "explicitly flagged as synthetic — never presented as a real observation — and " +
-    "carries a calibrated per-pixel confidence score, so what you're looking at is " +
-    "always honest about what it is.",
+// ---------------------------------------------------------- the observation gap
+// A real pair from the RECONSTRUCTION_DEMO triplet: frames[0] and frames[2], both
+// Observed, 10 minutes apart. The synthetic frame between them is deliberately not
+// shown here -- that reveal belongs to the next section.
+export const OBSERVATION_GAP: StoryCopy = {
+  eyebrow: "The observation gap",
+  headline: "Between these two real frames, ten minutes of weather went unseen.",
+  body: "Geostationary sensors observe on a fixed schedule. Whatever happens between passes isn't directly observed.",
 };
+export const OBSERVATION_GAP_LABEL = "10 min · not observed";
 
 // ------------------------------------------------------- reconstruction demo
 // A real triplet from runs/demo-post (sensor goes19, 10-min input -> 5-min
@@ -104,15 +95,21 @@ export interface ReconFrame {
 export const RECONSTRUCTION_DEMO = {
   eyebrow: "The reconstruction, not a mockup",
   headline: "We fill the gap. Not the truth.",
-  body:
-    "This is an actual run: two real GOES-19 observations five minutes apart, " +
-    "with the model's synthetic frame in between. Scrub through it.",
+  body: "An actual inference run. Scrub through it.",
   sensor: "GOES-19",
   frames: [
     { timestamp: "2025-01-05 00:00:20 UTC", classification: "Observed" },
     { timestamp: "2025-01-05 00:05:20 UTC", classification: "Synthetic" },
     { timestamp: "2025-01-05 00:10:20 UTC", classification: "Observed" },
   ] satisfies ReconFrame[],
+};
+
+// Real input range the model is trained and normalised on (see ARCHITECTURE_STATS).
+// A legend for the brightness-temperature imagery, not a fabricated overlay.
+export const THERMAL_LEGEND = {
+  min: "180 K",
+  max: "330 K",
+  label: "Brightness temperature",
 };
 
 // -------------------------------------------------------------- architecture
