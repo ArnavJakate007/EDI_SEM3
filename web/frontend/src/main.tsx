@@ -11,6 +11,7 @@ import "leaflet/dist/leaflet.css";
 import "./styles/tokens.css";
 import "./styles/brutal.css";
 import "./styles/app.css";
+import "./styles/landing.css";
 import { AppRoutes } from "./AppRoutes";
 
 createRoot(document.getElementById("root")!).render(

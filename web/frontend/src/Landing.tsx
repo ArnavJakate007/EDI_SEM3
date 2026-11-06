@@ -1,15 +1,22 @@
+import { Cta } from "./components/landing/Cta";
 import { Features } from "./components/landing/Features";
 import { Hero } from "./components/landing/Hero";
+import { LandingFooter } from "./components/landing/LandingFooter";
 import { StorySection } from "./components/landing/StorySection";
 import { PROBLEM, SOLUTION } from "./components/landing/content";
+import { useForceDarkTheme } from "./hooks/useForceDarkTheme";
 
 export function Landing() {
+  useForceDarkTheme();
+
   return (
-    <main className="landing">
+    <div className="landing">
       <Hero />
       <StorySection copy={PROBLEM} />
       <StorySection copy={SOLUTION} />
       <Features />
-    </main>
+      <Cta />
+      <LandingFooter />
+    </div>
   );
 }

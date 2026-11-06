@@ -1,0 +1,179 @@
+/* Landing page only. Dark, type-led, scroped under .landing (see useForceDarkTheme). */
+
+.landing {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+}
+
+.landing h1, .landing h2, .landing h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+/* ---------------------------------------------------------------- hero */
+
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.hero-static, .hero-globe {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.hero-static {
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--model) 18%, var(--bg)) 0%,
+    var(--bg) 70%
+  );
+}
+
+.hero__text {
+  position: relative;
+  z-index: 1;
+  max-width: 640px;
+  padding: 0 var(--space-3);
+}
+
+.hero__text h1 {
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  margin: 0 0 var(--space-2);
+}
+
+.hero__text p {
+  color: var(--text-muted);
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  margin: 0;
+}
+
+/* --------------------------------------------------------- story sections */
+
+.story-section {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-3);
+  text-align: center;
+}
+
+.story-section h2 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  margin: var(--space-1) 0;
+}
+
+.story-section p:not(.label) {
+  color: var(--text-muted);
+  font-size: 1.05rem;
+}
+
+/* ---------------------------------------------------------------- features */
+
+.features {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.feature-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--text-muted);
+}
+
+.feature-panel--right {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.feature-panel__number {
+  font-family: var(--font-mono, monospace);
+  color: var(--model);
+  font-weight: 700;
+}
+
+.feature-panel h3 {
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  margin: 0;
+}
+
+.feature-panel p {
+  color: var(--text-muted);
+  max-width: 480px;
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------- cta */
+
+.cta {
+  position: relative;
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.cta h2 {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  margin: 0;
+}
+
+.cta__button {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--model);
+  color: var(--bg);
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* ------------------------------------------------------------------ footer */
+
+.landing-footer {
+  padding: var(--space-4) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.landing-footer__links {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.landing-footer__links a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.landing-footer__wordmark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.5rem, 12vw, 7rem);
+  margin: 0;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--text-muted);
+}
