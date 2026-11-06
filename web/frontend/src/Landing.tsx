@@ -1,4 +1,5 @@
 import { Cta } from "./components/landing/Cta";
+import { DisasterStory } from "./components/landing/DisasterStory";
 import { Features } from "./components/landing/Features";
 import { Hero } from "./components/landing/Hero";
 import { LandingFooter } from "./components/landing/LandingFooter";
@@ -13,6 +14,7 @@ export function Landing() {
     <div className="landing">
       <Hero />
       <StorySection copy={PROBLEM} />
+      <DisasterStory />
       <StorySection copy={SOLUTION} />
       <Features />
       <Cta />

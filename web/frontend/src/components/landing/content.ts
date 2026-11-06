@@ -10,9 +10,30 @@ export interface FeatureCopy {
   body: string;
 }
 
+export interface HeroStat {
+  label: string;
+  value: string;
+}
+
+export interface DisasterCard {
+  place: string;
+  caption: string;
+}
+
 export const HERO_TITLE = "sattsr";
 export const HERO_TAGLINE =
   "Raises the effective cadence of geostationary thermal imagery from 30 minutes to 15 and 7.5.";
+
+export const HERO_STATS: HeroStat[] = [
+  { label: "Cadence", value: "30 → 7.5 min" },
+  { label: "Parameters", value: "1.1M" },
+  { label: "Calib. error", value: "0.125 K" },
+];
+
+// Real model output, not India coverage: INSAT-3DR/3DS ingestion is still blocked on
+// MOSDAC access (0 frames, see context.md). Labelled honestly rather than claimed as
+// India imagery — swap in real INSAT frames once that access lands.
+export const HERO_SAMPLE_CAPTION = "GOES-19 thermal-IR, real observation";
 
 export const PROBLEM: StoryCopy = {
   eyebrow: "The problem",
@@ -23,6 +44,24 @@ export const PROBLEM: StoryCopy = {
     "Nepal and Assam in recent years — move faster than that gap. By the time the " +
     "next real image arrives, the window to see what's unfolding has already closed.",
 };
+
+export const DISASTER_INTRO: StoryCopy = {
+  eyebrow: "Why this matters now",
+  headline: "This isn't hypothetical.",
+  body:
+    "Nepal's glacial lake outburst floods and Assam's monsoon flooding are recurring, " +
+    "well-documented events, not edge cases. Both move on timescales of minutes to " +
+    "hours. A geostationary satellite checking in every 30 minutes can miss the shape " +
+    "of the event entirely, not just a few frames of it.",
+};
+
+// Placeholder: real photos of specific Nepal/Assam events pending sourcing. Keep the
+// `image` field optional so DisasterCard can render a clearly-labelled placeholder
+// instead of a broken image until real ones are supplied.
+export const DISASTER_CARDS: DisasterCard[] = [
+  { place: "Nepal", caption: "Glacial lake outburst floods: fast-onset, minutes to hours." },
+  { place: "Assam", caption: "Monsoon river flooding: recurring, seasonal, and fast-moving." },
+];
 
 export const SOLUTION: StoryCopy = {
   eyebrow: "The solution",
@@ -42,10 +81,8 @@ export const FEATURES: FeatureCopy[] = [
     body: "No new sensor required: cadence goes from 30 → 15 → 7.5 minutes using only the two real frames already being captured." },
   { number: "02", heading: "Nothing fake passes as real.",
     body: "Every synthetic frame carries a `synthetic` flag enforced at the file-writer level — there is no code path that can emit an unmarked synthetic frame." },
-  { number: "03", heading: "Confidence you can check.",
-    body: "A per-pixel uncertainty estimate ships alongside every synthetic frame, calibrated to 0.125 K error against 59M+ held-out pixels." },
-  { number: "04", heading: "Validated against real wind data.",
-    body: "Interpolated frames are checked against NOAA's independently derived motion winds, not just image-similarity metrics." },
+  { number: "03", heading: "Confidence you can check, validated against real winds.",
+    body: "A per-pixel uncertainty estimate ships with every synthetic frame, calibrated to 0.125 K error against 59M+ held-out pixels, and checked against NOAA's independently derived motion winds." },
 ];
 
 export const CTA_HEADLINE = "See it in motion.";

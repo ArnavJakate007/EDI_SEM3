@@ -1,4 +1,6 @@
-/* Landing page only. Dark, type-led, scroped under .landing (see useForceDarkTheme). */
+/* Landing page only, scoped under .landing so it never touches the dashboard
+   (which shares this stylesheet bundle but renders App, not Landing). Dark,
+   type-led, scroll-animated (see useForceDarkTheme for the forced dark theme). */
 
 .landing {
   background: var(--bg);
@@ -15,110 +17,263 @@
 
 /* ---------------------------------------------------------------- hero */
 
-.hero {
+.landing .hero {
   position: relative;
   min-height: 100vh;
   display: flex;
   align-items: center;
-  justify-content: center;
-  text-align: center;
+  overflow: hidden;
 }
 
-.hero-static, .hero-globe {
+/* The globe's sizing lives here, on a wrapper WE control -- not on the R3F
+   <Canvas> itself, which sets its own inline position:relative/100%/100%. */
+.landing .hero-globe {
   position: absolute;
   inset: 0;
   z-index: 0;
 }
 
-.hero-static {
+.landing .hero-globe canvas {
+  display: block;
+}
+
+.landing .hero-static {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   background: radial-gradient(
-    circle at 50% 45%,
+    circle at 50% 60%,
     color-mix(in srgb, var(--model) 18%, var(--bg)) 0%,
     var(--bg) 70%
   );
 }
 
-.hero__text {
+.landing .hero__content {
   position: relative;
   z-index: 1;
-  max-width: 640px;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
   padding: 0 var(--space-3);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-3) var(--space-6);
+  align-items: end;
 }
 
-.hero__text h1 {
-  font-size: clamp(2.5rem, 6vw, 4.5rem);
+.landing .hero__text {
+  grid-column: 1 / -1;
+}
+
+.landing .hero__text h1 {
+  font-size: clamp(3rem, 9vw, 6rem);
   margin: 0 0 var(--space-2);
 }
 
-.hero__text p {
+.landing .hero__text p {
   color: var(--text-muted);
   font-size: clamp(1rem, 1.5vw, 1.25rem);
+  max-width: 36ch;
   margin: 0;
 }
 
-/* --------------------------------------------------------- story sections */
+.landing .hero__stats {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+}
 
-.story-section {
-  max-width: 640px;
+.landing .hero__stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+
+.landing .hero__stat-value {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.1rem, 2vw, 1.5rem);
+  margin: 0;
+}
+
+.landing .hero__stat-label {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.landing .hero__samples {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.landing .hero__samples img {
+  width: 140px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid var(--text-muted);
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.landing .hero__samples img + img {
+  margin-top: -36px;
+}
+
+.landing .hero__samples figcaption {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: right;
+  max-width: 160px;
+}
+
+.landing .hero__scroll-cue {
+  position: absolute;
+  bottom: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* --------------------------------------------------------- story + disaster sections */
+
+.landing .story-section,
+.landing .disaster-story {
+  max-width: 680px;
   margin: 0 auto;
   padding: var(--space-6) var(--space-3);
   text-align: center;
 }
 
-.story-section h2 {
+.landing .story-section h2,
+.landing .disaster-story h2 {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   margin: var(--space-1) 0;
 }
 
-.story-section p:not(.label) {
+.landing .story-section p:not(.label),
+.landing .disaster-story__body {
   color: var(--text-muted);
   font-size: 1.05rem;
 }
 
+.landing .disaster-story__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  text-align: left;
+}
+
+.landing .disaster-card {
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius-sm, 8px);
+  overflow: hidden;
+}
+
+.landing .disaster-card__photo {
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--model) 10%, var(--bg));
+  color: var(--text-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.landing .disaster-card h3 {
+  margin: var(--space-2) var(--space-2) 0;
+  font-size: 1.1rem;
+}
+
+.landing .disaster-card p {
+  margin: var(--space-1) var(--space-2) var(--space-2);
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
 /* ---------------------------------------------------------------- features */
 
-.features {
-  max-width: 960px;
-  margin: 0 auto;
+.landing .features {
+  display: flex;
+  flex-direction: column;
+}
+
+.landing .feature-card {
+  min-height: 100vh;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: var(--space-4);
   padding: var(--space-6) var(--space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
 }
 
-.feature-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--text-muted);
+.landing .feature-card--image-left {
+  grid-template-areas: "visual text";
 }
 
-.feature-panel--right {
-  align-items: flex-end;
+.landing .feature-card--image-right {
+  grid-template-areas: "text visual";
+}
+
+.landing .feature-card__text {
+  grid-area: text;
+  max-width: 440px;
+}
+
+.landing .feature-card--image-right .feature-card__text {
+  justify-self: end;
   text-align: right;
 }
 
-.feature-panel__number {
+.landing .feature-card__visual {
+  grid-area: visual;
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md, 16px);
+  overflow: hidden;
+}
+
+.landing .feature-card__visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.landing .feature-card__visual .hero-static {
+  position: absolute;
+  border-radius: inherit;
+}
+
+.landing .feature-card__number {
   font-family: var(--font-mono, monospace);
   color: var(--model);
   font-weight: 700;
 }
 
-.feature-panel h3 {
-  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
-  margin: 0;
+.landing .feature-card h3 {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  margin: var(--space-1) 0;
 }
 
-.feature-panel p {
+.landing .feature-card p {
   color: var(--text-muted);
-  max-width: 480px;
   margin: 0;
 }
 
 /* --------------------------------------------------------------------- cta */
 
-.cta {
+.landing .cta {
   position: relative;
   min-height: 60vh;
   display: flex;
@@ -129,14 +284,14 @@
   text-align: center;
 }
 
-.cta h2 {
+.landing .cta h2 {
   position: relative;
   z-index: 1;
   font-size: clamp(2rem, 5vw, 3.5rem);
   margin: 0;
 }
 
-.cta__button {
+.landing .cta__button {
   position: relative;
   z-index: 1;
   display: inline-block;
@@ -151,7 +306,7 @@
 
 /* ------------------------------------------------------------------ footer */
 
-.landing-footer {
+.landing .landing-footer {
   padding: var(--space-4) var(--space-3);
   display: flex;
   flex-direction: column;
@@ -159,21 +314,47 @@
   gap: var(--space-4);
 }
 
-.landing-footer__links {
+.landing .landing-footer__links {
   display: flex;
   gap: var(--space-3);
 }
 
-.landing-footer__links a {
+.landing .landing-footer__links a {
   color: var(--text-muted);
   text-decoration: none;
 }
 
-.landing-footer__wordmark {
+.landing .landing-footer__wordmark {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: clamp(2.5rem, 12vw, 7rem);
   margin: 0;
   color: transparent;
   -webkit-text-stroke: 1px var(--text-muted);
+}
+
+/* ------------------------------------------------------------- small screens */
+
+@media (max-width: 720px) {
+  .landing .hero__content {
+    grid-template-columns: 1fr;
+  }
+
+  .landing .hero__samples {
+    align-items: flex-start;
+  }
+
+  .landing .feature-card,
+  .landing .feature-card--image-left,
+  .landing .feature-card--image-right {
+    grid-template-columns: 1fr;
+    grid-template-areas: "visual" "text";
+    min-height: auto;
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .landing .feature-card--image-right .feature-card__text {
+    justify-self: start;
+    text-align: left;
+  }
 }
