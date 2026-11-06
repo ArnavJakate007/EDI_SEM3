@@ -22,3 +22,7 @@ export function useLayout(): "mobile" | "tablet" | "desktop" {
   const tablet = useMediaQuery("(min-width: 640px)");
   return desktop ? "desktop" : tablet ? "tablet" : "mobile";
 }
+
+export function usePrefersReducedMotion(): boolean {
+  return useMediaQuery("(prefers-reduced-motion: reduce)");
+}
