@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { HashRouter } from "react-router-dom";
 // Self-hosted fonts (SIL OFL-1.1): no request to a font CDN.
 import "@fontsource/space-grotesk/latin-700.css";
 import "@fontsource/inter/latin-500.css";
@@ -10,10 +11,12 @@ import "leaflet/dist/leaflet.css";
 import "./styles/tokens.css";
 import "./styles/brutal.css";
 import "./styles/app.css";
-import { App } from "./App";
+import { AppRoutes } from "./AppRoutes";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <HashRouter>
+      <AppRoutes />
+    </HashRouter>
   </StrictMode>,
 );
