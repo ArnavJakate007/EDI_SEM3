@@ -1,20 +1,25 @@
-import type { MotionValue } from "framer-motion";
-import { Canvas, useFrame, useLoader } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import { AdditiveBlending, BackSide, TextureLoader, type Group, type Mesh, type Points } from "three";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import {
+  AdditiveBlending, BackSide, PointsMaterial, TextureLoader, type Group, type Mesh, type Points,
+} from "three";
 import earthUrl from "../../assets/landing/earth-day.jpg";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const GLOBE_RADIUS = 2.1;
 const ORBIT_RADIUS = 3.1;
 const ORBIT_TILT = 0.3;
 const STAR_COUNT = 1800;
-// How much extra rotation scrolling through the hero adds, on top of the
-// globe's own continuous ambient spin -- the "moves as you scroll" part.
-const SCROLL_ROTATION_RANGE = Math.PI * 0.9;
+const CAMERA_START_Z = 6;
+const CAMERA_END_Z = 4.2;
 
 // Classic view-angle (Fresnel) atmosphere rim glow: brightest at the grazing
 // edge of the sphere, fading toward the center, rendered on the sphere's
 // inside (BackSide) with additive blending so it only ever adds light.
+// Colour matches the design system's primary (cyan) accent.
 const ATMOSPHERE_VERTEX = /* glsl */ `
   varying vec3 vNormal;
   void main() {
@@ -26,11 +31,11 @@ const ATMOSPHERE_FRAGMENT = /* glsl */ `
   varying vec3 vNormal;
   void main() {
     float intensity = pow(0.65 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.2);
-    gl_FragColor = vec4(0.35, 0.65, 1.0, 1.0) * intensity;
+    gl_FragColor = vec4(0.271, 0.851, 0.910, 1.0) * intensity;
   }
 `;
 
-function Starfield() {
+function Starfield({ materialRef }: { materialRef: React.RefObject<PointsMaterial | null> }) {
   const positions = useMemo(() => {
     const arr = new Float32Array(STAR_COUNT * 3);
     for (let i = 0; i < STAR_COUNT; i++) {
@@ -54,21 +59,28 @@ function Starfield() {
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
-      <pointsMaterial size={0.07} color="#ffffff" sizeAttenuation transparent opacity={0.85} />
+      <pointsMaterial
+        ref={materialRef}
+        size={0.07}
+        color="#ffffff"
+        sizeAttenuation
+        transparent
+        opacity={0}
+      />
     </points>
   );
 }
 
-function Scene({ scrollProgress }: { scrollProgress?: MotionValue<number> }) {
+function Scene({ heroRef }: { heroRef: React.RefObject<HTMLElement | null> }) {
   const earthMap = useLoader(TextureLoader, earthUrl);
-  const group = useRef<Group>(null);
-  const earth = useRef<Mesh>(null);
-  const satellite = useRef<Mesh>(null);
+  const { camera } = useThree();
+  const planet = useRef<Group>(null); // earth + atmosphere: entrance scale lives here
+  const earth = useRef<Mesh>(null); // continuous ambient rotation lives here
+  const satellite = useRef<Group>(null); // orbit position + entrance scale
+  const starsMaterial = useRef<PointsMaterial>(null);
 
   useFrame((state, delta) => {
-    const scrollSpin = (scrollProgress?.get() ?? 0) * SCROLL_ROTATION_RANGE;
-    if (earth.current) earth.current.rotation.y += delta * 0.06;
-    if (group.current) group.current.rotation.y = scrollSpin;
+    if (earth.current) earth.current.rotation.y += delta * 0.025;
     if (satellite.current) {
       const t = state.clock.elapsedTime * 0.3;
       satellite.current.position.set(
@@ -79,14 +91,45 @@ function Scene({ scrollProgress }: { scrollProgress?: MotionValue<number> }) {
     }
   });
 
+  // Entrance choreography (plays once on mount) + scroll-driven camera dolly.
+  // GSAP/ScrollTrigger owns this; Framer Motion (in Hero.tsx) separately owns
+  // the DOM text fade -- the two never animate the same property.
+  useEffect(() => {
+    camera.position.set(0, 0, CAMERA_START_Z);
+    if (planet.current) planet.current.scale.setScalar(0.001);
+    if (satellite.current) satellite.current.scale.setScalar(0);
+
+    const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
+    if (starsMaterial.current) tl.to(starsMaterial.current, { opacity: 0.85, duration: 1.2 }, 0);
+    if (planet.current) tl.to(planet.current.scale, { x: 1, y: 1, z: 1, duration: 1.4 }, 0.25);
+    if (satellite.current) tl.to(satellite.current.scale, { x: 1, y: 1, z: 1, duration: 0.6 }, 1.2);
+
+    const trigger = heroRef.current
+      ? ScrollTrigger.create({
+        trigger: heroRef.current,
+        start: "top top",
+        end: "bottom top",
+        scrub: 0.6,
+        onUpdate: (self) => {
+          camera.position.z = CAMERA_START_Z + (CAMERA_END_Z - CAMERA_START_Z) * self.progress;
+        },
+      })
+      : null;
+
+    return () => {
+      tl.kill();
+      trigger?.kill();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <>
-      <Starfield />
+      <Starfield materialRef={starsMaterial} />
       {/* Anchored low so the planet reads as rising from the bottom edge of the
-          hero, not floating centered in empty space. `group`'s own rotation is
-          the scroll-driven part; `earth`/`clouds` spin continuously inside it. */}
+          hero, not floating centered in empty space. */}
       <group position={[0, -1.3, 0]}>
-        <group ref={group}>
+        <group ref={planet}>
           <mesh ref={earth}>
             <sphereGeometry args={[GLOBE_RADIUS, 48, 48]} />
             <meshStandardMaterial map={earthMap} roughness={0.9} metalness={0} />
@@ -102,10 +145,12 @@ function Scene({ scrollProgress }: { scrollProgress?: MotionValue<number> }) {
             />
           </mesh>
         </group>
-        <mesh ref={satellite}>
-          <sphereGeometry args={[0.09, 12, 12]} />
-          <meshBasicMaterial color="#F5F5F5" />
-        </mesh>
+        <group ref={satellite}>
+          <mesh>
+            <sphereGeometry args={[0.09, 12, 12]} />
+            <meshBasicMaterial color="#F5F5F5" />
+          </mesh>
+        </group>
       </group>
     </>
   );
@@ -115,12 +160,12 @@ function Scene({ scrollProgress }: { scrollProgress?: MotionValue<number> }) {
  * element it's mounted in; the caller controls sizing/positioning via CSS on
  * that wrapper, not on the Canvas itself (R3F sets its own inline position on
  * the Canvas's root div, which would otherwise fight an outer absolute layout). */
-export default function Globe({ scrollProgress }: { scrollProgress?: MotionValue<number> }) {
+export default function Globe({ heroRef }: { heroRef: React.RefObject<HTMLElement | null> }) {
   return (
-    <Canvas camera={{ position: [0, 0, 6], fov: 50 }} dpr={[1, 1.5]} aria-hidden="true">
+    <Canvas camera={{ position: [0, 0, CAMERA_START_Z], fov: 50 }} dpr={[1, 1.5]} aria-hidden="true">
       <ambientLight intensity={0.35} />
       <directionalLight position={[5, 2, 5]} intensity={2.6} />
-      <Scene scrollProgress={scrollProgress} />
+      <Scene heroRef={heroRef} />
     </Canvas>
   );
 }

@@ -1,8 +1,21 @@
 /* Landing page only, scoped under .landing so it never touches the dashboard
    (which shares this stylesheet bundle but renders App, not Landing). Dark,
-   type-led, scroll-animated (see useForceDarkTheme for the forced dark theme). */
+   type-led, scroll-animated (see useForceDarkTheme for the forced dark theme).
 
+   Palette overrides the shared dashboard tokens (tokens.css) locally: any
+   var(--bg)/var(--text)/etc used inside .landing resolves to these values,
+   while the dashboard outside .landing keeps its own. --landing-cyan and
+   --landing-bg-2 are new, landing-only tokens with no dashboard equivalent. */
 .landing {
+  --bg: #050A12;
+  --landing-bg-2: #0A1420;
+  --surface: #101D2A;
+  --model: #27B99A;
+  --landing-cyan: #45D9E8;
+  --text: #F1F5F9;
+  --text-muted: #91A1B3;
+  --border: #203344;
+
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
@@ -93,6 +106,7 @@
   font-family: var(--font-display);
   font-weight: 700;
   font-size: clamp(1.1rem, 2vw, 1.5rem);
+  color: var(--landing-cyan);
   margin: 0;
 }
 
@@ -123,7 +137,7 @@
   width: 140px;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border: 1px solid var(--text-muted);
+  border: 1px solid var(--border);
 }
 
 .landing .hero__samples figcaption {
@@ -176,7 +190,8 @@
 }
 
 .landing .disaster-card {
-  border: 1px solid var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm, 8px);
   overflow: hidden;
 }

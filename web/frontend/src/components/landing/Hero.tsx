@@ -30,10 +30,9 @@ export function Hero() {
   const showGlobe = shouldShowGlobe(hasWebGL(), reducedMotion);
   const heroRef = useRef<HTMLElement | null>(null);
 
-  // As the hero scrolls out, its content fades and lifts slightly faster than the
-  // scroll itself, and the globe itself picks up extra rotation proportional to
-  // the same progress (passed into Globe below) -- scrolling visibly drives it,
-  // not just an ambient idle spin.
+  // Framer Motion owns this DOM text fade; GSAP/ScrollTrigger (inside Globe)
+  // separately owns the 3D camera dolly -- the two never animate the same
+  // property, per the design system's animation-ownership rule.
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
   const contentOpacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
   const contentY = useTransform(scrollYProgress, [0, 1], [0, -80]);
@@ -47,7 +46,7 @@ export function Hero() {
         {showGlobe ? (
           <GlobeErrorBoundary>
             <Suspense fallback={<HeroStatic />}>
-              <Globe scrollProgress={reducedMotion ? undefined : scrollYProgress} />
+              <Globe heroRef={heroRef} />
             </Suspense>
           </GlobeErrorBoundary>
         ) : (
