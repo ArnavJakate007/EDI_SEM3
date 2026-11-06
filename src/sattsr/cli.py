@@ -27,7 +27,7 @@ from sattsr.data.triplets import (
     build_triplets_multi,
     split_triplets,
 )
-from sattsr.eval.report import DEFAULT_METHODS, evaluate_triplets, write_report
+from sattsr.eval.report import DEFAULT_METHODS, KNOWN_METHODS, evaluate_triplets, write_report
 from sattsr.geo.grid import TargetGrid
 from sattsr.infer.pipeline import run_inference
 from sattsr.infer.validation import render_validation_frames
@@ -444,10 +444,10 @@ def evaluate(
     dev = resolve_device(device)
     chosen = "all" if score_all else split
     wanted = [m.strip() for m in methods.split(",") if m.strip()]
-    unknown = [m for m in wanted if m not in DEFAULT_METHODS]
+    unknown = [m for m in wanted if m not in KNOWN_METHODS]
     if not wanted or unknown:
         raise typer.BadParameter(
-            f"--methods must name some of {', '.join(DEFAULT_METHODS)}; got {methods!r}"
+            f"--methods must name some of {', '.join(sorted(KNOWN_METHODS))}; got {methods!r}"
         )
 
     model = build_model(cfg.model)

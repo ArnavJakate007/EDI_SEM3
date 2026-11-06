@@ -70,7 +70,15 @@ CATEGORY_DISCLAIMER = (
 )
 
 DEFAULT_METHODS: tuple[str, ...] = ("model", "linear", "farneback")
-_BASELINE_NAMES = frozenset({"linear", "farneback"})
+#: "tvl1" is deliberately NOT in DEFAULT_METHODS: it must be requested explicitly via
+#: --methods, so adding it cannot silently change the cost or output of any existing
+#: or future unflagged `evaluate` call.
+_BASELINE_NAMES = frozenset({"linear", "farneback", "tvl1"})
+#: Every name `--methods` may ever accept, default or not. The CLI validates against
+#: this (not DEFAULT_METHODS) so a registered-but-non-default baseline like "tvl1" can
+#: actually be requested -- a real gap found 2026-10-26: the CLI's own check used to
+#: reject "tvl1" before it reached this module's evaluator, which does recognise it.
+KNOWN_METHODS: frozenset[str] = frozenset({"model"}) | _BASELINE_NAMES
 
 
 #: Cloud-top cooling thresholds from the convective-initiation literature, converted

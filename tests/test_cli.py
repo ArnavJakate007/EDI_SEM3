@@ -174,6 +174,36 @@ def test_evaluate_can_score_the_model_alone(tmp_path):
     assert report["config"]["provenance"]["n_scored"] == 2
 
 
+def test_evaluate_can_request_tvl1_though_it_is_not_a_default_method(tmp_path):
+    """TV-L1 is registered as a baseline but deliberately excluded from
+    DEFAULT_METHODS. A 2026-10-26 audit found the CLI's own --methods validation
+    checked against DEFAULT_METHODS rather than the full method registry, which
+    would have rejected this call before it ever reached the evaluator."""
+    import json
+
+    config = _write_config(tmp_path)
+    checkpoint = save_checkpoint(tmp_path / "m.pt", model=build_model(CFG), epoch=0,
+                                 best_metric=0.0)
+    assert runner.invoke(app, ["prepare", "--config", str(config)]).exit_code == 0
+    out = tmp_path / "with_tvl1.json"
+    result = runner.invoke(app, [
+        "evaluate", "--config", str(config), "--checkpoint", str(checkpoint),
+        "--out", str(out), "--device", "cpu", "--limit", "2", "--methods", "model,tvl1",
+    ])
+    assert result.exit_code == 0, result.output
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert {s["method"] for s in report["samples"]} == {"model", "tvl1"}
+
+
+def test_evaluate_default_methods_are_unchanged_by_adding_tvl1(tmp_path):
+    """Registering tvl1 as a known method must not add it to the default set: an
+    unflagged `evaluate` call must cost and score exactly what it always did."""
+    from sattsr.eval.report import DEFAULT_METHODS
+
+    assert "tvl1" not in DEFAULT_METHODS
+    assert DEFAULT_METHODS == ("model", "linear", "farneback")
+
+
 def test_evaluate_refuses_an_unknown_method(tmp_path):
     config = _write_config(tmp_path)
     checkpoint = save_checkpoint(tmp_path / "m.pt", model=build_model(CFG), epoch=0,
