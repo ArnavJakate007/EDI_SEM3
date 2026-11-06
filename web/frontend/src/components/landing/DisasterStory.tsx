@@ -1,47 +1,68 @@
-import { motion } from "framer-motion";
-import assamPhoto1 from "../../assets/landing/disaster-assam.jpg";
-import assamPhoto2 from "../../assets/landing/disaster-assam-2.jpg";
-import himachalPhoto from "../../assets/landing/disaster-himachal.jpg";
-import nepalPhoto1 from "../../assets/landing/disaster-nepal-1.jpg";
-import nepalPhoto2 from "../../assets/landing/disaster-nepal-2.jpg";
-import nepalPhoto3 from "../../assets/landing/disaster-nepal-3.jpg";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useEffect, useRef } from "react";
+import assamRescue from "../../assets/landing/disasters/assam/flood-rescue-operation.jpg";
+import assamSubmerged from "../../assets/landing/disasters/assam/submerged-settlement.jpg";
+import assamWide from "../../assets/landing/disasters/assam/wider-regional-inundation.jpg";
+import nepalAerial from "../../assets/landing/disasters/nepal/aerial-affected-settlement.jpg";
+import nepalBridge from "../../assets/landing/disasters/nepal/bridge-damaged-infrastructure.jpg";
+import nepalDebris from "../../assets/landing/disasters/nepal/settlement-debris-flow.jpg";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
-import { DISASTER_CARDS, DISASTER_INTRO } from "./content";
-import { DisasterCard } from "./DisasterCard";
+import { GROUND_PHOTO_DISCLAIMER, OBSERVATION_GAP_INTRO, REGION_EXAMPLES } from "./content";
+import { RegionComposition, type RegionImage } from "./RegionComposition";
 
-// Matched to DISASTER_CARDS by index. More than one photo per place renders
-// as a small prev/next carousel (DisasterCard) instead of a single image.
-const PHOTOS = [
-  [nepalPhoto1, nepalPhoto2, nepalPhoto3],
-  [assamPhoto1, assamPhoto2],
-  [himachalPhoto],
+gsap.registerPlugin(ScrollTrigger);
+
+const NEPAL_IMAGES: RegionImage[] = [
+  { src: nepalDebris, alt: "Aerial view of a Nepali river-valley settlement, multi-storey buildings partially buried under flood debris and mud." },
+  { src: nepalAerial, alt: "Aerial view of a flood-affected Nepali town beside a wide, debris-filled river channel." },
+  { src: nepalBridge, alt: "A steel truss bridge collapsed into a fast-moving, debris-laden river, with damaged riverside buildings alongside." },
+];
+
+const ASSAM_IMAGES: RegionImage[] = [
+  { src: assamSubmerged, alt: "A family crosses floodwater by small boat past partially submerged thatched structures in Assam." },
+  { src: assamRescue, alt: "Uniformed rescue personnel in an inflatable boat approach flood-affected residents standing in waist-deep water." },
+  { src: assamWide, alt: "Aerial view of a riverside Assam town with extensive floodwater surrounding homes and trees across a wide area." },
 ];
 
 export function DisasterStory() {
   const reducedMotion = usePrefersReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+
+  // GSAP/ScrollTrigger owns this section-level reveal choreography; Framer
+  // Motion (inside RegionComposition) separately owns the image-crossfade
+  // interaction -- the two never animate the same element.
+  useEffect(() => {
+    if (reducedMotion || !sectionRef.current) return;
+    const root = sectionRef.current;
+
+    const tl = gsap.timeline({
+      scrollTrigger: { trigger: root, start: "top 75%", end: "bottom 60%", scrub: 0.6 },
+    });
+    tl.from(root.querySelector(".disaster-story__eyebrow"), { opacity: 0, y: 12 })
+      .from(root.querySelector(".disaster-story__headline"), { opacity: 0, y: 20 }, "<0.1")
+      .from(root.querySelector(".disaster-story__body"), { opacity: 0, y: 12 }, "<0.2")
+      .from(root.querySelector('[data-region="nepal"]'), { opacity: 0, y: 32 }, "<0.2")
+      .from(root.querySelectorAll('[data-region="nepal"] .region-composition__thumb'), { opacity: 0, y: 16, stagger: 0.08 }, "<0.15")
+      .from(root.querySelector('[data-region="assam"]'), { opacity: 0, y: 32 }, "<0.3")
+      .from(root.querySelectorAll('[data-region="assam"] .region-composition__thumb'), { opacity: 0, y: 16, stagger: 0.08 }, "<0.15");
+
+    return () => {
+      tl.scrollTrigger?.kill();
+      tl.kill();
+    };
+  }, [reducedMotion]);
 
   return (
-    <motion.section
-      className="disaster-story"
-      initial={reducedMotion ? false : { opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.4 }}
-    >
-      <p className="label">{DISASTER_INTRO.eyebrow}</p>
-      <h2>{DISASTER_INTRO.headline}</h2>
-      <p className="disaster-story__body">{DISASTER_INTRO.body}</p>
+    <section className="disaster-story" ref={sectionRef}>
+      <p className="disaster-story__eyebrow label">{OBSERVATION_GAP_INTRO.eyebrow}</p>
+      <h2 className="disaster-story__headline">{OBSERVATION_GAP_INTRO.headline}</h2>
+      <p className="disaster-story__body muted">{OBSERVATION_GAP_INTRO.body}</p>
 
-      <div className="disaster-story__cards">
-        {DISASTER_CARDS.map((card, index) => (
-          <DisasterCard
-            key={card.place}
-            card={card}
-            photos={PHOTOS[index % PHOTOS.length]}
-            delay={index * 0.15}
-            reducedMotion={reducedMotion}
-          />
-        ))}
-      </div>
-    </motion.section>
+      <RegionComposition region={REGION_EXAMPLES[0]} images={NEPAL_IMAGES} />
+      <RegionComposition region={REGION_EXAMPLES[1]} images={ASSAM_IMAGES} reverse />
+
+      <p className="disaster-story__disclaimer small muted">{GROUND_PHOTO_DISCLAIMER}</p>
+    </section>
   );
 }

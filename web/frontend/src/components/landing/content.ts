@@ -9,9 +9,11 @@ export interface HeroStat {
   value: string;
 }
 
-export interface DisasterCard {
+export interface RegionExample {
+  number: string;
   place: string;
-  caption: string;
+  label: string;
+  description: string;
 }
 
 export const HERO_TITLE = "sattsr";
@@ -42,24 +44,40 @@ export const PROBLEM: StoryCopy = {
     "next real image arrives, the window to see what's unfolding has already closed.",
 };
 
-export const DISASTER_INTRO: StoryCopy = {
-  eyebrow: "Why this matters now",
-  headline: "This isn't hypothetical.",
+export const OBSERVATION_GAP_INTRO = {
+  eyebrow: "The observation gap / 01",
+  headline: "The atmosphere doesn't wait for the next scan.",
   body:
-    "Nepal's glacial lake outburst floods, Assam's monsoon flooding, and Himachal " +
-    "Pradesh's landslides are recurring, well-documented events, not edge cases. All " +
-    "three move on timescales of minutes to hours. A geostationary satellite checking " +
-    "in every 30 minutes can miss the shape of the event entirely, not just a few " +
-    "frames of it.",
+    "Geophysical and atmospheric events evolve continuously. Yet satellite observations " +
+    "arrive at discrete intervals. Between successive observations, important changes " +
+    "can remain temporally unresolved.",
 };
 
-// Real event photos (see components/landing/DisasterStory.tsx for the image imports,
-// matched to these by index) -- not stock or illustrative images.
-export const DISASTER_CARDS: DisasterCard[] = [
-  { place: "Nepal", caption: "Flash flooding and debris flow can engulf a town faster than a 30-minute check-in can catch." },
-  { place: "Assam", caption: "Monsoon river flooding: recurring, seasonal, and slow to recede once it arrives." },
-  { place: "Himachal Pradesh", caption: "Landslides triggered by heavy rain move in minutes, with no warning frame in between." },
+// Real event photos (see components/landing/DisasterStory.tsx for the image imports).
+// Ground-level photography, not satellite imagery -- see GROUND_PHOTO_DISCLAIMER.
+export const REGION_EXAMPLES: RegionExample[] = [
+  {
+    number: "01",
+    place: "Nepal",
+    label: "Glacial outburst flooding & debris flow",
+    description:
+      "Rapid flooding and debris movement can transform mountain settlements and river " +
+      "systems over short timescales.",
+  },
+  {
+    number: "02",
+    place: "Assam",
+    label: "Monsoon-driven river flooding",
+    description:
+      "Seasonal river flooding evolves across large areas, making temporal observation " +
+      "important for understanding how inundation develops.",
+  },
 ];
+
+export const GROUND_PHOTO_DISCLAIMER =
+  "Ground-level photographs, not satellite imagery. They establish why temporal resolution " +
+  "matters — they are not evidence of sattsr's performance, not model output, and not proof " +
+  "the system observed these specific events.";
 
 export const SOLUTION: StoryCopy = {
   eyebrow: "The solution",

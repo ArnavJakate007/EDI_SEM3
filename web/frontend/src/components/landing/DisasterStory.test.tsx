@@ -1,32 +1,30 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { DISASTER_CARDS, DISASTER_INTRO } from "./content";
+import { GROUND_PHOTO_DISCLAIMER, OBSERVATION_GAP_INTRO, REGION_EXAMPLES } from "./content";
 import { DisasterStory } from "./DisasterStory";
-
-class MockIntersectionObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-// @ts-expect-error -- test-only stub, not a full IntersectionObserver implementation
-window.IntersectionObserver = MockIntersectionObserver;
 
 afterEach(cleanup);
 
-test("renders the intro and every disaster card", () => {
+test("renders the headline, intro, both region compositions, and the ground-photo disclaimer", () => {
   render(<DisasterStory />);
-  expect(screen.getByRole("heading", { name: DISASTER_INTRO.headline })).toBeTruthy();
-  expect(screen.getByText(DISASTER_INTRO.body)).toBeTruthy();
-  for (const card of DISASTER_CARDS) {
-    expect(screen.getByRole("heading", { name: card.place })).toBeTruthy();
-    expect(screen.getByText(card.caption)).toBeTruthy();
+  // The headline is split into per-word spans for the GSAP reveal, and is
+  // visually uppercased via CSS (text-transform), which some accessible-name
+  // computations fold in -- so compare textContent directly rather than via
+  // getByRole's `name` option, to stay independent of that CSS state.
+  const heading = screen.getByRole("heading", { level: 2 });
+  expect(heading.textContent).toBe(OBSERVATION_GAP_INTRO.headline);
+  expect(screen.getByText(OBSERVATION_GAP_INTRO.body)).toBeTruthy();
+  for (const region of REGION_EXAMPLES) {
+    expect(screen.getByRole("heading", { name: region.place })).toBeTruthy();
+    expect(screen.getByText(region.label)).toBeTruthy();
+    expect(screen.getByText(region.description)).toBeTruthy();
   }
+  expect(screen.getByText(GROUND_PHOTO_DISCLAIMER)).toBeTruthy();
 });
 
-test("the Nepal card's carousel advances through its three photos", () => {
+test("renders no carousel arrows or counters", () => {
   render(<DisasterStory />);
-  expect(screen.getByText("1 / 3")).toBeTruthy();
-  const [nextButton] = screen.getAllByRole("button", { name: "Next photo" });
-  fireEvent.click(nextButton);
-  expect(screen.getByText("2 / 3")).toBeTruthy();
+  expect(screen.queryByText(/^\d+\s*\/\s*\d+$/)).toBeNull();
+  expect(screen.queryByLabelText("Next photo")).toBeNull();
+  expect(screen.queryByLabelText("Previous photo")).toBeNull();
 });
