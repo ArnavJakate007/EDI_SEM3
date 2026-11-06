@@ -1,15 +1,20 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
+import ctaBackdrop from "../../assets/landing/recon-t2.jpg";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 import { CTA_BODY, CTA_BUTTON_LABEL, CTA_HEADLINE, CTA_SECONDARY_LABEL } from "./content";
-import { HeroStatic } from "./HeroStatic";
 
+// A real GOES-19 observation, not the hero's own globe/assets (the hero is
+// out of scope for this redesign) -- muted and overlaid, atmospheric rather
+// than another data presentation.
 export function Cta() {
   const reducedMotion = usePrefersReducedMotion();
 
   return (
     <section className="cta">
-      <HeroStatic />
+      <div className={`cta__backdrop${reducedMotion ? " cta__backdrop--still" : ""}`}>
+        <img src={ctaBackdrop} alt="" aria-hidden="true" />
+      </div>
       <motion.h2
         initial={reducedMotion ? false : { opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}

@@ -1052,9 +1052,9 @@
   align-items: baseline;
   gap: var(--space-1) var(--space-2);
   padding: var(--space-2);
-  border-radius: var(--radius-sm, 8px);
   border: 1px solid var(--border);
-  background: var(--surface);
+  border-left: 2px solid var(--border);
+  background: var(--landing-bg-2, var(--bg));
   color: var(--text-muted);
   font-family: var(--font-body);
   text-align: left;
@@ -1062,7 +1062,7 @@
 }
 
 .landing .research-findings__item[data-active="true"] {
-  border-color: var(--model);
+  border-left-color: var(--model);
   color: var(--text);
 }
 
@@ -1087,8 +1087,7 @@
   margin: 0;
   padding: var(--space-3);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md, 16px);
-  background: var(--surface);
+  background: var(--landing-bg-2, var(--bg));
 }
 
 .landing .research-findings__detail dt {
@@ -1130,18 +1129,43 @@
 .landing .limitations__matrix {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
   text-align: left;
 }
 
+/* Compact by default, expandable -- a native <details>/<summary> accordion
+   rather than always-visible stacked disclaimer cards. */
 .landing .limitations__row {
+  border-top: 1px solid var(--border);
+}
+
+.landing .limitations__row:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.landing .limitations__summary {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
   gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md, 16px);
-  background: var(--surface);
+  padding: var(--space-2) 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.landing .limitations__summary::-webkit-details-marker {
+  display: none;
+}
+
+.landing .limitations__summary::after {
+  content: "+";
+  grid-column: 3;
+  grid-row: 1;
+  color: var(--model);
+  font-family: var(--font-mono, monospace);
+}
+
+.landing .limitations__row[open] .limitations__summary::after {
+  content: "\2212";
 }
 
 .landing .limitations__number {
@@ -1149,27 +1173,25 @@
   font-size: 1.1rem;
 }
 
-.landing .limitations__content h3 {
-  margin: 0 0 var(--space-1);
-  font-size: 1.15rem;
-}
-
-.landing .limitations__content p {
-  margin: 0 0 var(--space-2);
-}
-
-.landing .limitations__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: baseline;
+.landing .limitations__summary h3 {
+  margin: 0;
+  font-size: 1rem;
 }
 
 .landing .limitations__status {
+  grid-column: 2 / -1;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--model);
+  color: var(--text-muted);
+}
+
+.landing .limitations__content {
+  padding: 0 0 var(--space-3) calc(1.1rem + var(--space-3));
+}
+
+.landing .limitations__content p {
+  margin: 0 0 var(--space-1);
 }
 
 .landing .limitations__doc {
@@ -1177,8 +1199,16 @@
 }
 
 @media (max-width: 560px) {
-  .landing .limitations__row {
-    grid-template-columns: 1fr;
+  .landing .limitations__summary {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .landing .limitations__status {
+    grid-column: 1 / -1;
+  }
+
+  .landing .limitations__content {
+    padding-left: 0;
   }
 }
 
@@ -1193,6 +1223,45 @@
   justify-content: center;
   gap: var(--space-3);
   text-align: center;
+  overflow: hidden;
+}
+
+/* A real observation, muted and slowly drifting behind the copy -- not
+   another data presentation, just atmosphere. */
+.landing .cta__backdrop {
+  position: absolute;
+  inset: -5%;
+  z-index: 0;
+}
+
+.landing .cta__backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 20%, transparent) 45%, var(--bg) 100%),
+    radial-gradient(ellipse 85% 75% at 50% 45%, transparent 0%, var(--bg) 95%);
+}
+
+.landing .cta__backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(0.25) brightness(0.85) contrast(1.05);
+  animation: cta-drift 40s ease-in-out infinite alternate;
+}
+
+.landing .cta__backdrop--still img {
+  animation: none;
+}
+
+@keyframes cta-drift {
+  from {
+    transform: scale(1) translate(0, 0);
+  }
+  to {
+    transform: scale(1.08) translate(-1%, -1%);
+  }
 }
 
 .landing .cta h2 {

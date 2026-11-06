@@ -13,7 +13,7 @@ export function Limitations() {
 
       <div className="limitations__matrix">
         {LIMITATIONS.map((item, index) => (
-          <motion.div
+          <motion.details
             className="limitations__row"
             key={item.number}
             initial={reducedMotion ? false : { opacity: 0, y: 16 }}
@@ -21,16 +21,16 @@ export function Limitations() {
             viewport={{ once: true, amount: 0.4 }}
             transition={{ delay: reducedMotion ? 0 : index * 0.1 }}
           >
-            <span className="limitations__number mono">{item.number}</span>
-            <div className="limitations__content">
+            <summary className="limitations__summary">
+              <span className="limitations__number mono">{item.number}</span>
               <h3>{item.title}</h3>
+              <span className="limitations__status">{item.status}</span>
+            </summary>
+            <div className="limitations__content">
               <p className="muted">{item.explanation}</p>
-              <div className="limitations__meta">
-                <span className="limitations__status">{item.status}</span>
-                <span className="limitations__doc mono small">{item.doc}</span>
-              </div>
+              <span className="limitations__doc mono small">{item.doc}</span>
             </div>
-          </motion.div>
+          </motion.details>
         ))}
       </div>
     </section>
