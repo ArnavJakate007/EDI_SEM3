@@ -171,14 +171,22 @@ export const H1PRIME_NOTE =
 export const EFFICIENCY_RESULT = {
   headline: "1.13M",
   sub: "parameters in the shipping configuration",
-  ablation:
-    "Width ablation: 64 → 32 channels, −64% parameters, mean difference +0.0052 K — inside the " +
-    "pre-registered 0.0192 K non-inferiority margin.",
+  ablation: "Width ablation: 64 → 32 channels, −64% parameters.",
+  // Numeric values behind the gauge in Evidence's efficiency module -- same
+  // figures as `ablation`, parsed once here rather than re-derived from text.
+  measuredDelta: 0.0052,
+  measuredDeltaLabel: "+0.0052 K",
+  nonInferiorityMargin: 0.0192,
+  nonInferiorityMarginLabel: "0.0192 K",
 };
 
 export const UNCERTAINTY_RESULT = {
   calibrationError: "0.125 K",
   zSpread: "1.036",
+  // Numeric scale for Evidence's z-spread gauge: ideal calibration = 1.0.
+  zSpreadValue: 1.036,
+  zSpreadIdeal: 1.0,
+  zSpreadDomain: [0.8, 1.3] as [number, number],
   pixelCount: "59,062,500 held-out pixels",
   note: "Existing reported calibration result, pending its clean-split rerun (pre-registered; the current figure predates the clean split).",
 };
