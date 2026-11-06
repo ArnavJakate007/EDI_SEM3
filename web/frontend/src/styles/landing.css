@@ -107,8 +107,16 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin: 0;
+}
+
+.landing .hero__samples figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
 }
 
 .landing .hero__samples img {
@@ -116,11 +124,6 @@
   aspect-ratio: 4 / 3;
   object-fit: cover;
   border: 1px solid var(--text-muted);
-  margin-left: calc(-1 * var(--space-2));
-}
-
-.landing .hero__samples img + img {
-  margin-top: -36px;
 }
 
 .landing .hero__samples figcaption {
@@ -180,14 +183,14 @@
 
 .landing .disaster-card__photo {
   aspect-ratio: 16 / 9;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
   background: color-mix(in srgb, var(--model) 10%, var(--bg));
-  color: var(--text-muted);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+}
+
+.landing .disaster-card__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .landing .disaster-card h3 {

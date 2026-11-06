@@ -33,7 +33,10 @@ export const HERO_STATS: HeroStat[] = [
 // Real model output, not India coverage: INSAT-3DR/3DS ingestion is still blocked on
 // MOSDAC access (0 frames, see context.md). Labelled honestly rather than claimed as
 // India imagery — swap in real INSAT frames once that access lands.
-export const HERO_SAMPLE_CAPTION = "GOES-19 thermal-IR, real observation";
+export const HERO_SAMPLE_CAPTION_REAL = "GOES-19 thermal-IR — real observation";
+// Procedurally generated, stylised after the real GOES-19 frames. Not real satellite
+// data. Swap for a real INSAT-3DR/3DS frame once MOSDAC access lands.
+export const HERO_SAMPLE_CAPTION_ILLUSTRATIVE = "India coverage — illustrative, pending real INSAT data";
 
 export const PROBLEM: StoryCopy = {
   eyebrow: "The problem",
@@ -49,18 +52,19 @@ export const DISASTER_INTRO: StoryCopy = {
   eyebrow: "Why this matters now",
   headline: "This isn't hypothetical.",
   body:
-    "Nepal's glacial lake outburst floods and Assam's monsoon flooding are recurring, " +
-    "well-documented events, not edge cases. Both move on timescales of minutes to " +
-    "hours. A geostationary satellite checking in every 30 minutes can miss the shape " +
-    "of the event entirely, not just a few frames of it.",
+    "Nepal's glacial lake outburst floods, Assam's monsoon flooding, and Himachal " +
+    "Pradesh's landslides are recurring, well-documented events, not edge cases. All " +
+    "three move on timescales of minutes to hours. A geostationary satellite checking " +
+    "in every 30 minutes can miss the shape of the event entirely, not just a few " +
+    "frames of it.",
 };
 
-// Placeholder: real photos of specific Nepal/Assam events pending sourcing. Keep the
-// `image` field optional so DisasterCard can render a clearly-labelled placeholder
-// instead of a broken image until real ones are supplied.
+// Real event photos (see components/landing/DisasterStory.tsx for the image imports,
+// matched to these by index) -- not stock or illustrative images.
 export const DISASTER_CARDS: DisasterCard[] = [
-  { place: "Nepal", caption: "Glacial lake outburst floods: fast-onset, minutes to hours." },
-  { place: "Assam", caption: "Monsoon river flooding: recurring, seasonal, and fast-moving." },
+  { place: "Nepal", caption: "Flash flooding and debris flow can engulf a town faster than a 30-minute check-in can catch." },
+  { place: "Assam", caption: "Monsoon river flooding: recurring, seasonal, and slow to recede once it arrives." },
+  { place: "Himachal Pradesh", caption: "Landslides triggered by heavy rain move in minutes, with no warning frame in between." },
 ];
 
 export const SOLUTION: StoryCopy = {

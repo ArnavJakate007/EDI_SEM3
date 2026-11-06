@@ -1,10 +1,12 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Component, lazy, Suspense, useRef, type ReactNode } from "react";
 import frameA from "../../assets/landing/frame-a.jpg";
-import frameB from "../../assets/landing/frame-b.jpg";
+import indiaIllustrative from "../../assets/landing/india-illustrative.jpg";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 import { hasWebGL, shouldShowGlobe } from "../../lib/webgl";
-import { HERO_SAMPLE_CAPTION, HERO_STATS, HERO_TAGLINE, HERO_TITLE } from "./content";
+import {
+  HERO_SAMPLE_CAPTION_ILLUSTRATIVE, HERO_SAMPLE_CAPTION_REAL, HERO_STATS, HERO_TAGLINE, HERO_TITLE,
+} from "./content";
 import { HeroStatic } from "./HeroStatic";
 
 const Globe = lazy(() => import("./Globe"));
@@ -29,8 +31,9 @@ export function Hero() {
   const heroRef = useRef<HTMLElement | null>(null);
 
   // As the hero scrolls out, its content fades and lifts slightly faster than the
-  // scroll itself -- the one piece of "scroll is doing something" feedback visible
-  // before any other section has entered the viewport.
+  // scroll itself, and the globe itself picks up extra rotation proportional to
+  // the same progress (passed into Globe below) -- scrolling visibly drives it,
+  // not just an ambient idle spin.
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
   const contentOpacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
   const contentY = useTransform(scrollYProgress, [0, 1], [0, -80]);
@@ -44,7 +47,7 @@ export function Hero() {
         {showGlobe ? (
           <GlobeErrorBoundary>
             <Suspense fallback={<HeroStatic />}>
-              <Globe />
+              <Globe scrollProgress={reducedMotion ? undefined : scrollYProgress} />
             </Suspense>
           </GlobeErrorBoundary>
         ) : (
@@ -70,11 +73,16 @@ export function Hero() {
           ))}
         </dl>
 
-        <figure className="hero__samples">
-          <img src={frameA} alt="" />
-          <img src={frameB} alt="" />
-          <figcaption>{HERO_SAMPLE_CAPTION}</figcaption>
-        </figure>
+        <div className="hero__samples">
+          <figure>
+            <img src={frameA} alt="" />
+            <figcaption>{HERO_SAMPLE_CAPTION_REAL}</figcaption>
+          </figure>
+          <figure>
+            <img src={indiaIllustrative} alt="" />
+            <figcaption>{HERO_SAMPLE_CAPTION_ILLUSTRATIVE}</figcaption>
+          </figure>
+        </div>
       </motion.div>
 
       <span className="hero__scroll-cue" aria-hidden="true">Scroll</span>

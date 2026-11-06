@@ -1,6 +1,12 @@
 import { motion } from "framer-motion";
+import assamPhoto from "../../assets/landing/disaster-assam.jpg";
+import himachalPhoto from "../../assets/landing/disaster-himachal.jpg";
+import nepalPhoto from "../../assets/landing/disaster-nepal.jpg";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 import { DISASTER_CARDS, DISASTER_INTRO } from "./content";
+
+// Matched to DISASTER_CARDS by index.
+const PHOTOS = [nepalPhoto, assamPhoto, himachalPhoto];
 
 export function DisasterStory() {
   const reducedMotion = usePrefersReducedMotion();
@@ -26,10 +32,8 @@ export function DisasterStory() {
             viewport={{ once: true, amount: 0.4 }}
             transition={{ delay: reducedMotion ? 0 : index * 0.15 }}
           >
-            {/* No real photo yet for this event -- see content.ts. A labelled
-                placeholder, not a broken image or a stand-in from elsewhere. */}
-            <div className="disaster-card__photo" aria-hidden="true">
-              <span>Photo pending</span>
+            <div className="disaster-card__photo">
+              <img src={PHOTOS[index % PHOTOS.length]} alt={`${card.place} disaster aftermath`} />
             </div>
             <h3>{card.place}</h3>
             <p>{card.caption}</p>
