@@ -701,6 +701,64 @@
   margin: var(--space-2) 0 0;
 }
 
+/* A real sattsr-vs-held-out-truth reveal slider, not a mockup -- both images
+   are the real API the dashboard uses (see HoldoutCompare in the component). */
+.landing .reconstruction-demo__compare {
+  max-width: 640px;
+  margin: var(--space-6) auto 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.landing .reconstruction-demo__compare-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1125 / 875;
+  overflow: hidden;
+  margin-top: var(--space-2);
+  border: 1px solid var(--border);
+  cursor: ew-resize;
+}
+
+.landing .reconstruction-demo__compare-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.landing .reconstruction-demo__compare-clip {
+  position: absolute;
+  inset: 0;
+}
+
+.landing .reconstruction-demo__compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--model);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.landing .reconstruction-demo__compare-frame + input[type="range"] {
+  width: 100%;
+  margin-top: var(--space-2);
+  accent-color: var(--model);
+}
+
+.landing .reconstruction-demo__compare-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 /* -------------------------------------------------------------- architecture */
 
 .landing .architecture {
@@ -838,13 +896,24 @@
   margin: 0;
 }
 
+/* A and C (each with a real chart/heatmap) are full-width rows of their own;
+   B and D (compact, text-led) share a row as an explicit pair -- not a
+   single 3-up grid relying on auto-placement to land two differently-sized
+   full-width modules and a half row correctly. */
 .landing .evidence__grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 1px;
   margin-top: var(--space-5, var(--space-4));
   background: var(--border);
   text-align: left;
+}
+
+.landing .evidence__grid-pair {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--border);
 }
 
 .landing .evidence__module {
@@ -855,7 +924,6 @@
 }
 
 .landing .evidence__module--dominant {
-  grid-column: 1 / -1;
   padding: var(--space-4);
 }
 
@@ -927,6 +995,70 @@
 .landing .evidence__scale {
   position: relative;
   margin: var(--space-2) 0;
+}
+
+.landing .evidence__uncertainty-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.landing .evidence__uncertainty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.landing .evidence__uncertainty-frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.landing .evidence__uncertainty-frame img,
+.landing .evidence__uncertainty-frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.landing .evidence__uncertainty-status {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: var(--space-2);
+  text-align: center;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+.landing .evidence__uncertainty-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.landing .evidence__uncertainty-legend-bar {
+  flex: 1;
+  max-width: 160px;
+  height: 6px;
+  border-radius: 3px;
+}
+
+@media (max-width: 760px) {
+  .landing .evidence__uncertainty-layout {
+    grid-template-columns: 1fr;
+  }
 }
 
 .landing .evidence__gauge-track {
@@ -1015,7 +1147,7 @@
 }
 
 @media (max-width: 860px) {
-  .landing .evidence__grid {
+  .landing .evidence__grid-pair {
     grid-template-columns: 1fr;
   }
 }

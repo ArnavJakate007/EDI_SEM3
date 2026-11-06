@@ -5,12 +5,12 @@ import {
   EFFICIENCY_RESULT, EVIDENCE_INTRO, H1PRIME_NOTE, H1PRIME_RESULTS, UNCERTAINTY_RESULT,
   WIND_VALIDATION_NOTE, WIND_VALIDATION_STEPS,
 } from "./content";
+import { UncertaintyHeatmap } from "./UncertaintyHeatmap";
 
-// Real figures only -- every chart below reads a number straight out of
-// content.ts. No per-pixel uncertainty raster exists in the project's run
-// output (checked runs/goes19-variance and runs/variance before writing
-// this), so there is no honest heatmap-on-imagery to draw; the uncertainty
-// module instead charts the real calibration scalar the project does have.
+// Real figures only. Module C's heatmap fetches the model's actual predicted
+// sigma field live from the same API the dashboard uses (runs/goes19-variance,
+// made with the variance checkpoint) -- see UncertaintyHeatmap. Every other
+// number below reads straight out of content.ts; none of it is invented.
 
 function H1PrimeChart() {
   const max = 0.1; // headroom above the largest real value, +0.079 K
@@ -113,33 +113,40 @@ export function Evidence() {
           <p className="muted small">{H1PRIME_NOTE}</p>
         </motion.div>
 
-        <motion.div className="evidence__module" {...reveal}>
-          <h3>B. Model efficiency</h3>
-          <span className="evidence__module-headline">{EFFICIENCY_RESULT.headline}</span>
-          <span className="evidence__module-sub muted small">{EFFICIENCY_RESULT.sub}</span>
-          <EfficiencyGauge />
-          <p className="muted small">{EFFICIENCY_RESULT.ablation}</p>
-        </motion.div>
+        <div className="evidence__grid-pair">
+          <motion.div className="evidence__module" {...reveal}>
+            <h3>B. Model efficiency</h3>
+            <span className="evidence__module-headline">{EFFICIENCY_RESULT.headline}</span>
+            <span className="evidence__module-sub muted small">{EFFICIENCY_RESULT.sub}</span>
+            <EfficiencyGauge />
+            <p className="muted small">{EFFICIENCY_RESULT.ablation}</p>
+          </motion.div>
 
-        <motion.div className="evidence__module" {...reveal}>
+          <motion.div className="evidence__module" {...reveal}>
+            <h3>D. Independent validation</h3>
+            <ol className="evidence__wind-steps">
+              {WIND_VALIDATION_STEPS.map((step, i) => (
+                <li key={step}>
+                  <span className="evidence__wind-step-chip">{step}</span>
+                  {i < WIND_VALIDATION_STEPS.length - 1 && <i className="evidence__wind-step-connector" aria-hidden="true" />}
+                </li>
+              ))}
+            </ol>
+            <p className="muted small">{WIND_VALIDATION_NOTE}</p>
+          </motion.div>
+        </div>
+
+        <motion.div className="evidence__module evidence__module--dominant" {...reveal}>
           <h3>C. Uncertainty estimation</h3>
-          <span className="evidence__module-headline">{UNCERTAINTY_RESULT.calibrationError}</span>
-          <span className="evidence__module-sub muted small">Calibration error</span>
-          <ZSpreadScale />
-          <p className="muted small">{UNCERTAINTY_RESULT.pixelCount}. {UNCERTAINTY_RESULT.note}</p>
-        </motion.div>
-
-        <motion.div className="evidence__module" {...reveal}>
-          <h3>D. Independent validation</h3>
-          <ol className="evidence__wind-steps">
-            {WIND_VALIDATION_STEPS.map((step, i) => (
-              <li key={step}>
-                <span className="evidence__wind-step-chip">{step}</span>
-                {i < WIND_VALIDATION_STEPS.length - 1 && <i className="evidence__wind-step-connector" aria-hidden="true" />}
-              </li>
-            ))}
-          </ol>
-          <p className="muted small">{WIND_VALIDATION_NOTE}</p>
+          <div className="evidence__uncertainty-layout">
+            <UncertaintyHeatmap />
+            <div>
+              <span className="evidence__module-headline">{UNCERTAINTY_RESULT.calibrationError}</span>
+              <span className="evidence__module-sub muted small">Calibration error</span>
+              <ZSpreadScale />
+              <p className="muted small">{UNCERTAINTY_RESULT.pixelCount}. {UNCERTAINTY_RESULT.note}</p>
+            </div>
+          </div>
         </motion.div>
       </div>
     </section>

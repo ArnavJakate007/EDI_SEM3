@@ -112,6 +112,21 @@ export const THERMAL_LEGEND = {
   label: "Brightness temperature",
 };
 
+// A real holdout frame: this observation was withheld from the model during
+// inference and used only afterward to check the reconstruction against it.
+// Same run and timestamp the live uncertainty heatmap in Evidence uses.
+export const HOLDOUT_COMPARE = {
+  eyebrow: "Model vs. the held-out truth",
+  runId: "goes19-variance",
+  frameIndex: 1,
+  timestamp: "2025-01-05 00:10:20 UTC",
+  modelLabel: "sattsr reconstruction",
+  truthLabel: "held-out truth",
+  note:
+    "This observation was withheld from the model and used only to check the reconstruction " +
+    "against it afterward. Drag to compare.",
+};
+
 // -------------------------------------------------------------- architecture
 export interface ArchNode {
   id: string;
