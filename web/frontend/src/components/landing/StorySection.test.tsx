@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 test("renders eyebrow, headline and body", () => {
-  render(<StorySection copy={PROBLEM} />);
+  render(<StorySection copy={PROBLEM} zone="problem" />);
   expect(screen.getByText(PROBLEM.eyebrow)).toBeTruthy();
   expect(screen.getByRole("heading", { name: PROBLEM.headline })).toBeTruthy();
   expect(screen.getByText(PROBLEM.body)).toBeTruthy();
@@ -32,7 +32,7 @@ test("renders immediately visible (no animated-in opacity) when reduced motion i
     addEventListener() {},
     removeEventListener() {},
   })) as unknown as typeof window.matchMedia;
-  render(<StorySection copy={PROBLEM} />);
+  render(<StorySection copy={PROBLEM} zone="problem" />);
   const section = screen.getByRole("heading", { name: PROBLEM.headline }).closest("section");
   expect(section?.getAttribute("style") ?? "").not.toContain("opacity: 0");
 });

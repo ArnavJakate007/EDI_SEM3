@@ -19,7 +19,7 @@ const CAMERA_END_Z = 4.2;
 // Classic view-angle (Fresnel) atmosphere rim glow: brightest at the grazing
 // edge of the sphere, fading toward the center, rendered on the sphere's
 // inside (BackSide) with additive blending so it only ever adds light.
-// Colour matches the design system's primary (cyan) accent.
+// Colour matches the Hero / "Deep Space" zone accent, #83B7FF.
 const ATMOSPHERE_VERTEX = /* glsl */ `
   varying vec3 vNormal;
   void main() {
@@ -31,7 +31,7 @@ const ATMOSPHERE_FRAGMENT = /* glsl */ `
   varying vec3 vNormal;
   void main() {
     float intensity = pow(0.65 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.2);
-    gl_FragColor = vec4(0.271, 0.851, 0.910, 1.0) * intensity;
+    gl_FragColor = vec4(0.514, 0.718, 1.0, 1.0) * intensity;
   }
 `;
 

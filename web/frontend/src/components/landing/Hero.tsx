@@ -5,7 +5,8 @@ import indiaIllustrative from "../../assets/landing/india-illustrative.jpg";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 import { hasWebGL, shouldShowGlobe } from "../../lib/webgl";
 import {
-  HERO_SAMPLE_CAPTION_ILLUSTRATIVE, HERO_SAMPLE_CAPTION_REAL, HERO_STATS, HERO_TAGLINE, HERO_TITLE,
+  HERO_HEADLINE, HERO_SAMPLE_CAPTION_ILLUSTRATIVE, HERO_SAMPLE_CAPTION_REAL, HERO_STATS, HERO_TAGLINE,
+  HERO_TITLE,
 } from "./content";
 import { HeroStatic } from "./HeroStatic";
 
@@ -59,8 +60,9 @@ export function Hero() {
         style={reducedMotion ? undefined : { opacity: contentOpacity, y: contentY }}
       >
         <div className="hero__text">
-          <h1>{HERO_TITLE}</h1>
-          <p>{HERO_TAGLINE}</p>
+          <h1 className="hero__wordmark">{HERO_TITLE}</h1>
+          <p className="hero__headline">{HERO_HEADLINE}</p>
+          <p className="hero__tagline">{HERO_TAGLINE}</p>
         </div>
 
         <dl className="hero__stats">

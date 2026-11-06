@@ -17,8 +17,9 @@ export interface RegionExample {
 }
 
 export const HERO_TITLE = "sattsr";
+export const HERO_HEADLINE = "The atmosphere never stops moving.";
 export const HERO_TAGLINE =
-  "Raises the effective cadence of geostationary thermal imagery from 30 minutes to 15 and 7.5.";
+  "SATTSR reconstructs the missing moments between geostationary thermal satellite observations.";
 
 export const HERO_STATS: HeroStat[] = [
   { label: "Cadence", value: "30 → 7.5 min" },
@@ -200,6 +201,7 @@ export const WIND_VALIDATION_NOTE =
 export interface ResearchFinding {
   id: string;
   question: string;
+  status: "accepted" | "rejected" | "incomplete" | "mixed";
   hypothesis: string;
   setup: string;
   result: string;
@@ -217,6 +219,7 @@ export const RESEARCH_FINDINGS: ResearchFinding[] = [
   {
     id: "h1-split",
     question: "Does the model beat Farnebäck on brightness-temperature error, out of sample?",
+    status: "mixed",
     hypothesis: "H1: yes, on the original 10-minute test split.",
     setup: "Pre-registered decision rule, 3 seeds, paired by split.",
     result: "H1 REJECTED on the 10-minute split (1 of 3 seeds met the rule). H1′, the confirmatory " +
@@ -228,6 +231,7 @@ export const RESEARCH_FINDINGS: ResearchFinding[] = [
   {
     id: "flow-source",
     question: "Does a learned optical-flow estimator (RAFT-lite) beat classical Farnebäck flow?",
+    status: "accepted",
     hypothesis: "A learned estimator should better capture atmospheric motion.",
     setup: "Three seeds, paired comparison on both the 10-minute and mesoscale splits.",
     result: "Classical Farnebäck won: +1.24 dB (10-minute split), +1.05 dB (mesoscale), all seeds positive.",
@@ -238,6 +242,7 @@ export const RESEARCH_FINDINGS: ResearchFinding[] = [
   {
     id: "tvl1",
     question: "Is TV-L1 flow (what WR-Net used) a better baseline than Farnebäck?",
+    status: "rejected",
     hypothesis: "TV-L1's smoothness prior should help on this data.",
     setup: "Same paired design as the primary flow-source comparison.",
     result: "Worse than both Farnebäck (0.95 K MAE) and linear interpolation (1.57 K), at 1.87 K MAE.",
@@ -248,6 +253,7 @@ export const RESEARCH_FINDINGS: ResearchFinding[] = [
   {
     id: "physics-gates",
     question: "Do simple physical models predict the brightness-temperature curvature between frames?",
+    status: "rejected",
     hypothesis: "G2/G2b/G3: a constant-rate or tropopause-relaxation model should fit the data.",
     setup: "Three pre-registered physics gates, each with a decision rule fixed before scoring.",
     result: "All rejected or inert: G2's source term is inert (determined by endpoints); G2b's curvature " +
@@ -259,6 +265,7 @@ export const RESEARCH_FINDINGS: ResearchFinding[] = [
   {
     id: "g4-multispectral",
     question: "Does multi-spectral input improve curvature predictability?",
+    status: "incomplete",
     hypothesis: "A CNN probe over multiple channels should beat a linear baseline.",
     setup: "Linear arm plus a deciding CNN arm.",
     result: "Incomplete: the linear arm ran (r 0.373→0.390); the deciding CNN arm never did.",
@@ -267,11 +274,60 @@ export const RESEARCH_FINDINGS: ResearchFinding[] = [
   },
 ];
 
-export const DOES_NOT_CLAIM = [
-  "Synthetic frames are not actual observations.",
-  "A denser output cadence does not, by itself, prove better temporal reconstruction.",
-  "INSAT/India validation is not complete — ingestion is blocked on MOSDAC access (0 frames).",
-  "The original H1 result on the 10-minute test split remains rejected.",
+export interface Limitation {
+  number: string;
+  title: string;
+  explanation: string;
+  status: string;
+  doc: string;
+}
+
+export const LIMITATIONS_INTRO: StoryCopy = {
+  eyebrow: "Mission boundary",
+  headline: "What we know. What remains unknown.",
+  body: "A research-status matrix, not a footnote disclaimer.",
+};
+
+export const LIMITATIONS: Limitation[] = [
+  {
+    number: "01",
+    title: "Synthetic frames are not actual observations.",
+    explanation:
+      "Every interpolated frame is written with an explicit synthetic=1 flag, enforced at the single " +
+      "file-writer every product passes through — there is no code path that emits an unmarked " +
+      "synthetic frame. It is decision-support augmentation, never a substitute for a measurement.",
+    status: "Enforced structurally",
+    doc: "src/sattsr/io/writer.py, docs/invention-disclosure.md",
+  },
+  {
+    number: "02",
+    title: "A denser output cadence does not, by itself, prove better reconstruction.",
+    explanation:
+      "A higher synthetic frame rate says nothing about whether the interpolated content is accurate. " +
+      "That claim rests on the H1′ MAE comparison and the calibration result, not on cadence alone.",
+    status: "Design principle",
+    doc: "context.md §8",
+  },
+  {
+    number: "03",
+    title: "INSAT/India validation is not complete.",
+    explanation:
+      "Real INSAT-3DR/3DS frames have not been ingested; the data order is blocked on MOSDAC access " +
+      "(0 frames to date). The India-coverage imagery shown elsewhere on this page is explicitly " +
+      "labelled illustrative for exactly this reason.",
+    status: "Blocked — external dependency",
+    doc: "context.md §6 (Open work)",
+  },
+  {
+    number: "04",
+    title: "The original H1 result remains rejected.",
+    explanation:
+      "On the 10-minute test split, H1 was rejected (1 of 3 seeds met the pre-registered rule). The " +
+      "confirmatory H1′ replication on mesoscale data was separately accepted 3 of 3 — that does not " +
+      "erase the H1 rejection. Both results stand in the record.",
+    status: "H1 rejected · H1′ accepted (separate pre-registration)",
+    doc: "docs/test-result.md, docs/h1prime-result.md",
+  },
 ];
 
 export const FOOTER_DESCRIPTION =

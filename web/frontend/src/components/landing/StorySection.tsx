@@ -2,12 +2,13 @@ import { motion } from "framer-motion";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 import type { StoryCopy } from "./content";
 
-export function StorySection({ copy }: { copy: StoryCopy }) {
+export function StorySection({ copy, zone }: { copy: StoryCopy; zone: "problem" | "solution" }) {
   const reducedMotion = usePrefersReducedMotion();
 
   return (
     <motion.section
       className="story-section"
+      data-zone={zone}
       initial={reducedMotion ? false : { opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.4 }}
