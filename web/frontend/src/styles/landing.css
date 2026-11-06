@@ -7,11 +7,10 @@
    while the dashboard outside .landing keeps its own. --landing-cyan and
    --landing-bg-2 are new, landing-only tokens with no dashboard equivalent. */
 .landing {
-  --bg: #050A12;
+  --bg: #050914;
   --landing-bg-2: #0A1420;
   --surface: #101D2A;
-  --model: #27B99A;
-  --landing-cyan: #45D9E8;
+  --model: #83B7FF;
   --text: #F1F5F9;
   --text-muted: #91A1B3;
   --border: #203344;
@@ -29,80 +28,103 @@
 }
 
 /* ------------------------------------------------- section-identity system */
-/* Eight distinct colour/typography environments ("The Spectrum of Observation"),
-   each a local override of --bg/--model(accent)/--font-display -- every rule
-   elsewhere in this file that reads those vars picks up the section it's
-   nested in automatically, no per-component colour logic needed. A radial
-   atmospheric tint (not a flat fill) gives each zone depth without a new
-   background-image asset per section. */
-
-.landing .hero {
-  --bg: #050B19;
-  --model: #83B7FF;
-  --font-display: "Space Grotesk", sans-serif;
-}
+/* One continuous deep-space foundation (--bg is never overridden below --
+   there is no "eight solid-colour backgrounds" rectangle pattern). Each
+   section instead gets its own --model (accent colour) only, used for small
+   details -- numbers, active states, borders -- and for a soft, large
+   ambient light pool that fades back into the shared --bg at its edges, so
+   adjacent sections blend rather than cut. Typography stays to the two
+   primary families (Space Grotesk display / Inter body) everywhere; no
+   per-section font swap. */
 
 .landing .story-section[data-zone="problem"],
 .landing .disaster-story {
-  --bg: #102C35;
   --model: #7EE0D2;
-  --font-display: "IBM Plex Sans", sans-serif;
 }
 
 .landing .story-section[data-zone="solution"],
 .landing .reconstruction-demo {
-  --bg: #10283E;
   --model: #45D9E8;
-  --font-display: "Rajdhani", sans-serif;
 }
 
 .landing .architecture {
-  --bg: #17152F;
   --model: #B7A8FF;
-  --font-display: "Space Mono", monospace;
 }
 
 .landing .evidence {
-  --bg: #38251B;
   --model: #F2B77D;
-  --font-display: "DM Sans", sans-serif;
 }
 
 .landing .research-findings {
-  --bg: #18352E;
   --model: #8FE0AF;
-  --font-display: "Source Serif 4", serif;
 }
 
 .landing .limitations {
-  --bg: #302A1C;
   --model: #E9CD83;
-  --font-display: "IBM Plex Sans", sans-serif;
 }
 
 .landing .cta,
 .landing .landing-footer {
-  --bg: #071E2C;
   --model: #73D9DF;
-  --font-display: "Space Grotesk", sans-serif;
 }
 
+/* Hero, CTA and the footer are already full-width boxes, so the tint can be
+   painted directly on them. Every other section has its OWN max-width (for
+   readable text measure) well short of the viewport -- painting the tint
+   straight on that box would redraw exactly the "narrow coloured rectangle"
+   this system was built to get rid of. Those sections get the tint on a
+   ::before that breaks out to full viewport width behind the (unaffected,
+   still-centred) content instead. */
 .landing .hero,
+.landing .cta {
+  position: relative;
+  background: radial-gradient(
+    ellipse 80% 60% at 50% 0%,
+    color-mix(in srgb, var(--model) 7%, var(--bg)) 0%,
+    var(--bg) 85%
+  );
+}
+
+/* The footer shares the CTA's accent but gets no glow of its own -- CTA's
+   gradient already fades to --bg well before the footer starts, so a second
+   glow restarting at this boundary would just redraw a seam between two
+   sections meant to read as one continuous closing zone. */
+.landing .landing-footer {
+  position: relative;
+  background: var(--bg);
+}
+
 .landing .story-section,
 .landing .disaster-story,
 .landing .reconstruction-demo,
 .landing .architecture,
 .landing .evidence,
 .landing .research-findings,
-.landing .limitations,
-.landing .cta,
-.landing .landing-footer {
+.landing .limitations {
   position: relative;
+}
+
+.landing .story-section::before,
+.landing .disaster-story::before,
+.landing .reconstruction-demo::before,
+.landing .architecture::before,
+.landing .evidence::before,
+.landing .research-findings::before,
+.landing .limitations::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  height: 100%;
+  transform: translateX(-50%);
   background: radial-gradient(
-    ellipse at top,
-    color-mix(in srgb, var(--model) 10%, var(--bg)) 0%,
-    var(--bg) 65%
+    ellipse 80% 60% at 50% 0%,
+    color-mix(in srgb, var(--model) 7%, var(--bg)) 0%,
+    var(--bg) 85%
   );
+  z-index: -1;
+  pointer-events: none;
 }
 
 /* ---------------------------------------------------------------- hero */
@@ -436,13 +458,21 @@
   color: var(--text-muted);
 }
 
+/* Full-bleed, not a rounded card: the imagery is the evidence, so it reads
+   edge-to-edge rather than sitting inside a generic framed box. */
 .landing .reconstruction-demo__viewer {
   position: relative;
-  margin: var(--space-4) auto 0;
-  max-width: 640px;
-  border-radius: var(--radius-md, 16px);
+  margin: var(--space-4) calc(-1 * var(--space-3)) 0;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+@media (min-width: 900px) {
+  .landing .reconstruction-demo__viewer {
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+  }
 }
 
 .landing .reconstruction-demo__viewer img {
@@ -525,32 +555,115 @@
   margin: 0 0 var(--space-3);
 }
 
+/* A connected pipeline, not a row of buttons: each stage is a diagram node,
+   joined to the next by an animated signal line (data flowing through the
+   model), with the optional VarianceHead node hanging off IFNet as a branch. */
 .landing .architecture__flow {
   display: flex;
-  flex-wrap: wrap;
+  align-items: stretch;
   justify-content: center;
-  gap: var(--space-1);
+  gap: var(--space-4);
+  margin: 0 auto;
 }
 
 .landing .architecture__node {
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm, 8px);
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: var(--space-2) var(--space-1);
+  border-radius: 2px;
   border: 1px solid var(--border);
+  border-top: 2px solid var(--border);
   background: var(--surface);
   color: var(--text-muted);
-  font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
   cursor: pointer;
+}
+
+.landing .architecture__node:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: var(--space-4);
+  height: 2px;
+  transform: translateY(-50%);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--model) 0 6px,
+    transparent 6px 12px
+  );
+  background-size: 200% 100%;
+  animation: architecture-flow 1.4s linear infinite;
+  opacity: 0.55;
+}
+
+@keyframes architecture-flow {
+  to {
+    background-position: -24px 0;
+  }
 }
 
 .landing .architecture__node[data-active="true"] {
   border-color: var(--model);
+  border-top-color: var(--model);
   color: var(--text);
 }
 
 .landing .architecture__node--optional {
-  margin-top: var(--space-2);
+  display: block;
+  flex: none;
+  width: fit-content;
+  margin: var(--space-3) auto 0;
   border-style: dashed;
+  border-top-style: dashed;
+}
+
+.landing .architecture__node--optional::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 2px;
+  height: var(--space-3);
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(
+    180deg,
+    var(--model) 0 6px,
+    transparent 6px 12px
+  );
+  opacity: 0.55;
+}
+
+@media (max-width: 760px) {
+  .landing .architecture__flow {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .landing .architecture__node:not(:last-child)::after {
+    top: 100%;
+    left: 50%;
+    width: 2px;
+    height: var(--space-3);
+    transform: translateX(-50%);
+    background: repeating-linear-gradient(
+      180deg,
+      var(--model) 0 6px,
+      transparent 6px 12px
+    );
+    background-size: 100% 200%;
+    animation: architecture-flow-vertical 1.4s linear infinite;
+  }
+
+  @keyframes architecture-flow-vertical {
+    to {
+      background-position: 0 -24px;
+    }
+  }
 }
 
 .landing .architecture__detail {
@@ -923,18 +1036,11 @@
   .landing .hero__samples {
     align-items: flex-start;
   }
+}
 
-  .landing .feature-card,
-  .landing .feature-card--image-left,
-  .landing .feature-card--image-right {
-    grid-template-columns: 1fr;
-    grid-template-areas: "visual" "text";
-    min-height: auto;
-    padding: var(--space-4) var(--space-3);
-  }
-
-  .landing .feature-card--image-right .feature-card__text {
-    justify-self: start;
-    text-align: left;
+@media (prefers-reduced-motion: reduce) {
+  .landing .architecture__node::after,
+  .landing .architecture__node::before {
+    animation: none !important;
   }
 }

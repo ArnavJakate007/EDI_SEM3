@@ -9,12 +9,12 @@ import earthUrl from "../../assets/landing/earth-day.jpg";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const GLOBE_RADIUS = 2.1;
-const ORBIT_RADIUS = 3.1;
+const GLOBE_RADIUS = 2.7;
+const ORBIT_RADIUS = 3.75;
 const ORBIT_TILT = 0.3;
 const STAR_COUNT = 1800;
-const CAMERA_START_Z = 6;
-const CAMERA_END_Z = 4.2;
+const CAMERA_START_Z = 5.1;
+const CAMERA_END_Z = 3.6;
 
 // Classic view-angle (Fresnel) atmosphere rim glow: brightest at the grazing
 // edge of the sphere, fading toward the center, rendered on the sphere's
@@ -126,9 +126,9 @@ function Scene({ heroRef }: { heroRef: React.RefObject<HTMLElement | null> }) {
   return (
     <>
       <Starfield materialRef={starsMaterial} />
-      {/* Anchored low so the planet reads as rising from the bottom edge of the
-          hero, not floating centered in empty space. */}
-      <group position={[0, -1.3, 0]}>
+      {/* Anchored low enough to clear the text column but high enough that the
+          planet dominates the frame -- not a thin cropped strip at the bottom. */}
+      <group position={[0, -0.7, 0]}>
         <group ref={planet}>
           <mesh ref={earth}>
             <sphereGeometry args={[GLOBE_RADIUS, 48, 48]} />
