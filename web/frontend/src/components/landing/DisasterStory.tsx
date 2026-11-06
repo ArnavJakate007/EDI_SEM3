@@ -1,12 +1,21 @@
 import { motion } from "framer-motion";
-import assamPhoto from "../../assets/landing/disaster-assam.jpg";
+import assamPhoto1 from "../../assets/landing/disaster-assam.jpg";
+import assamPhoto2 from "../../assets/landing/disaster-assam-2.jpg";
 import himachalPhoto from "../../assets/landing/disaster-himachal.jpg";
-import nepalPhoto from "../../assets/landing/disaster-nepal.jpg";
+import nepalPhoto1 from "../../assets/landing/disaster-nepal-1.jpg";
+import nepalPhoto2 from "../../assets/landing/disaster-nepal-2.jpg";
+import nepalPhoto3 from "../../assets/landing/disaster-nepal-3.jpg";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 import { DISASTER_CARDS, DISASTER_INTRO } from "./content";
+import { DisasterCard } from "./DisasterCard";
 
-// Matched to DISASTER_CARDS by index.
-const PHOTOS = [nepalPhoto, assamPhoto, himachalPhoto];
+// Matched to DISASTER_CARDS by index. More than one photo per place renders
+// as a small prev/next carousel (DisasterCard) instead of a single image.
+const PHOTOS = [
+  [nepalPhoto1, nepalPhoto2, nepalPhoto3],
+  [assamPhoto1, assamPhoto2],
+  [himachalPhoto],
+];
 
 export function DisasterStory() {
   const reducedMotion = usePrefersReducedMotion();
@@ -24,20 +33,13 @@ export function DisasterStory() {
 
       <div className="disaster-story__cards">
         {DISASTER_CARDS.map((card, index) => (
-          <motion.div
-            className="disaster-card"
+          <DisasterCard
             key={card.place}
-            initial={reducedMotion ? false : { opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.4 }}
-            transition={{ delay: reducedMotion ? 0 : index * 0.15 }}
-          >
-            <div className="disaster-card__photo">
-              <img src={PHOTOS[index % PHOTOS.length]} alt={`${card.place} disaster aftermath`} />
-            </div>
-            <h3>{card.place}</h3>
-            <p>{card.caption}</p>
-          </motion.div>
+            card={card}
+            photos={PHOTOS[index % PHOTOS.length]}
+            delay={index * 0.15}
+            reducedMotion={reducedMotion}
+          />
         ))}
       </div>
     </motion.section>

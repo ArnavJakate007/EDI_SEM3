@@ -197,6 +197,7 @@
 }
 
 .landing .disaster-card__photo {
+  position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   background: color-mix(in srgb, var(--model) 10%, var(--bg));
@@ -206,6 +207,40 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.landing .disaster-card__nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.landing .disaster-card__nav--prev {
+  left: var(--space-1);
+}
+
+.landing .disaster-card__nav--next {
+  right: var(--space-1);
+}
+
+.landing .disaster-card__counter {
+  position: absolute;
+  bottom: var(--space-1);
+  right: var(--space-1);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  color: var(--text);
+  font-size: 11px;
 }
 
 .landing .disaster-card h3 {
