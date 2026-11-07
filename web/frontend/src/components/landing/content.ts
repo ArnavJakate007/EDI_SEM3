@@ -27,13 +27,10 @@ export const HERO_STATS: HeroStat[] = [
   { label: "Calib. error", value: "0.125 K" },
 ];
 
-// Real model output, not India coverage: INSAT-3DR/3DS ingestion is still blocked on
-// MOSDAC access (0 frames, see context.md). Labelled honestly rather than claimed as
-// India imagery — swap in real INSAT frames once that access lands.
-export const HERO_SAMPLE_CAPTION_REAL = "GOES-19 thermal-IR — real observation";
-// Procedurally generated, stylised after the real GOES-19 frames. Not real satellite
-// data. Swap for a real INSAT-3DR/3DS frame once MOSDAC access lands.
-export const HERO_SAMPLE_CAPTION_ILLUSTRATIVE = "India coverage — illustrative, pending real INSAT data";
+// The hero's dominant image: runs/goes19-holdout/frames/000.png, a real (not
+// synthetic) observation -- the same frame used elsewhere as "frame-a".
+export const HERO_OBSERVATION_CAPTION = "GOES-19 thermal-IR · observed 2025-01-05 00:00 UTC";
+export const HERO_CTA_LABEL = "Explore the reconstruction";
 
 // ---------------------------------------------------------- featured research
 export const FEATURED_RESEARCH_INTRO = {

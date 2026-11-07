@@ -1,6 +1,14 @@
 /* Landing page only, scoped under .landing so it never touches the dashboard
-   (which shares this stylesheet bundle but renders App, not Landing). Dark,
-   type-led, scroll-animated (see useForceDarkTheme for the forced dark theme).
+   (which shares this stylesheet bundle but renders App, not Landing).
+
+   MID-REDESIGN (art-direction reset, 2026-11): moving from an all-dark
+   "AI-generated SaaS" palette (navy + cyan gradients + glow) to a light
+   editorial canvas with a handful of deliberately dark, real-imagery
+   sections -- the hero is the first one done. --bg/--text/etc below are
+   still the OLD dark palette and still apply to every section except the
+   hero, which now carries its own local --hero-* tokens instead. Section
+   by section, this base will move to the light palette; until then the
+   page reads as "new hero, old body" on purpose, not by accident.
 
    Palette overrides the shared dashboard tokens (tokens.css) locally: any
    var(--bg)/var(--text)/etc used inside .landing resolves to these values,
@@ -14,6 +22,12 @@
   --text: #F1F5F9;
   --text-muted: #91A1B3;
   --border: #203344;
+  /* One neutral grotesque for both display and body text, instead of a
+     separate "display font" -- a paired display+body combo (this one was
+     Space Grotesk + Inter) is itself one of the more recognisable
+     AI-generated-site tells. Dashboard-wide --font-display stays Space
+     Grotesk (tokens.css); this override only applies inside .landing. */
+  --font-display: var(--font-body);
 
   background: var(--bg);
   color: var(--text);
@@ -100,7 +114,6 @@
    this system was built to get rid of. Those sections get the tint on a
    ::before that breaks out to full viewport width behind the (unaffected,
    still-centred) content instead. */
-.landing .hero,
 .landing .cta {
   position: relative;
   background: radial-gradient(
@@ -153,149 +166,149 @@
 }
 
 /* ---------------------------------------------------------------- hero */
-
+/* Editorial, not decorative: the real satellite observation IS the visual
+   -- no 3D globe, no gradient background, no glow. This section keeps its
+   own dark palette even once the rest of the page moves to the lighter
+   editorial canvas (see the redesign note at the top of this file) -- it's
+   meant to read as one of a handful of deliberately dark, image-led
+   moments in an otherwise light page, not as "the dark theme". */
 .landing .hero {
   position: relative;
   min-height: 100vh;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: space-between;
   overflow: hidden;
+  --hero-text: #F5F3EE;
+  --hero-text-muted: #C7C3B8;
+  --hero-accent: #4FBFBA;
+  color: var(--hero-text);
 }
 
-/* The globe's sizing lives here, on a wrapper WE control -- not on the R3F
-   <Canvas> itself, which sets its own inline position:relative/100%/100%. */
-.landing .hero-globe {
+.landing .hero__image {
   position: absolute;
   inset: 0;
   z-index: 0;
 }
 
-.landing .hero-globe canvas {
-  display: block;
+.landing .hero__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
 }
 
-.landing .hero-static {
+.landing .hero__image::after {
+  content: "";
   position: absolute;
   inset: 0;
-  z-index: 0;
-  background: radial-gradient(
-    circle at 50% 60%,
-    color-mix(in srgb, var(--model) 18%, var(--bg)) 0%,
-    var(--bg) 70%
-  );
+  background:
+    linear-gradient(100deg, rgba(6, 7, 9, 0.93) 0%, rgba(6, 7, 9, 0.74) 34%, rgba(6, 7, 9, 0.2) 60%, rgba(6, 7, 9, 0.05) 78%),
+    linear-gradient(0deg, rgba(6, 7, 9, 0.88) 0%, rgba(6, 7, 9, 0) 20%, rgba(6, 7, 9, 0) 72%, rgba(6, 7, 9, 0.8) 100%);
+}
+
+.landing .hero__nav {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3);
+}
+
+.landing .hero__wordmark {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.landing .hero__nav-link {
+  font-size: 0.85rem;
+  color: var(--hero-text-muted);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 2px;
+}
+
+.landing .hero__nav-link:hover,
+.landing .hero__nav-link:focus-visible {
+  color: var(--hero-text);
+  border-bottom-color: var(--hero-accent);
 }
 
 .landing .hero__content {
   position: relative;
   z-index: 1;
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
+  max-width: 620px;
   padding: 0 var(--space-3);
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--space-3) var(--space-6);
-  align-items: end;
-}
-
-.landing .hero__text {
-  grid-column: 1 / -1;
-}
-
-.landing .hero__wordmark {
-  font-size: 1rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--model);
-  margin: 0 0 var(--space-2);
+  margin-top: auto;
 }
 
 .landing .hero__headline {
+  margin: 0 0 var(--space-2);
   font-family: var(--font-display);
   font-weight: 700;
-  line-height: 1.05;
-  font-size: clamp(2.75rem, 6vw, 5rem); /* 44-80px: hero heading */
-  max-width: 14ch;
-  margin: 0 0 var(--space-2);
+  line-height: 1.08;
+  font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+  max-width: 13ch;
 }
 
 .landing .hero__tagline {
-  color: var(--text-muted);
-  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  margin: 0 0 var(--space-3);
+  color: var(--hero-text-muted);
+  font-size: clamp(1rem, 1.3vw, 1.15rem);
   max-width: 42ch;
-  margin: 0;
 }
 
-.landing .hero__stats {
+.landing .hero__cta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--hero-text);
+  text-decoration: none;
+  border-bottom: 1px solid var(--hero-accent);
+  padding-bottom: 2px;
+}
+
+.landing .hero__cta:hover,
+.landing .hero__cta:focus-visible {
+  color: var(--hero-accent);
+}
+
+.landing .hero__meta {
+  position: relative;
+  z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-4);
-  margin: 0;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-top: 1px solid rgba(245, 243, 238, 0.16);
 }
 
-.landing .hero__stat {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 4px;
-}
-
-.landing .hero__stat-value {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(1.1rem, 2vw, 1.5rem);
-  color: var(--model);
-  margin: 0;
-}
-
-.landing .hero__stat-label {
-  font-size: 12px;
+.landing .hero__meta dt {
+  margin: 0 0 2px;
+  font-size: 10px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--hero-text-muted);
 }
 
-.landing .hero__samples {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-2);
+.landing .hero__meta dd {
   margin: 0;
+  font-size: 0.8rem;
+  color: var(--hero-text);
 }
 
-.landing .hero__samples figure {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+.landing .hero__meta-caption {
+  margin-right: auto;
 }
-
-.landing .hero__samples img {
-  width: 140px;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border: 1px solid var(--border);
-}
-
-.landing .hero__samples figcaption {
-  font-size: 11px;
-  color: var(--text-muted);
-  text-align: right;
-  max-width: 160px;
-}
-
-.landing .hero__scroll-cue {
-  position: absolute;
-  bottom: var(--space-3);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1;
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-/* ------------------------------------------------------------- story section */
 
 /* ------------------------------------------- disaster story: featured research */
 /* Editorial, asymmetric, image-first -- large headline, almost no body copy. */
@@ -1503,18 +1516,6 @@
   margin: 0;
   color: transparent;
   -webkit-text-stroke: 1px var(--text-muted);
-}
-
-/* ------------------------------------------------------------- small screens */
-
-@media (max-width: 720px) {
-  .landing .hero__content {
-    grid-template-columns: 1fr;
-  }
-
-  .landing .hero__samples {
-    align-items: flex-start;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

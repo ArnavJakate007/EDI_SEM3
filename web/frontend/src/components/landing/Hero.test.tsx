@@ -1,7 +1,9 @@
-import { render, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
-import { HERO_TAGLINE, HERO_TITLE } from "./content";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import { HERO_CTA_LABEL, HERO_TAGLINE, HERO_TITLE } from "./content";
 import { Hero } from "./Hero";
+
+afterEach(cleanup);
 
 test("renders the title and tagline", () => {
   render(<Hero />);
@@ -9,7 +11,8 @@ test("renders the title and tagline", () => {
   expect(screen.getByText(HERO_TAGLINE)).toBeTruthy();
 });
 
-test("falls back to the static background when WebGL is unavailable (true in jsdom)", () => {
+test("the primary action points at the reconstruction section", () => {
   render(<Hero />);
-  expect(document.querySelector(".hero-static")).not.toBeNull();
+  const link = screen.getByRole("link", { name: new RegExp(HERO_CTA_LABEL) });
+  expect(link.getAttribute("href")).toBe("#reconstruction");
 });

@@ -1,92 +1,54 @@
-import { motion, useScroll, useTransform } from "framer-motion";
-import { Component, lazy, Suspense, useRef, type ReactNode } from "react";
-import frameA from "../../assets/landing/frame-a.jpg";
-import indiaIllustrative from "../../assets/landing/india-illustrative.jpg";
+import { motion } from "framer-motion";
+import heroObservation from "../../assets/landing/hero-observation.jpg";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
-import { hasWebGL, shouldShowGlobe } from "../../lib/webgl";
 import {
-  HERO_HEADLINE, HERO_SAMPLE_CAPTION_ILLUSTRATIVE, HERO_SAMPLE_CAPTION_REAL, HERO_STATS, HERO_TAGLINE,
-  HERO_TITLE,
+  HERO_CTA_LABEL, HERO_HEADLINE, HERO_OBSERVATION_CAPTION, HERO_STATS, HERO_TAGLINE, HERO_TITLE,
 } from "./content";
-import { HeroStatic } from "./HeroStatic";
 
-const Globe = lazy(() => import("./Globe"));
-
-/** Catches a failed dynamic import of Globe (e.g. a flaky chunk fetch) so the hero
- * text stays visible instead of the whole page going blank. */
-class GlobeErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    return this.state.failed ? <HeroStatic /> : this.props.children;
-  }
-}
-
+/**
+ * Editorial hero: the real satellite observation is the dominant visual
+ * element, not a decorative 3D globe. Left-aligned research identity over a
+ * full-bleed real GOES-19 frame, a single primary action, and the hero's own
+ * scientific metadata folded into the composition instead of three separate
+ * stat tiles. See runs/goes19-holdout/frames/000.png (real, not synthetic).
+ */
 export function Hero() {
   const reducedMotion = usePrefersReducedMotion();
-  const showGlobe = shouldShowGlobe(hasWebGL(), reducedMotion);
-  const heroRef = useRef<HTMLElement | null>(null);
-
-  // Framer Motion owns this DOM text fade; GSAP/ScrollTrigger (inside Globe)
-  // separately owns the 3D camera dolly -- the two never animate the same
-  // property, per the design system's animation-ownership rule.
-  const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
-  const contentOpacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
-  const contentY = useTransform(scrollYProgress, [0, 1], [0, -80]);
 
   return (
-    <section className="hero" ref={heroRef}>
-      {/* The globe's own sizing is controlled by THIS wrapper's CSS (absolute,
-          inset:0). The <Canvas> inside sets its own inline position:relative,
-          which would fight an absolute layout applied directly to it. */}
-      <div className="hero-globe">
-        {showGlobe ? (
-          <GlobeErrorBoundary>
-            <Suspense fallback={<HeroStatic />}>
-              <Globe heroRef={heroRef} />
-            </Suspense>
-          </GlobeErrorBoundary>
-        ) : (
-          <HeroStatic />
-        )}
+    <section className="hero">
+      <div className="hero__image">
+        <img src={heroObservation} alt="" />
       </div>
+
+      <nav className="hero__nav">
+        <h1 className="hero__wordmark">{HERO_TITLE}</h1>
+        <a className="hero__nav-link" href="#reconstruction">Research</a>
+      </nav>
 
       <motion.div
         className="hero__content"
-        style={reducedMotion ? undefined : { opacity: contentOpacity, y: contentY }}
+        initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
       >
-        <div className="hero__text">
-          <h1 className="hero__wordmark">{HERO_TITLE}</h1>
-          <p className="hero__headline">{HERO_HEADLINE}</p>
-          <p className="hero__tagline">{HERO_TAGLINE}</p>
-        </div>
-
-        <dl className="hero__stats">
-          {HERO_STATS.map((stat) => (
-            <div className="hero__stat" key={stat.label}>
-              <dt className="hero__stat-label">{stat.label}</dt>
-              <dd className="hero__stat-value">{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="hero__samples">
-          <figure>
-            <img src={frameA} alt="" />
-            <figcaption>{HERO_SAMPLE_CAPTION_REAL}</figcaption>
-          </figure>
-          <figure>
-            <img src={indiaIllustrative} alt="" />
-            <figcaption>{HERO_SAMPLE_CAPTION_ILLUSTRATIVE}</figcaption>
-          </figure>
-        </div>
+        <p className="hero__headline">{HERO_HEADLINE}</p>
+        <p className="hero__tagline">{HERO_TAGLINE}</p>
+        <a className="hero__cta" href="#reconstruction">{HERO_CTA_LABEL} &rarr;</a>
       </motion.div>
 
-      <span className="hero__scroll-cue" aria-hidden="true">Scroll</span>
+      <dl className="hero__meta">
+        <div className="hero__meta-caption">
+          <dt>Observation</dt>
+          <dd className="mono">{HERO_OBSERVATION_CAPTION}</dd>
+        </div>
+        {HERO_STATS.map((stat) => (
+          <div key={stat.label}>
+            <dt>{stat.label}</dt>
+            <dd className="mono">{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
