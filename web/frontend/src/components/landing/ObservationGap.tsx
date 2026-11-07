@@ -2,13 +2,7 @@ import { motion } from "framer-motion";
 import gapA from "../../assets/landing/recon-t0.jpg";
 import gapB from "../../assets/landing/recon-t2.jpg";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
-import { OBSERVATION_GAP, OBSERVATION_GAP_LABEL, RECONSTRUCTION_DEMO } from "./content";
-
-// The same real pair the reconstruction demo scrubs through -- frames[0] and
-// frames[2], both Observed. The synthetic frame between them is deliberately
-// withheld here; resolving the gap is the next section's job.
-const FRAME_A = RECONSTRUCTION_DEMO.frames[0];
-const FRAME_B = RECONSTRUCTION_DEMO.frames[2];
+import { OBSERVATION_GAP, OBSERVATION_GAP_FRAMES, OBSERVATION_GAP_LABEL } from "./content";
 
 export function ObservationGap() {
   const reducedMotion = usePrefersReducedMotion();
@@ -29,7 +23,7 @@ export function ObservationGap() {
           <img src={gapA} alt="Real GOES-19 observation, start of the gap" />
           <figcaption>
             <span className="observation-gap__tag">Observation A</span>
-            <span className="mono small">{FRAME_A.timestamp}</span>
+            <span className="mono small">{OBSERVATION_GAP_FRAMES.a.timestamp}</span>
           </figcaption>
         </figure>
 
@@ -43,7 +37,7 @@ export function ObservationGap() {
           <img src={gapB} alt="Real GOES-19 observation, end of the gap" />
           <figcaption>
             <span className="observation-gap__tag">Observation B</span>
-            <span className="mono small">{FRAME_B.timestamp}</span>
+            <span className="mono small">{OBSERVATION_GAP_FRAMES.b.timestamp}</span>
           </figcaption>
         </figure>
       </div>

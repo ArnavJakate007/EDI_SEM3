@@ -27,9 +27,15 @@ export const HERO_STATS: HeroStat[] = [
   { label: "Calib. error", value: "0.125 K" },
 ];
 
-// The hero's dominant image: runs/goes19-holdout/frames/000.png, a real (not
-// synthetic) observation -- the same frame used elsewhere as "frame-a".
-export const HERO_OBSERVATION_CAPTION = "GOES-19 thermal-IR · observed 2025-01-05 00:00 UTC";
+// The hero's dominant image is illustrative Earth photography establishing
+// visual context -- NASA's "Blue Marble" (Apollo 17, AS17-148-22727, 1972,
+// public domain). It is explicitly NOT a SATTSR observation, reconstruction
+// or held-out reference: real GOES-19 thermal-IR imagery (the actual
+// research evidence) appears later, in the observation-gap figure and the
+// live uncertainty heatmap, both pulling real data from this project's own
+// runs. Mixing the two categories on the hero would misrepresent a stock
+// photo as model evidence.
+export const HERO_IMAGE_CREDIT = "Earth from Apollo 17, NASA (1972, public domain) — illustrative, not a SATTSR observation";
 export const HERO_CTA_LABEL = "Explore the reconstruction";
 
 // ---------------------------------------------------------- featured research
@@ -69,59 +75,20 @@ export const GROUND_PHOTO_DISCLAIMER =
   "temporal resolution matters, not evidence of sattsr's performance.";
 
 // ---------------------------------------------------------- the observation gap
-// A real pair from the RECONSTRUCTION_DEMO triplet: frames[0] and frames[2], both
-// Observed, 10 minutes apart. The synthetic frame between them is deliberately not
-// shown here -- that reveal belongs to the next section.
+// A real pair from runs/demo-post (sensor goes19), both Observed, 10 minutes
+// apart. A synthetic frame exists between them (the model's actual output),
+// but it isn't shown on the landing page at all -- the interactive
+// reconstruction experience (scrubbing, playback, original/interpolated
+// switching) lives in the dashboard, not as a second video player here.
 export const OBSERVATION_GAP: StoryCopy = {
   eyebrow: "The observation gap",
   headline: "Between these two real frames, ten minutes of weather went unseen.",
   body: "Geostationary sensors observe on a fixed schedule. Whatever happens between passes isn't directly observed.",
 };
 export const OBSERVATION_GAP_LABEL = "10 min · not observed";
-
-// ------------------------------------------------------- reconstruction demo
-// A real triplet from runs/demo-post (sensor goes19, 10-min input -> 5-min
-// output cadence): index 0 and 2 are real observations, index 1 is the
-// model's synthetic interpolation between them. Not illustrative -- an
-// actual inference run's output, frames in assets/landing/recon-t{0,1,2}.jpg.
-export interface ReconFrame {
-  timestamp: string;
-  classification: "Observed" | "Synthetic";
-}
-
-export const RECONSTRUCTION_DEMO = {
-  eyebrow: "The reconstruction, not a mockup",
-  headline: "We fill the gap. Not the truth.",
-  body: "An actual inference run. Scrub through it.",
-  sensor: "GOES-19",
-  frames: [
-    { timestamp: "2025-01-05 00:00:20 UTC", classification: "Observed" },
-    { timestamp: "2025-01-05 00:05:20 UTC", classification: "Synthetic" },
-    { timestamp: "2025-01-05 00:10:20 UTC", classification: "Observed" },
-  ] satisfies ReconFrame[],
-};
-
-// Real input range the model is trained and normalised on (see ARCHITECTURE_STATS).
-// A legend for the brightness-temperature imagery, not a fabricated overlay.
-export const THERMAL_LEGEND = {
-  min: "180 K",
-  max: "330 K",
-  label: "Brightness temperature",
-};
-
-// A real holdout frame: this observation was withheld from the model during
-// inference and used only afterward to check the reconstruction against it.
-// Same run and timestamp the live uncertainty heatmap in Evidence uses.
-export const HOLDOUT_COMPARE = {
-  eyebrow: "Model vs. the held-out truth",
-  runId: "goes19-variance",
-  frameIndex: 1,
-  timestamp: "2025-01-05 00:10:20 UTC",
-  modelLabel: "sattsr reconstruction",
-  truthLabel: "held-out truth",
-  note:
-    "This observation was withheld from the model and used only to check the reconstruction " +
-    "against it afterward. Drag to compare.",
+export const OBSERVATION_GAP_FRAMES = {
+  a: { timestamp: "2025-01-05 00:00:20 UTC" },
+  b: { timestamp: "2025-01-05 00:10:20 UTC" },
 };
 
 // -------------------------------------------------------------- architecture
@@ -353,8 +320,9 @@ export const FOOTER_DESCRIPTION =
   "substitute for a real observation.";
 export const FOOTER_STATUS = "934 tests passing · updated 2026-11-06";
 export const FOOTER_ACKNOWLEDGEMENTS =
-  "Training data: NOAA GOES-19 (public). Every satellite image on this page is a real observation or model " +
-  "output from this project's own runs -- none are stock or decorative.";
+  "Training data: NOAA GOES-19 (public). Every grayscale thermal-IR image on this page is a real " +
+  "observation or model output from this project's own runs. The full-colour Earth photography in the " +
+  "hero and closing section is illustrative NASA imagery (credited in place), not SATTSR data.";
 
 export const CTA_HEADLINE = "The best way to understand it is to examine the reconstruction.";
 export const CTA_BODY =
@@ -362,3 +330,4 @@ export const CTA_BODY =
   "and examine the model's uncertainty estimates.";
 export const CTA_BUTTON_LABEL = "Launch the dashboard";
 export const CTA_SECONDARY_LABEL = "Explore the repository";
+export const CTA_IMAGE_CREDIT = "Earthrise, Apollo 8, NASA (1968, public domain) — illustrative, not a SATTSR observation";

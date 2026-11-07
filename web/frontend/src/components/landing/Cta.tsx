@@ -1,12 +1,13 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import ctaBackdrop from "../../assets/landing/recon-t2.jpg";
+import ctaBackdrop from "../../assets/landing/earth-earthrise-apollo8.jpg";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
-import { CTA_BODY, CTA_BUTTON_LABEL, CTA_HEADLINE, CTA_SECONDARY_LABEL } from "./content";
+import { CTA_BODY, CTA_BUTTON_LABEL, CTA_HEADLINE, CTA_IMAGE_CREDIT, CTA_SECONDARY_LABEL } from "./content";
 
-// A real GOES-19 observation, not the hero's own globe/assets (the hero is
-// out of scope for this redesign) -- muted and overlaid, atmospheric rather
-// than another data presentation.
+// Illustrative Earth photography closing the page -- "Earthrise" (Apollo 8,
+// 1968, NASA, public domain), a different image from the hero's so the two
+// cinematic moments don't repeat. Not a SATTSR observation or output; see
+// CTA_IMAGE_CREDIT for the on-page disclosure.
 export function Cta() {
   const reducedMotion = usePrefersReducedMotion();
 
@@ -43,6 +44,7 @@ export function Cta() {
           {CTA_SECONDARY_LABEL}
         </a>
       </motion.div>
+      <p className="cta__image-credit small">{CTA_IMAGE_CREDIT}</p>
     </section>
   );
 }

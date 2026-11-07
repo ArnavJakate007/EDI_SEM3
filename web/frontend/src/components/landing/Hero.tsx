@@ -1,16 +1,19 @@
 import { motion } from "framer-motion";
-import heroObservation from "../../assets/landing/hero-observation.jpg";
+import { Link } from "react-router-dom";
+import heroEarth from "../../assets/landing/earth-blue-marble-apollo17.jpg";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 import {
-  HERO_CTA_LABEL, HERO_HEADLINE, HERO_OBSERVATION_CAPTION, HERO_STATS, HERO_TAGLINE, HERO_TITLE,
+  HERO_CTA_LABEL, HERO_HEADLINE, HERO_IMAGE_CREDIT, HERO_STATS, HERO_TAGLINE, HERO_TITLE,
 } from "./content";
 
 /**
- * Editorial hero: the real satellite observation is the dominant visual
- * element, not a decorative 3D globe. Left-aligned research identity over a
- * full-bleed real GOES-19 frame, a single primary action, and the hero's own
- * scientific metadata folded into the composition instead of three separate
- * stat tiles. See runs/goes19-holdout/frames/000.png (real, not synthetic).
+ * Editorial hero: a genuine Earth-observation photograph as the dominant
+ * visual, not a decorative 3D globe and not the repeated grayscale GOES-19
+ * thermal-IR crops used everywhere else on this page -- this image is
+ * explicitly illustrative (see HERO_IMAGE_CREDIT), establishing visual
+ * context rather than standing in as research evidence. The real GOES-19
+ * evidence lives in the observation-gap figure and the live uncertainty
+ * heatmap further down the page.
  */
 export function Hero() {
   const reducedMotion = usePrefersReducedMotion();
@@ -18,12 +21,12 @@ export function Hero() {
   return (
     <section className="hero">
       <div className="hero__image">
-        <img src={heroObservation} alt="" />
+        <img src={heroEarth} alt="" />
       </div>
 
       <nav className="hero__nav">
         <h1 className="hero__wordmark">{HERO_TITLE}</h1>
-        <a className="hero__nav-link" href="#reconstruction">Research</a>
+        <a className="hero__nav-link" href="#methodology">Research</a>
       </nav>
 
       <motion.div
@@ -34,14 +37,10 @@ export function Hero() {
       >
         <p className="hero__headline">{HERO_HEADLINE}</p>
         <p className="hero__tagline">{HERO_TAGLINE}</p>
-        <a className="hero__cta" href="#reconstruction">{HERO_CTA_LABEL} &rarr;</a>
+        <Link className="hero__cta" to="/dashboard">{HERO_CTA_LABEL} &rarr;</Link>
       </motion.div>
 
       <dl className="hero__meta">
-        <div className="hero__meta-caption">
-          <dt>Observation</dt>
-          <dd className="mono">{HERO_OBSERVATION_CAPTION}</dd>
-        </div>
         {HERO_STATS.map((stat) => (
           <div key={stat.label}>
             <dt>{stat.label}</dt>
@@ -49,6 +48,7 @@ export function Hero() {
           </div>
         ))}
       </dl>
+      <p className="hero__image-credit small">{HERO_IMAGE_CREDIT}</p>
     </section>
   );
 }
