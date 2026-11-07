@@ -1,33 +1,48 @@
 /* Landing page only, scoped under .landing so it never touches the dashboard
    (which shares this stylesheet bundle but renders App, not Landing).
 
-   MID-REDESIGN (art-direction reset, 2026-11): moving from an all-dark
-   "AI-generated SaaS" palette (navy + cyan gradients + glow) to a light
-   editorial canvas with a handful of deliberately dark, real-imagery
-   sections -- the hero is the first one done. --bg/--text/etc below are
-   still the OLD dark palette and still apply to every section except the
-   hero, which now carries its own local --hero-* tokens instead. Section
-   by section, this base will move to the light palette; until then the
-   page reads as "new hero, old body" on purpose, not by accident.
+   ORBITAL SCIENCE design system (2026-11 art-direction reset). Core idea:
+   this is a scientific publication with a handful of cinematic, immersive
+   moments -- not a dark SaaS site, and not uniformly dark either. Most
+   sections (research explanations, methodology, results, validation) are a
+   light editorial surface; the hero, the reconstruction viewer and the
+   closing CTA stay dark, image-led, deliberately -- "dark surfaces for
+   immersive imagery and the analysis workspace, light surfaces for
+   everything else," not an accident of which section got redesigned first.
 
    Palette overrides the shared dashboard tokens (tokens.css) locally: any
    var(--bg)/var(--text)/etc used inside .landing resolves to these values,
-   while the dashboard outside .landing keeps its own. --landing-cyan and
-   --landing-bg-2 are new, landing-only tokens with no dashboard equivalent. */
+   while the dashboard (not yet redesigned) keeps its own. */
 .landing {
-  --bg: #050914;
-  --landing-bg-2: #0A1420;
-  --surface: #101D2A;
-  --model: #83B7FF;
-  --text: #F1F5F9;
-  --text-muted: #91A1B3;
-  --border: #203344;
-  /* One neutral grotesque for both display and body text, instead of a
-     separate "display font" -- a paired display+body combo (this one was
-     Space Grotesk + Inter) is itself one of the more recognisable
-     AI-generated-site tells. Dashboard-wide --font-display stays Space
-     Grotesk (tokens.css); this override only applies inside .landing. */
-  --font-display: var(--font-body);
+  /* ---- light editorial surface: the default for most sections ---- */
+  --bg: #F3F6F8;
+  --landing-bg-2: #FFFFFF;
+  --surface: #FFFFFF;
+  --text: #132A40;
+  --text-muted: #63778A;
+  --border: #D7E0E8;
+
+  /* ---- accents, used sparingly and for a reason, never decoratively ---- */
+  --model: #2765A8;    /* primary blue -- the default interactive/accent colour */
+  --cyan: #35BED0;     /* technical highlights only (data-flow, live/computed values) */
+  --highlight: #E7A45E; /* standout figures -- the one number per module that matters most */
+
+  /* ---- status colours: validation outcomes only, never decorative ---- */
+  --status-good: #2E8B57;
+  --status-mixed: #C2862C;
+  --status-bad: #C0392B;
+  --status-unknown: #8A96A3;
+
+  /* ---- dark surface tokens: hero, reconstruction viewer, CTA ---- */
+  --space-bg: #071726;
+  --deep-navy: #0D2237;
+  --elevated-navy: #17334D;
+
+  /* Inter Tight for display (a headline-tuned companion to Inter, not an
+     unrelated "display font" -- that pairing was itself one of the more
+     recognisable AI-generated-site tells). Dashboard-wide --font-display
+     stays Space Grotesk (tokens.css); this override only applies here. */
+  --font-display: "Inter Tight", var(--font-body);
 
   background: var(--bg);
   color: var(--text);
@@ -52,11 +67,11 @@
 }
 
 .landing h2 {
-  font-size: clamp(2.5rem, 4vw, 3rem); /* 40-48px: section heading */
+  font-size: clamp(2.25rem, 4vw, 3rem); /* 36-48px: section heading */
 }
 
 .landing h3 {
-  font-size: clamp(1.25rem, 2vw, 1.5rem); /* 20-24px: card heading */
+  font-size: clamp(1.375rem, 1.6vw, 1.75rem); /* 22-28px: subsection heading */
 }
 
 /* Buttons don't inherit the page's font-size by default (browsers give form
@@ -67,44 +82,31 @@
   font-size: inherit;
 }
 
-/* ------------------------------------------------- section-identity system */
-/* One continuous deep-space foundation (--bg is never overridden below --
-   there is no "eight solid-colour backgrounds" rectangle pattern). Each
-   section instead gets its own --model (accent colour) only, used for small
-   details -- numbers, active states, borders -- and for a soft, large
-   ambient light pool that fades back into the shared --bg at its edges, so
-   adjacent sections blend rather than cut. Typography stays to the two
-   primary families (Space Grotesk display / Inter body) everywhere; no
-   per-section font swap. */
+/* One restrained accent system, not a different hue per section: every
+   section inherits the same primary blue (--model) from .landing above.
+   --cyan and --highlight exist for genuinely specific uses within a
+   section (a live/technical value, the one figure that matters most) --
+   never as a whole-section identity colour standing in for content. */
 
-.landing .disaster-story {
-  --model: #7EE0D2;
-}
-
-.landing .observation-gap,
-.landing .reconstruction-demo {
-  --model: #45D9E8;
-}
-
-.landing .architecture {
-  --model: #B7A8FF;
-}
-
-.landing .evidence {
-  --model: #F2B77D;
-}
-
-.landing .research-findings {
-  --model: #8FE0AF;
-}
-
-.landing .limitations {
-  --model: #E9CD83;
-}
-
+/* Dark surfaces: hero (its own full rule further down), the reconstruction
+   viewer ("the analysis workspace"), and the closing CTA. Everything else
+   is the light editorial default above. Rather than touch every child rule
+   in these sections (written against the generic --text/--model/--surface
+   names), redefine those SAME tokens locally to dark-appropriate values --
+   existing children keep working unchanged, they just resolve differently
+   inside this section. */
+.landing .reconstruction-demo,
 .landing .cta,
 .landing .landing-footer {
-  --model: #73D9DF;
+  --bg: var(--deep-navy);
+  --surface: var(--elevated-navy);
+  --landing-bg-2: var(--elevated-navy);
+  --text: #F5F3EE;
+  --text-muted: #C7C3B8;
+  --border: #2A4760;
+  --model: var(--cyan);
+  background: var(--bg);
+  color: var(--text);
 }
 
 /* Hero, CTA and the footer are already full-width boxes, so the tint can be
@@ -181,7 +183,8 @@
   overflow: hidden;
   --hero-text: #F5F3EE;
   --hero-text-muted: #C7C3B8;
-  --hero-accent: #4FBFBA;
+  --hero-accent: var(--cyan);
+  background: var(--deep-navy);
   color: var(--hero-text);
 }
 
@@ -1242,17 +1245,27 @@
   color: var(--model);
 }
 
+/* Status colours mean exactly one thing: a validation outcome, never a
+   decorative accent. accepted/rejected/mixed/incomplete map onto the same
+   good/bad/mixed/unknown tokens Limitations uses below. */
 .landing .research-findings__item-status {
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-muted);
+  color: var(--status-unknown);
   white-space: nowrap;
 }
 
-.landing .research-findings__item-status[data-status="accepted"],
+.landing .research-findings__item-status[data-status="accepted"] {
+  color: var(--status-good);
+}
+
 .landing .research-findings__item-status[data-status="mixed"] {
-  color: var(--model);
+  color: var(--status-mixed);
+}
+
+.landing .research-findings__item-status[data-status="rejected"] {
+  color: var(--status-bad);
 }
 
 .landing .research-findings__detail {

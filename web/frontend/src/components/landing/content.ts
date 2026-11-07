@@ -353,7 +353,8 @@ export const FOOTER_DESCRIPTION =
   "substitute for a real observation.";
 export const FOOTER_STATUS = "934 tests passing · updated 2026-11-06";
 export const FOOTER_ACKNOWLEDGEMENTS =
-  "Training data: NOAA GOES-19 (public). Earth texture: NASA Blue Marble, via three.js's example assets.";
+  "Training data: NOAA GOES-19 (public). Every satellite image on this page is a real observation or model " +
+  "output from this project's own runs -- none are stock or decorative.";
 
 export const CTA_HEADLINE = "The best way to understand it is to examine the reconstruction.";
 export const CTA_BODY =
