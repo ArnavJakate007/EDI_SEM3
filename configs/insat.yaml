@@ -13,6 +13,12 @@ data:
   normalization:
     bt_min: 180.0
     bt_max: 330.0
+model:
+  # Classical (Farneback) flow, not the "raft" this file would otherwise silently
+  # default to. H2' (docs/h1prime-result.md) confirmed classical beats the learned
+  # RAFT-lite initialiser on every seed, every metric, on held-out GOES data -- there
+  # is no reason to fine-tune the arm already shown to be worse onto a new sensor.
+  flow_source: classical
 train:
   tile_size: 256
   tile_overlap: 32
@@ -21,5 +27,11 @@ train:
   epochs: 10
   amp: true
   checkpoint_dir: checkpoints/insat
-  freeze_prefixes: ["flow_net.encoder"]
+  # Was ["flow_net.encoder"], a prefix that exists only on the raft model (15 params)
+  # and matches nothing on the classical one (0 flow_net params at all) -- a stale
+  # freeze directive from before H2' that silently froze nothing. Left explicitly
+  # empty: full fine-tune at a low LR, because which IFNet layers transfer best
+  # cross-sensor is untested, and smuggling in an unvalidated freeze strategy here
+  # would be inventing an assumption rather than measuring one. Worth ablating later.
+  freeze_prefixes: []
   lr_head_multiplier: 10.0
