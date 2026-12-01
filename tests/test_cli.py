@@ -104,6 +104,43 @@ def test_prepare_builds_the_cache(tmp_path):
     assert np.load(cached[0]).shape == (32, 32)
 
 
+def test_prepare_picks_up_raw_files_added_after_the_cache_already_exists(tmp_path):
+    """The phased-fetch regression: INSAT Phase 1 cached 44 frames, Phase 1's retry
+    and Phase 2 added more raw files, and a second `prepare` returned the original 44
+    unchanged -- it never looked at raw again once the cache held anything.
+    `_cached_refs` must re-scan raw every time and merge, not short-circuit."""
+    from tests.conftest import make_goes_series
+
+    config = _write_config(tmp_path)
+    raw = tmp_path / "raw"
+    assert runner.invoke(app, ["prepare", "--config", str(config)]).exit_code == 0
+    first = list((tmp_path / "cache").rglob("*.npy"))
+    assert len(first) == 6, "precondition: the original fixture's frame count"
+
+    make_goes_series(raw, 9, step_minutes=30, size=48)  # 3 more frames beyond the 6
+    result = runner.invoke(app, ["prepare", "--config", str(config)])
+    assert result.exit_code == 0, result.output
+    second = list((tmp_path / "cache").rglob("*.npy"))
+    assert len(second) == 9, "the 3 new raw frames must be cached, not ignored"
+
+
+def test_prepare_keeps_a_cached_frame_whose_raw_file_is_gone(tmp_path):
+    """A frame some other process already deleted the raw for (e.g. a delete_raw=True
+    run via the separate manifest pipeline) must not be dropped on a later `prepare`
+    just because raw no longer has it."""
+    config = _write_config(tmp_path)
+    assert runner.invoke(app, ["prepare", "--config", str(config)]).exit_code == 0
+    assert len(list((tmp_path / "cache").rglob("*.npy"))) == 6
+
+    for p in (tmp_path / "raw").rglob("*.nc"):
+        p.unlink()
+
+    result = runner.invoke(app, ["prepare", "--config", str(config)])
+    assert result.exit_code == 0, result.output
+    assert len(list((tmp_path / "cache").rglob("*.npy"))) == 6, \
+        "cached frames must survive even though their raw source is gone"
+
+
 def test_train_writes_a_checkpoint(tmp_path):
     config = _write_config(tmp_path)
     assert runner.invoke(app, ["prepare", "--config", str(config)]).exit_code == 0

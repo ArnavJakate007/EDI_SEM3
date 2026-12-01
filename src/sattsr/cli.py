@@ -57,25 +57,36 @@ log = logging.getLogger(__name__)
 
 
 def _cached_refs(config: Config, *, progress: bool = False) -> list[FrameRef]:
-    """Frame references for this sensor, preferring the cache over the raw tree.
+    """Frame references for this sensor: whatever is cached, plus anything new in raw.
 
-    The cache is consulted first because `--delete-raw-after-cache` reclaims raw
-    granules as soon as their frames are cached: on a disk-constrained machine the
-    cache is usually the only copy left, and enumerating from raw would report an
-    empty dataset for a cache holding thousands of frames. Raw is still scanned (and
-    anything missing regridded) when the cache has nothing, which is the first-run case.
+    Used to short-circuit to the cache the moment it held anything at all -- which
+    broke on a phased fetch: five INSAT days cached, 166 more days of raw landed
+    later, and a second `prepare` returned the original 44 frames unchanged, never
+    looking at the new raw files. `prepare_cache` already skips any file whose cache
+    destination exists, so re-scanning raw costs one `dest.exists()` check per
+    already-done file and is cheap even when nothing changed; it is no longer treated
+    as a reason to skip raw entirely.
+
+    Raw is still allowed to be empty or gone -- some other process may have deleted it
+    after caching (`sattsr.data.prepare`'s own `delete_raw`, not anything this CLI
+    triggers) -- so a cache entry whose raw file is no longer present is kept rather
+    than dropped, and an entirely empty raw tree falls back to the cache as before.
     """
-    cached = load_or_scan_index(config.data.cache_root, config.data.sensor)
-    if cached:
-        log.info("using %d cached frame(s) from %s", len(cached), config.data.cache_root)
-        return cached
-
     reader = get_reader(config.data.sensor)
     grid = TargetGrid.from_config(config.data.grid)
-    return prepare_cache(
-        reader, build_index(reader, config.data.raw_root), grid, config.data.cache_root,
-        progress=progress,
-    )
+    raw_index = build_index(reader, config.data.raw_root)
+    if not raw_index:
+        cached = load_or_scan_index(config.data.cache_root, config.data.sensor)
+        if cached:
+            log.info("raw tree empty; using %d cached frame(s) from %s",
+                     len(cached), config.data.cache_root)
+        return cached
+
+    from_raw = prepare_cache(reader, raw_index, grid, config.data.cache_root, progress=progress)
+    seen = {r.timestamp for r in from_raw}
+    cached = load_or_scan_index(config.data.cache_root, config.data.sensor)
+    merged = from_raw + [r for r in cached if r.timestamp not in seen]
+    return sorted(merged, key=lambda r: r.timestamp)
 
 
 def three_way_split(config: Config, triplets):
