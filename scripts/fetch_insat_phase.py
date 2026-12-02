@@ -77,7 +77,7 @@ def fetch_one_day(day: str) -> bool:
         finally:
             restore_config(original)
         verify2 = subprocess.run(
-            [sys.executable, "scripts/verify_insat_download.py", str(DOWNLOAD_DIR)],
+            [sys.executable, "scripts/verify_insat_download.py", str(DOWNLOAD_DIR), "--delete-bad"],
             capture_output=True, text=True,
         )
         if verify2.returncode != 0:
