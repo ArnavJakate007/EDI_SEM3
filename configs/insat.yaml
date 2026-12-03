@@ -35,3 +35,13 @@ train:
   # would be inventing an assumption rather than measuring one. Worth ablating later.
   freeze_prefixes: []
   lr_head_multiplier: 10.0
+  # Matches scripts/freeze_insat_split.py's frozen day manifest
+  # (experiments/manifests/insat_days_v1.json) exactly: same quota order, same 20/20
+  # split, same seed, over the same 20 fetched+verified days -- so the live split this
+  # config builds from cache is the one that was pre-registered before any day was
+  # scored, not a different split that happens to agree on size.
+  split_block: day
+  split_order: quota
+  val_fraction: 0.2
+  test_fraction: 0.2
+  seed: 1337
