@@ -49,18 +49,35 @@ def _nearest(times: list[datetime], target: datetime, tolerance: timedelta) -> i
 def build_triplets(
     refs: Sequence[FrameRef], *, step: timedelta, tolerance: timedelta
 ) -> list[Triplet]:
-    """Form every (t, t+step, t+2*step) triplet the series supports."""
+    """Form every (t, t+step, t+2*step) triplet the series supports.
+
+    A real archive occasionally carries two genuine granules a minute or two apart
+    (an extra scan, not a corrupt retry -- both files are intact), and `tolerance`
+    then lets both match the same target frame as t0. Left alone, that one target
+    is scored (or trained on) twice under two near-identical inputs, silently
+    double-weighting it in every aggregate. Kept here is only the candidate whose
+    t0 and t2 sit closest to the ideal `t1 - step` / `t1 + step` positions, so one
+    real target produces exactly one triplet.
+    """
     ordered = sorted(refs, key=lambda r: r.timestamp)
     times = [r.timestamp for r in ordered]
 
-    out: list[Triplet] = []
+    by_target: dict[datetime, tuple[float, Triplet]] = {}
     for i, ref in enumerate(ordered):
         mid = _nearest(times, ref.timestamp + step, tolerance)
         end = _nearest(times, ref.timestamp + 2 * step, tolerance)
         if mid is None or end is None or not (i < mid < end):
             continue
-        out.append(Triplet(ref, ordered[mid], ordered[end]))
-    return out
+        t1 = ordered[mid]
+        t2 = ordered[end]
+        deviation = (
+            abs((t1.timestamp - step - ref.timestamp).total_seconds())
+            + abs((t2.timestamp - (t1.timestamp + step)).total_seconds())
+        )
+        best = by_target.get(t1.timestamp)
+        if best is None or deviation < best[0]:
+            by_target[t1.timestamp] = (deviation, Triplet(ref, t1, t2))
+    return [deviation_triplet[1] for _, deviation_triplet in sorted(by_target.items())]
 
 
 def build_triplets_multi(

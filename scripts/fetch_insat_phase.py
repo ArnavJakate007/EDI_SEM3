@@ -23,11 +23,18 @@ import argparse
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 PLAN = Path("experiments/insat_plan.json")
 CONFIG = Path("config.json")
 DOWNLOAD_DIR = Path("data/raw/insat/routine")
+#: A run earlier required a human to notice a sustained MOSDAC API outage (every day
+#: failing at credential verification) and manually pause before relaunching. This
+#: backs off and retries automatically instead, so an outage that clears within a few
+#: minutes no longer needs anyone watching.
+OUTAGE_SIGNATURE = "Server Unavailable"
+OUTAGE_BACKOFF_SECONDS = (30, 120, 300)
 
 
 def set_config_day(day: str) -> dict:
@@ -49,9 +56,16 @@ def fetch_one_day(day: str) -> bool:
     original = set_config_day(day)
     try:
         print(f"\n=== {day} ===", flush=True)
-        fetch = subprocess.run(
-            [sys.executable, "mdapi.py"], input="y\n", capture_output=True, text=True,
-        )
+        for attempt, delay in enumerate((0, *OUTAGE_BACKOFF_SECONDS)):
+            if delay:
+                print(f"  outage signature seen; backing off {delay}s before retry "
+                      f"{attempt}/{len(OUTAGE_BACKOFF_SECONDS)}", flush=True)
+                time.sleep(delay)
+            fetch = subprocess.run(
+                [sys.executable, "mdapi.py"], input="y\n", capture_output=True, text=True,
+            )
+            if fetch.returncode == 0 or OUTAGE_SIGNATURE not in fetch.stdout:
+                break
         tail = [ln for ln in fetch.stdout.splitlines() if ln.strip()][-3:]
         print("\n".join(tail))
         if fetch.returncode != 0:
