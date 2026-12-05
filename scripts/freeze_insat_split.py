@@ -5,13 +5,13 @@ has no companion 10-minute archive it could leak against, so there is no cross-a
 week check to repeat here. The only rule is the one that matters -- assign whole days,
 not frames, to a split, and freeze that assignment before any evaluation number exists.
 
-Takes the phase 1 + phase 2 days from the already-frozen `experiments/insat_plan.json`
-(the 20 days actually fetched and verified; phase 3's 30 days are not on disk yet and
-are therefore not eligible for this split). Assignment by `quota`, val 20%, test 20%,
-seed 1337 -- the same seed and method `freeze_mesoscale_split.py` uses, for the same
-reason: exact fractions, each split spread evenly across the fetched range.
+Takes the phase 1 + 2 + 3 days from the already-frozen `experiments/insat_plan.json`
+(all 50 days, fetched and verified as of Phase 3's completion, 2026-12-05). Assignment
+by `quota`, val 20%, test 20%, seed 1337 -- the same seed and method
+`freeze_mesoscale_split.py` uses, for the same reason: exact fractions, each split
+spread evenly across the fetched range.
 
-    python scripts/freeze_insat_split.py
+    python scripts/freeze_insat_split.py --out experiments/manifests/insat_days_v2.json
 """
 
 from __future__ import annotations
@@ -25,10 +25,10 @@ from pathlib import Path
 from sattsr.data.splits import assign_blocks
 
 PLAN = Path("experiments/insat_plan.json")
-OUT = Path("experiments/manifests/insat_days_v1.json")
-#: Only phases actually fetched + verified as of this freeze (see Phase 2 completion,
-#: 2026-12-03). Phase 3 (30 more days) is not on disk and is excluded on purpose.
-FETCHED_PHASES = (1, 2)
+OUT = Path("experiments/manifests/insat_days_v2.json")
+#: Only phases actually fetched + verified as of this freeze (see Phase 3 completion,
+#: 2026-12-05). All 50 planned days are now on disk.
+FETCHED_PHASES = (1, 2, 3)
 
 
 def main() -> int:
