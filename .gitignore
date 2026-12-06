@@ -15,3 +15,18 @@ __pycache__/
 /web/frontend/node_modules/
 # MOSDAC download API credentials (mdapi.py's config) -- never commit this.
 /config.json
+
+# Run-console output for scripts/*.py -- the structured *.json logs beside
+# these are what's committed and cited by docs/insat-*.md; the raw stdout isn't.
+experiments/*.log
+
+# Browser-automation tool scratch output.
+/.playwright-mcp/
+
+# Dated manual error logs.
+/error_logs/
+
+# Personal academic logbook documents -- not part of the SATTSR codebase.
+/Student_LogBook_*.docx
+/Student_LogBook_*.pdf
+/docx_logbook/
