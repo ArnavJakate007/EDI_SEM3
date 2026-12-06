@@ -23,12 +23,13 @@ from sattsr import __version__
 from sattsr.config import Config
 from sattsr.data.index import build_index, load_or_scan_index
 from sattsr.geo.grid import TargetGrid
-from sattsr.infer.recursive import interpolate_sequence
+from sattsr.infer.recursive import densify
+from sattsr.infer.validation import build_validation, split_holdout, write_validation
 from sattsr.io.base import Frame
 from sattsr.io.registry import get_reader
 from sattsr.io.writer import write_frames_nc
 from sattsr.models.interpolator import build_model
-from sattsr.train.checkpoint import load_checkpoint
+from sattsr.train.checkpoint import checkpoint_has_variance_head, load_checkpoint
 
 log = logging.getLogger(__name__)
 
@@ -49,6 +50,12 @@ class RunManifest:
     frames: list[dict[str, Any]] = field(default_factory=list)
     checkpoint: str = ""
     model_version: str = __version__
+    #: True when inputs were thinned so skipped observations serve as ground truth.
+    holdout: bool = False
+    #: validation.nc beside the output, present only for holdout runs.
+    validation_nc: str | None = None
+    #: True when the model predicted a per-pixel variance alongside each frame.
+    has_variance: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-ready representation."""
@@ -115,10 +122,13 @@ def run_inference(
     limit: int | None = None,
     run_id: str | None = None,
     from_cache: bool = False,
+    holdout: bool = False,
 ) -> RunManifest:
     """Read a series of sensor frames, densify it, and write a flagged NetCDF product.
 
     `from_cache=True` sources the regridded `.npy` cache instead of raw granules.
+    `holdout=True` feeds the model only every `factor`-th frame and keeps the rest as
+    ground truth for the synthetic frames (see `sattsr.infer.validation`).
     """
     run_dir = Path(output_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -141,15 +151,39 @@ def run_inference(
         )
     log.info("read %d frames from %s", len(originals), source_desc)
 
-    model = build_model(config.model)
+    held_out: list[Frame] = []
+    cadence = float(config.data.cadence_minutes)
+    input_cadence = cadence
+    if holdout:
+        originals, held_out = split_holdout(originals, factor)
+        input_cadence = cadence * factor
+        log.info("holdout: %d input frames, %d held out as truth", len(originals), len(held_out))
+
+    # The architecture follows the checkpoint, not the config: a run should never
+    # fail because the sensor config does not happen to mention the variance head.
+    model_cfg = config.model
+    if checkpoint_has_variance_head(checkpoint) and not model_cfg.variance_head:
+        log.info("checkpoint carries a variance head; enabling it")
+        model_cfg = model_cfg.model_copy(update={"variance_head": True})
+    model = build_model(model_cfg)
     load_checkpoint(checkpoint, model, map_location=str(device))
     model.eval().to(device)
 
-    frames, flags = interpolate_sequence(
+    frames, flags, variances = densify(
         originals, model,
         factor=factor, device=device, norm=config.data.normalization,
         tile_size=config.train.tile_size, tile_overlap=config.train.tile_overlap,
+        want_variance=model.variance is not None,
     )
+
+    # One stack aligned with the frames. Observed frames carry no model uncertainty,
+    # so they are zero rather than NaN: zero is the honest answer for an observation.
+    variance_stack: np.ndarray | None = None
+    if any(v is not None for v in variances):
+        shape = frames[0].bt.shape
+        variance_stack = np.stack([
+            v if v is not None else np.zeros(shape, dtype=np.float32) for v in variances
+        ])
 
     output_nc = run_dir / "output.nc"
     write_frames_nc(
@@ -159,16 +193,31 @@ def run_inference(
         extra_attrs={
             "checkpoint": str(checkpoint),
             "interpolation_factor": factor,
-            "input_cadence_minutes": config.data.cadence_minutes,
+            "input_cadence_minutes": input_cadence,
         },
+        variance=variance_stack,
     )
+
+    validation_nc: str | None = None
+    if holdout:
+        truth, farneback, records, reliability = build_validation(
+            frames, flags, held_out,
+            cadence_minutes=cadence, data_range=config.data.normalization.data_range,
+            variance=variance_stack,
+        )
+        validation_nc = write_validation(
+            run_dir, frames, truth, farneback, records, grid,
+            factor=factor, cadence_minutes=cadence, reliability=reliability,
+        ).name
+        log.info("holdout: ground truth for %d of %d synthetic frames",
+                 len(records), sum(flags))
 
     manifest = RunManifest(
         run_id=run_id or run_dir.name,
         sensor=config.data.sensor,
         created_at=datetime.now(timezone.utc),
-        input_cadence_minutes=float(config.data.cadence_minutes),
-        output_cadence_minutes=float(config.data.cadence_minutes) / factor,
+        input_cadence_minutes=input_cadence,
+        output_cadence_minutes=input_cadence / factor,
         factor=int(factor),
         n_original=int(sum(1 for f in flags if not f)),
         n_synthetic=int(sum(flags)),
@@ -182,6 +231,9 @@ def run_inference(
             for i, (frame, flag) in enumerate(zip(frames, flags, strict=True))
         ],
         checkpoint=str(checkpoint),
+        holdout=holdout,
+        validation_nc=validation_nc,
+        has_variance=variance_stack is not None,
     )
     write_manifest(run_dir, manifest)
     return manifest

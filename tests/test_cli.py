@@ -58,12 +58,36 @@ def _write_config(tmp_path: Path) -> Path:
     return path
 
 
+#: Every CLI command, exactly. Pinned as a set rather than checked by membership
+#: because the failure that motivated it was an *extra* registration: a helper written
+#: between `@app.command()` and `def evaluate` became a command, Typer tried to build
+#: a CLI signature from a `Config` parameter, and six tests broke on an error that
+#: named neither the helper nor the decorator.
+EXPECTED_COMMANDS = {
+    "prepare", "fetch-goes", "train", "finetune", "evaluate", "infer", "render",
+    "serve", "prune",
+}
+
+
 def test_help_lists_every_command():
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
-    for command in ("prepare", "train", "finetune", "evaluate", "infer", "render", "serve",
-                    "prune"):
+    for command in EXPECTED_COMMANDS:
         assert command in result.stdout
+
+
+def test_no_helper_has_been_registered_as_a_command():
+    registered = {
+        (c.name or c.callback.__name__).replace("_", "-") for c in app.registered_commands
+    }
+    assert registered == EXPECTED_COMMANDS, f"unexpected: {registered ^ EXPECTED_COMMANDS}"
+
+
+def test_every_command_can_build_its_own_help():
+    """A command whose signature Typer cannot render breaks the whole CLI, not itself."""
+    for command in sorted(EXPECTED_COMMANDS):
+        result = runner.invoke(app, [command, "--help"])
+        assert result.exit_code == 0, f"{command} --help failed: {result.output}"
 
 
 def test_resolve_device_accepts_auto_and_explicit():
@@ -78,6 +102,43 @@ def test_prepare_builds_the_cache(tmp_path):
     cached = list((tmp_path / "cache").rglob("*.npy"))
     assert len(cached) == 6
     assert np.load(cached[0]).shape == (32, 32)
+
+
+def test_prepare_picks_up_raw_files_added_after_the_cache_already_exists(tmp_path):
+    """The phased-fetch regression: INSAT Phase 1 cached 44 frames, Phase 1's retry
+    and Phase 2 added more raw files, and a second `prepare` returned the original 44
+    unchanged -- it never looked at raw again once the cache held anything.
+    `_cached_refs` must re-scan raw every time and merge, not short-circuit."""
+    from tests.conftest import make_goes_series
+
+    config = _write_config(tmp_path)
+    raw = tmp_path / "raw"
+    assert runner.invoke(app, ["prepare", "--config", str(config)]).exit_code == 0
+    first = list((tmp_path / "cache").rglob("*.npy"))
+    assert len(first) == 6, "precondition: the original fixture's frame count"
+
+    make_goes_series(raw, 9, step_minutes=30, size=48)  # 3 more frames beyond the 6
+    result = runner.invoke(app, ["prepare", "--config", str(config)])
+    assert result.exit_code == 0, result.output
+    second = list((tmp_path / "cache").rglob("*.npy"))
+    assert len(second) == 9, "the 3 new raw frames must be cached, not ignored"
+
+
+def test_prepare_keeps_a_cached_frame_whose_raw_file_is_gone(tmp_path):
+    """A frame some other process already deleted the raw for (e.g. a delete_raw=True
+    run via the separate manifest pipeline) must not be dropped on a later `prepare`
+    just because raw no longer has it."""
+    config = _write_config(tmp_path)
+    assert runner.invoke(app, ["prepare", "--config", str(config)]).exit_code == 0
+    assert len(list((tmp_path / "cache").rglob("*.npy"))) == 6
+
+    for p in (tmp_path / "raw").rglob("*.nc"):
+        p.unlink()
+
+    result = runner.invoke(app, ["prepare", "--config", str(config)])
+    assert result.exit_code == 0, result.output
+    assert len(list((tmp_path / "cache").rglob("*.npy"))) == 6, \
+        "cached frames must survive even though their raw source is gone"
 
 
 def test_train_writes_a_checkpoint(tmp_path):
@@ -115,6 +176,81 @@ def test_infer_render_and_evaluate_produce_a_complete_run(tmp_path):
     ])
     assert result.exit_code == 0, result.output
     assert (run_dir / "report.json").exists()
+
+    # Provenance must count triplets, not rows. The first six test reports recorded
+    # n_scored = 480 (160 triplets x 3 methods) against 468 available, and therefore
+    # truncated = False, on runs that scored 160 of 468.
+    import json
+
+    report = json.loads((run_dir / "report.json").read_text(encoding="utf-8"))
+    prov = report["config"]["provenance"]
+    triplets = len({s["timestamp"] for s in report["samples"]})
+    methods = len({s["method"] for s in report["samples"]})
+    assert methods > 1, "precondition: rows outnumber triplets"
+    assert prov["n_scored"] == triplets == 2, prov
+    assert prov["n_scored"] <= prov["n_available"]
+    assert prov["truncated"] is (prov["n_available"] > 2)
+
+
+def test_evaluate_can_score_the_model_alone(tmp_path):
+    """An ablation scores baselines once and its other arms model-only."""
+    import json
+
+    config = _write_config(tmp_path)
+    checkpoint = save_checkpoint(tmp_path / "m.pt", model=build_model(CFG), epoch=0,
+                                 best_metric=0.0)
+    assert runner.invoke(app, ["prepare", "--config", str(config)]).exit_code == 0
+    out = tmp_path / "model_only.json"
+    result = runner.invoke(app, [
+        "evaluate", "--config", str(config), "--checkpoint", str(checkpoint),
+        "--out", str(out), "--device", "cpu", "--limit", "2", "--methods", "model",
+    ])
+    assert result.exit_code == 0, result.output
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert {s["method"] for s in report["samples"]} == {"model"}
+    assert report["config"]["provenance"]["n_scored"] == 2
+
+
+def test_evaluate_can_request_tvl1_though_it_is_not_a_default_method(tmp_path):
+    """TV-L1 is registered as a baseline but deliberately excluded from
+    DEFAULT_METHODS. A 2026-10-26 audit found the CLI's own --methods validation
+    checked against DEFAULT_METHODS rather than the full method registry, which
+    would have rejected this call before it ever reached the evaluator."""
+    import json
+
+    config = _write_config(tmp_path)
+    checkpoint = save_checkpoint(tmp_path / "m.pt", model=build_model(CFG), epoch=0,
+                                 best_metric=0.0)
+    assert runner.invoke(app, ["prepare", "--config", str(config)]).exit_code == 0
+    out = tmp_path / "with_tvl1.json"
+    result = runner.invoke(app, [
+        "evaluate", "--config", str(config), "--checkpoint", str(checkpoint),
+        "--out", str(out), "--device", "cpu", "--limit", "2", "--methods", "model,tvl1",
+    ])
+    assert result.exit_code == 0, result.output
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert {s["method"] for s in report["samples"]} == {"model", "tvl1"}
+
+
+def test_evaluate_default_methods_are_unchanged_by_adding_tvl1(tmp_path):
+    """Registering tvl1 as a known method must not add it to the default set: an
+    unflagged `evaluate` call must cost and score exactly what it always did."""
+    from sattsr.eval.report import DEFAULT_METHODS
+
+    assert "tvl1" not in DEFAULT_METHODS
+    assert DEFAULT_METHODS == ("model", "linear", "farneback")
+
+
+def test_evaluate_refuses_an_unknown_method(tmp_path):
+    config = _write_config(tmp_path)
+    checkpoint = save_checkpoint(tmp_path / "m.pt", model=build_model(CFG), epoch=0,
+                                 best_metric=0.0)
+    result = runner.invoke(app, [
+        "evaluate", "--config", str(config), "--checkpoint", str(checkpoint),
+        "--device", "cpu", "--methods", "model,optical-magic",
+    ])
+    assert result.exit_code != 0
+    assert "--methods" in result.output
 
 
 def test_prune_is_a_dry_run_without_yes(tmp_path):

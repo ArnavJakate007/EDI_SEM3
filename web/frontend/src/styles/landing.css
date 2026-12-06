@@ -1,0 +1,1369 @@
+/* Landing page only, scoped under .landing so it never touches the dashboard
+   (which shares this stylesheet bundle but renders App, not Landing).
+
+   ORBITAL SCIENCE design system (2026-11 art-direction reset). Core idea:
+   this is a scientific publication with a handful of cinematic, immersive
+   moments -- not a dark SaaS site, and not uniformly dark either. Most
+   sections (research explanations, methodology, results, validation) are a
+   light editorial surface; the hero and the closing CTA stay dark,
+   image-led, deliberately -- "dark surfaces for immersive imagery, light
+   surfaces for everything else," not an accident of which section got
+   redesigned first. (The interactive reconstruction viewer that used to be
+   a third dark section was removed -- that experience lives in the
+   dashboard now, not duplicated on the landing page.)
+
+   Palette overrides the shared dashboard tokens (tokens.css) locally: any
+   var(--bg)/var(--text)/etc used inside .landing resolves to these values,
+   while the dashboard (not yet redesigned) keeps its own. */
+.landing {
+  /* ---- light editorial surface: the default for most sections ---- */
+  --bg: #F3F6F8;
+  --landing-bg-2: #FFFFFF;
+  --surface: #FFFFFF;
+  --text: #132A40;
+  --text-muted: #63778A;
+  --border: #D7E0E8;
+
+  /* ---- accents, used sparingly and for a reason, never decoratively ---- */
+  --model: #2765A8;    /* primary blue -- the default interactive/accent colour */
+  --cyan: #35BED0;     /* technical highlights only (data-flow, live/computed values) */
+  --highlight: #E7A45E; /* standout figures -- the one number per module that matters most */
+
+  /* ---- status colours: validation outcomes only, never decorative ---- */
+  --status-good: #2E8B57;
+  --status-mixed: #C2862C;
+  --status-bad: #C0392B;
+  --status-unknown: #8A96A3;
+
+  /* ---- dark surface tokens: hero, CTA ---- */
+  --space-bg: #071726;
+  --deep-navy: #0D2237;
+  --elevated-navy: #17334D;
+
+  /* Inter Tight for display (a headline-tuned companion to Inter, not an
+     unrelated "display font" -- that pairing was itself one of the more
+     recognisable AI-generated-site tells). Dashboard-wide --font-display
+     stays Space Grotesk (tokens.css); this override only applies here. */
+  --font-display: "Inter Tight", var(--font-body);
+
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  /* The dashboard's shared app.css clamps body text down to 14px on narrow
+     viewports (fine for a dense instrument panel, too small for long-form
+     reading here) -- the landing page gets its own, more generous floor. */
+  font-size: clamp(16px, 0.3vw + 15px, 18px);
+  overflow-x: hidden;
+}
+
+/* A consistent three-tier heading scale -- the audit's exact complaint was
+   that section titles had no shared size at all (most fell back silently to
+   the browser's bare <h2>/<h3> default, ~24px/~19px) while a couple of
+   components had hand-picked their own much larger one. One scale, applied
+   everywhere; a component overrides it only when it has a specific reason
+   to, not by accident. */
+.landing h1, .landing h2, .landing h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.landing h2 {
+  font-size: clamp(2.25rem, 4vw, 3rem); /* 36-48px: section heading */
+}
+
+.landing h3 {
+  font-size: clamp(1.375rem, 1.6vw, 1.75rem); /* 22-28px: subsection heading */
+}
+
+/* Buttons don't inherit the page's font-size by default (browsers give form
+   controls their own tiny UI font, ~13.3px in Chromium) -- any button here
+   that set font-family but not font-size was silently rendering at that
+   browser default regardless of what the rest of its rule intended. */
+.landing button {
+  font-size: inherit;
+}
+
+/* One restrained accent system, not a different hue per section: every
+   section inherits the same primary blue (--model) from .landing above.
+   --cyan and --highlight exist for genuinely specific uses within a
+   section (a live/technical value, the one figure that matters most) --
+   never as a whole-section identity colour standing in for content. */
+
+/* Dark surfaces: hero (its own full rule further down) and the closing CTA.
+   Everything else is the light editorial default above. Rather than touch
+   every child rule in these sections (written against the generic
+   --text/--model/--surface names), redefine those SAME tokens locally to
+   dark-appropriate values -- existing children keep working unchanged,
+   they just resolve differently inside this section. */
+.landing .cta,
+.landing .landing-footer {
+  --bg: var(--deep-navy);
+  --surface: var(--elevated-navy);
+  --landing-bg-2: var(--elevated-navy);
+  --text: #F5F3EE;
+  --text-muted: #C7C3B8;
+  --border: #2A4760;
+  --model: var(--cyan);
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Hero, CTA and the footer are already full-width boxes, so the tint can be
+   painted directly on them. Every other section has its OWN max-width (for
+   readable text measure) well short of the viewport -- painting the tint
+   straight on that box would redraw exactly the "narrow coloured rectangle"
+   this system was built to get rid of. Those sections get the tint on a
+   ::before that breaks out to full viewport width behind the (unaffected,
+   still-centred) content instead. */
+.landing .cta {
+  position: relative;
+  background: radial-gradient(
+    ellipse 80% 60% at 50% 0%,
+    color-mix(in srgb, var(--model) 7%, var(--bg)) 0%,
+    var(--bg) 85%
+  );
+}
+
+/* The footer shares the CTA's accent but gets no glow of its own -- CTA's
+   gradient already fades to --bg well before the footer starts, so a second
+   glow restarting at this boundary would just redraw a seam between two
+   sections meant to read as one continuous closing zone. */
+.landing .landing-footer {
+  position: relative;
+  background: var(--bg);
+}
+
+.landing .disaster-story,
+.landing .observation-gap,
+.landing .architecture,
+.landing .evidence,
+.landing .research-findings,
+.landing .limitations {
+  position: relative;
+}
+
+.landing .disaster-story::before,
+.landing .observation-gap::before,
+.landing .architecture::before,
+.landing .evidence::before,
+.landing .research-findings::before,
+.landing .limitations::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  height: 100%;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse 80% 60% at 50% 0%,
+    color-mix(in srgb, var(--model) 7%, var(--bg)) 0%,
+    var(--bg) 85%
+  );
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- hero */
+/* Editorial, not decorative: the real satellite observation IS the visual
+   -- no 3D globe, no gradient background, no glow. This section keeps its
+   own dark palette even once the rest of the page moves to the lighter
+   editorial canvas (see the redesign note at the top of this file) -- it's
+   meant to read as one of a handful of deliberately dark, image-led
+   moments in an otherwise light page, not as "the dark theme". */
+.landing .hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  --hero-text: #F5F3EE;
+  --hero-text-muted: #C7C3B8;
+  --hero-accent: var(--cyan);
+  background: var(--deep-navy);
+  color: var(--hero-text);
+}
+
+.landing .hero__image {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.landing .hero__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+
+.landing .hero__image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(100deg, rgba(6, 7, 9, 0.93) 0%, rgba(6, 7, 9, 0.74) 34%, rgba(6, 7, 9, 0.2) 60%, rgba(6, 7, 9, 0.05) 78%),
+    linear-gradient(0deg, rgba(6, 7, 9, 0.88) 0%, rgba(6, 7, 9, 0) 20%, rgba(6, 7, 9, 0) 72%, rgba(6, 7, 9, 0.8) 100%);
+}
+
+.landing .hero__nav {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3);
+}
+
+.landing .hero__wordmark {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.landing .hero__nav-link {
+  font-size: 0.85rem;
+  color: var(--hero-text-muted);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 2px;
+}
+
+.landing .hero__nav-link:hover,
+.landing .hero__nav-link:focus-visible {
+  color: var(--hero-text);
+  border-bottom-color: var(--hero-accent);
+}
+
+.landing .hero__content {
+  position: relative;
+  z-index: 1;
+  max-width: 620px;
+  padding: 0 var(--space-3);
+  margin-top: auto;
+}
+
+.landing .hero__headline {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.08;
+  font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+  max-width: 13ch;
+}
+
+.landing .hero__tagline {
+  margin: 0 0 var(--space-3);
+  color: var(--hero-text-muted);
+  font-size: clamp(1rem, 1.3vw, 1.15rem);
+  max-width: 42ch;
+}
+
+.landing .hero__cta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--hero-text);
+  text-decoration: none;
+  border-bottom: 1px solid var(--hero-accent);
+  padding-bottom: 2px;
+}
+
+.landing .hero__cta:hover,
+.landing .hero__cta:focus-visible {
+  color: var(--hero-accent);
+}
+
+.landing .hero__meta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-top: 1px solid rgba(245, 243, 238, 0.16);
+}
+
+.landing .hero__meta dt {
+  margin: 0 0 2px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hero-text-muted);
+}
+
+.landing .hero__meta dd {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--hero-text);
+}
+
+.landing .hero__image-credit {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  font-size: 11px;
+  color: var(--hero-text-muted);
+}
+
+/* ------------------------------------------- disaster story: featured research */
+/* Editorial, asymmetric, image-first -- large headline, almost no body copy. */
+
+.landing .disaster-story {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-3);
+}
+
+.landing .disaster-story__headline {
+  /* Inherits the standard section-heading size (h2) -- this section now sits
+     mid-page as "real-world relevance," not the dramatic post-hero opener it
+     used to be, so it no longer needs its own oversized treatment. */
+  text-transform: uppercase;
+  line-height: 1.05;
+  max-width: 20ch;
+  margin: var(--space-2) 0 var(--space-4);
+}
+
+/* A conceptual strip, not a real frame pair -- see REVISIT_STRIP. */
+.landing .disaster-story__revisit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 48ch;
+  margin: 0 0 var(--space-5, var(--space-4));
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.landing .disaster-story__revisit-gap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--model);
+  white-space: nowrap;
+}
+
+.landing .disaster-story__revisit-gap i {
+  display: block;
+  width: 28px;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, var(--model) 0 4px, transparent 4px 8px);
+  background-size: 200% 100%;
+  animation: architecture-flow 1.8s linear infinite;
+  font-style: normal;
+}
+
+.landing .disaster-story__disclaimer {
+  max-width: 60ch;
+  margin-top: var(--space-6);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+/* ------------------------------------------------------- region composition */
+
+.landing .region-composition {
+  display: grid;
+  grid-template-columns: minmax(260px, 380px) 1fr;
+  gap: var(--space-5, var(--space-4));
+  align-items: start;
+  margin-top: var(--space-6);
+}
+
+.landing .region-composition--reverse {
+  grid-template-columns: 1fr minmax(260px, 380px);
+}
+
+.landing .region-composition--reverse .region-composition__meta {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.landing .region-composition--reverse .region-composition__images {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.landing .region-composition__number {
+  display: block;
+  color: var(--model);
+  font-size: 0.85rem;
+  margin-bottom: var(--space-1);
+}
+
+.landing .region-composition__meta h3 {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  margin: 0 0 var(--space-1);
+}
+
+.landing .region-composition__label {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.8rem;
+  color: var(--text);
+  margin: 0 0 var(--space-2);
+}
+
+.landing .region-composition__description {
+  margin: 0;
+}
+
+.landing .region-composition__images {
+  display: grid;
+  grid-template-columns: 68% 1fr;
+  gap: var(--space-2);
+}
+
+.landing .region-composition__dominant {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.landing .region-composition__dominant img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.landing .region-composition__dominant:hover img {
+  transform: scale(1.03);
+}
+
+.landing .region-composition__supporting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.landing .region-composition__thumb {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.landing .region-composition__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.landing .region-composition__thumb:hover img,
+.landing .region-composition__thumb:focus-visible img {
+  transform: scale(1.05);
+}
+
+.landing .region-composition__thumb:focus-visible {
+  outline: 2px solid var(--model);
+  outline-offset: 2px;
+}
+
+@media (max-width: 860px) {
+  .landing .region-composition,
+  .landing .region-composition--reverse {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Main image first on mobile, regardless of the desktop left/right reverse. */
+  .landing .region-composition__images {
+    order: -1;
+    grid-template-columns: 1fr;
+  }
+
+  .landing .region-composition__supporting {
+    flex-direction: row;
+  }
+}
+
+/* --------------------------------------------------------- observation gap */
+/* Two real frames, a labelled void between them -- the visual argument, not
+   a paragraph: this is what "not directly observed" actually looks like. */
+
+.landing .observation-gap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-3);
+  text-align: center;
+}
+
+.landing .observation-gap__body {
+  color: var(--text-muted);
+}
+
+.landing .observation-gap__timeline {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5, var(--space-4));
+}
+
+.landing .observation-gap__frame {
+  margin: 0;
+  text-align: left;
+}
+
+.landing .observation-gap__frame:last-child {
+  text-align: right;
+}
+
+.landing .observation-gap__frame img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+  filter: saturate(0.9);
+  transition: filter 0.4s ease;
+}
+
+.landing .observation-gap:hover .observation-gap__frame img {
+  filter: saturate(1);
+}
+
+.landing .observation-gap__frame figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.landing .observation-gap__frame:last-child figcaption {
+  flex-direction: row-reverse;
+}
+
+.landing .observation-gap__tag {
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.72rem;
+}
+
+.landing .observation-gap__divider {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+}
+
+.landing .observation-gap__divider-line {
+  width: 2px;
+  height: 56px;
+  background: repeating-linear-gradient(180deg, var(--model) 0 4px, transparent 4px 9px);
+  background-size: 100% 200%;
+  animation: architecture-flow-vertical 1.6s linear infinite;
+  opacity: 0.7;
+}
+
+.landing .observation-gap__divider-label {
+  writing-mode: vertical-rl;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--model);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .landing .observation-gap__timeline {
+    grid-template-columns: 1fr;
+  }
+
+  .landing .observation-gap__divider {
+    flex-direction: row;
+    justify-content: center;
+    padding: var(--space-1) 0;
+  }
+
+  .landing .observation-gap__divider-line {
+    width: 56px;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--model) 0 4px, transparent 4px 9px);
+    background-size: 200% 100%;
+    animation: architecture-flow 1.6s linear infinite;
+  }
+
+  .landing .observation-gap__divider-label {
+    writing-mode: horizontal-tb;
+  }
+
+  .landing .observation-gap__frame:last-child {
+    text-align: left;
+  }
+
+  .landing .observation-gap__frame:last-child figcaption {
+    flex-direction: row;
+  }
+}
+
+/* -------------------------------------------------------------- architecture */
+
+.landing .architecture {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-3);
+  text-align: center;
+}
+
+.landing .architecture__body {
+  margin: 0 0 var(--space-3);
+}
+
+@keyframes architecture-flow {
+  to {
+    background-position: -24px 0;
+  }
+}
+
+@keyframes architecture-flow-vertical {
+  to {
+    background-position: 0 -24px;
+  }
+}
+
+/* A real coordinate-driven diagram: an SVG layer draws the connectors and the
+   animated data-flow packets, HTML buttons (positioned by percentage of the
+   same box the SVG's viewBox describes) are the accessible, clickable nodes
+   on top of it -- not a flex row standing in for a diagram. */
+.landing .architecture__diagram-scroll {
+  margin: var(--space-4) auto 0;
+  overflow-x: auto;
+}
+
+.landing .architecture__diagram {
+  position: relative;
+  width: 100%;
+  min-width: 640px;
+  aspect-ratio: 1000 / 230;
+}
+
+.landing .architecture__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.landing .architecture__connector {
+  stroke: var(--border);
+  stroke-width: 2;
+}
+
+.landing .architecture__connector--branch {
+  stroke: var(--border);
+  stroke-dasharray: 5 6;
+}
+
+.landing .architecture__packet {
+  fill: var(--model);
+}
+
+.landing .architecture__node {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-1);
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.9rem;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.landing .architecture__node[data-active="true"] {
+  border-color: var(--model);
+  border-top-color: var(--model);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--model);
+}
+
+.landing .architecture__node--optional {
+  border-style: dashed;
+}
+
+.landing .architecture__detail {
+  max-width: 640px;
+  margin: var(--space-3) auto 0;
+  color: var(--text-muted);
+  min-height: 3.6em;
+}
+
+.landing .architecture__stats {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+}
+
+.landing .architecture__stat-value {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--model);
+  font-size: 1.25rem;
+}
+
+.landing .architecture__stat-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------------ evidence */
+/* A modular editorial grid, not stacked paragraphs: one dominant module (the
+   headline result) with three equal supporting modules around it. */
+
+.landing .evidence {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-3);
+  text-align: center;
+}
+
+.landing .evidence__intro-body {
+  margin: 0;
+}
+
+/* A and C (each with a real chart/heatmap) are full-width rows of their own;
+   B and D (compact, text-led) share a row as an explicit pair -- not a
+   single 3-up grid relying on auto-placement to land two differently-sized
+   full-width modules and a half row correctly. */
+.landing .evidence__grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: var(--space-5, var(--space-4));
+  background: var(--border);
+  text-align: left;
+}
+
+.landing .evidence__grid-pair {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--border);
+}
+
+.landing .evidence__module {
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-3);
+  background: var(--landing-bg-2, var(--bg));
+}
+
+.landing .evidence__module--dominant {
+  padding: var(--space-4);
+}
+
+.landing .evidence__module h3 {
+  margin: 0 0 var(--space-2);
+  position: relative;
+}
+
+.landing .evidence__module-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.08;
+  filter: grayscale(1);
+  pointer-events: none;
+}
+
+.landing .evidence__module-headline {
+  position: relative;
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 2.25rem;
+  color: var(--model);
+  line-height: 1;
+}
+
+.landing .evidence__module-sub {
+  position: relative;
+  display: block;
+  margin: 2px 0 var(--space-2);
+}
+
+.landing .evidence__chart {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  margin: var(--space-2) 0;
+}
+
+.landing .evidence__chart-axis {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.landing .evidence__chart-bar {
+  fill: var(--model);
+}
+
+.landing .evidence__chart-value {
+  fill: var(--text);
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+}
+
+.landing .evidence__chart-label {
+  fill: var(--text-muted);
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.landing .evidence__gauge,
+.landing .evidence__scale {
+  position: relative;
+  margin: var(--space-2) 0;
+}
+
+.landing .evidence__uncertainty-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.landing .evidence__uncertainty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.landing .evidence__uncertainty-frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.landing .evidence__uncertainty-frame img,
+.landing .evidence__uncertainty-frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.landing .evidence__uncertainty-status {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: var(--space-2);
+  text-align: center;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+.landing .evidence__uncertainty-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.landing .evidence__uncertainty-legend-bar {
+  flex: 1;
+  max-width: 160px;
+  height: 6px;
+  border-radius: 3px;
+}
+
+@media (max-width: 760px) {
+  .landing .evidence__uncertainty-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.landing .evidence__gauge-track {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--model) 18%, var(--surface));
+}
+
+.landing .evidence__gauge-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--model);
+}
+
+.landing .evidence__gauge-labels,
+.landing .evidence__scale-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.landing .evidence__scale-track {
+  position: relative;
+  height: 2px;
+  background: var(--border);
+}
+
+.landing .evidence__scale-mark {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.landing .evidence__scale-mark--ideal {
+  background: var(--border);
+  border: 1px solid var(--text-muted);
+}
+
+.landing .evidence__scale-mark--measured {
+  background: var(--model);
+}
+
+.landing .evidence__wind-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing .evidence__wind-steps li {
+  display: flex;
+  align-items: center;
+}
+
+.landing .evidence__wind-step-chip {
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.landing .evidence__wind-step-connector {
+  display: inline-block;
+  width: 16px;
+  height: 1px;
+  margin: 0 2px;
+  background: repeating-linear-gradient(90deg, var(--model) 0 3px, transparent 3px 6px);
+  background-size: 200% 100%;
+  animation: architecture-flow 1.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .evidence__wind-step-connector {
+    animation: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .landing .evidence__grid-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ----------------------------------------------------------- research findings */
+
+.landing .research-findings {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-3);
+  text-align: center;
+}
+
+.landing .research-findings__body {
+  margin: 0 0 var(--space-4);
+}
+
+.landing .research-findings__explorer {
+  display: grid;
+  grid-template-columns: minmax(260px, 360px) 1fr;
+  gap: var(--space-4);
+  text-align: left;
+}
+
+.landing .research-findings__index {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.landing .research-findings__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--border);
+  background: var(--landing-bg-2, var(--bg));
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.landing .research-findings__item[data-active="true"] {
+  border-left-color: var(--model);
+  color: var(--text);
+}
+
+.landing .research-findings__item-number {
+  color: var(--model);
+}
+
+/* Status colours mean exactly one thing: a validation outcome, never a
+   decorative accent. accepted/rejected/mixed/incomplete map onto the same
+   good/bad/mixed/unknown tokens Limitations uses below. */
+.landing .research-findings__item-status {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--status-unknown);
+  white-space: nowrap;
+}
+
+.landing .research-findings__item-status[data-status="accepted"] {
+  color: var(--status-good);
+}
+
+.landing .research-findings__item-status[data-status="mixed"] {
+  color: var(--status-mixed);
+}
+
+.landing .research-findings__item-status[data-status="rejected"] {
+  color: var(--status-bad);
+}
+
+.landing .research-findings__detail {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  background: var(--landing-bg-2, var(--bg));
+}
+
+.landing .research-findings__detail dt {
+  margin-top: var(--space-2);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--model);
+}
+
+.landing .research-findings__detail dt:first-child {
+  margin-top: 0;
+}
+
+.landing .research-findings__detail dd {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+}
+
+@media (max-width: 760px) {
+  .landing .research-findings__explorer {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ------------------------------------------------------------------ limitations */
+
+.landing .limitations {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-3);
+  text-align: center;
+}
+
+.landing .limitations__body {
+  margin: 0 0 var(--space-4);
+}
+
+.landing .limitations__matrix {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+/* Compact by default, expandable -- a native <details>/<summary> accordion
+   rather than always-visible stacked disclaimer cards. */
+.landing .limitations__row {
+  border-top: 1px solid var(--border);
+}
+
+.landing .limitations__row:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.landing .limitations__summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.landing .limitations__summary::-webkit-details-marker {
+  display: none;
+}
+
+.landing .limitations__summary::after {
+  content: "+";
+  grid-column: 3;
+  grid-row: 1;
+  color: var(--model);
+  font-family: var(--font-mono, monospace);
+}
+
+.landing .limitations__row[open] .limitations__summary::after {
+  content: "\2212";
+}
+
+.landing .limitations__number {
+  color: var(--model);
+  font-size: 1.1rem;
+}
+
+.landing .limitations__summary h3 {
+  /* Deliberately a touch below the standard card-heading scale: this is a
+     dense, scannable status matrix by design (LIMITATIONS_INTRO says so),
+     not a set of individual cards -- but still bigger than the UA-default
+     16px it used to fall back to. */
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.landing .limitations__status {
+  grid-column: 2 / -1;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.landing .limitations__content {
+  padding: 0 0 var(--space-3) calc(1.1rem + var(--space-3));
+}
+
+.landing .limitations__content p {
+  margin: 0 0 var(--space-1);
+}
+
+.landing .limitations__doc {
+  color: var(--text-muted);
+}
+
+@media (max-width: 560px) {
+  .landing .limitations__summary {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .landing .limitations__status {
+    grid-column: 1 / -1;
+  }
+
+  .landing .limitations__content {
+    padding-left: 0;
+  }
+}
+
+/* --------------------------------------------------------------------- cta */
+
+.landing .cta {
+  position: relative;
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  text-align: center;
+  overflow: hidden;
+}
+
+/* A real observation, muted and slowly drifting behind the copy -- not
+   another data presentation, just atmosphere. */
+.landing .cta__backdrop {
+  position: absolute;
+  inset: -5%;
+  z-index: 0;
+}
+
+.landing .cta__backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 20%, transparent) 45%, var(--bg) 100%),
+    radial-gradient(ellipse 85% 75% at 50% 45%, transparent 0%, var(--bg) 95%);
+}
+
+.landing .cta__backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% 38%;
+  filter: brightness(0.9) contrast(1.05);
+  animation: cta-drift 40s ease-in-out infinite alternate;
+}
+
+.landing .cta__backdrop--still img {
+  animation: none;
+}
+
+@keyframes cta-drift {
+  from {
+    transform: scale(1) translate(0, 0);
+  }
+  to {
+    transform: scale(1.08) translate(-1%, -1%);
+  }
+}
+
+.landing .cta h2 {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  max-width: 820px;
+}
+
+.landing .cta__body {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+  margin: 0;
+}
+
+.landing .cta__buttons {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.landing .cta__image-credit {
+  position: relative;
+  z-index: 1;
+  margin: var(--space-4) 0 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.landing .cta__button {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--model);
+  color: var(--bg);
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.landing .cta__button--secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+/* ------------------------------------------------------------------ footer */
+
+.landing .landing-footer {
+  padding: var(--space-4) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.landing .landing-footer__description {
+  max-width: 480px;
+  margin: 0;
+}
+
+.landing .landing-footer__status,
+.landing .landing-footer__acknowledgements {
+  margin: 0;
+}
+
+.landing .landing-footer__links {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.landing .landing-footer__links a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.landing .landing-footer__wordmark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.5rem, 12vw, 7rem);
+  margin: 0;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .disaster-story__revisit-gap i,
+  .landing .observation-gap__divider-line {
+    animation: none !important;
+  }
+}

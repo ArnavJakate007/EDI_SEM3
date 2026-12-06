@@ -17,11 +17,6 @@ from web.app import create_app
 
 STATIC = Path(__file__).resolve().parents[2] / "web" / "static"
 
-REQUIRED_IDS = [
-    "run-select", "summary", "player-original", "player-interpolated", "timeline",
-    "play-toggle", "speed", "synthetic-badge", "frame-label", "chart-overall",
-    "chart-category", "metrics-table", "download-nc",
-]
 
 
 def _build_run(root: Path, run_id: str, *, n: int = 5, with_report: bool = True) -> Path:
@@ -146,27 +141,34 @@ def test_missing_runs_directory_yields_an_empty_listing(tmp_path):
 
 
 def test_every_static_asset_exists():
+    """The Vite build emits stable, unhashed entry names that FastAPI serves as-is."""
     for name in ("index.html", "styles.css", "app.js"):
         assert (STATIC / name).is_file(), name
 
 
-@pytest.mark.parametrize("element_id", REQUIRED_IDS)
-def test_html_declares_every_required_element(element_id):
+def test_html_is_the_react_shell_loading_the_bundle():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert f'id="{element_id}"' in html
-
-
-def test_html_loads_the_stylesheet_the_script_and_chartjs():
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    assert 'id="root"' in html
     assert "styles.css" in html
     assert "app.js" in html
-    assert "chart.js" in html.lower()
+    # Relative, so the page works under any mount path; the dev entry must be gone.
+    assert 'src="./app.js"' in html
+    assert "/src/main.tsx" not in html
 
 
-def test_script_talks_to_the_documented_endpoints():
+def test_bundle_talks_to_the_documented_endpoints():
     js = (STATIC / "app.js").read_text(encoding="utf-8")
-    for endpoint in ("/api/runs", "/frames/", "/report", "/download"):
-        assert endpoint in js
+    for endpoint in ("/api/runs", "/frames/", "/metadata", "/report", "/head-to-head",
+                     "/download", "/api/health"):
+        assert endpoint in js, endpoint
+
+
+def test_bundle_is_built_from_the_current_frontend_source():
+    """Catches a stale bundle: one built before these Phase 1 components existed."""
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    for marker in ("Frame player", "80° zenith limit", "± obs", "Region inspector",
+                   "Predicted σ (K)", "NOAA operational"):
+        assert marker in js, marker
 
 
 def test_dashboard_is_served_at_the_root(tmp_path):
@@ -180,6 +182,48 @@ def test_dashboard_is_served_at_the_root(tmp_path):
 def test_api_routes_still_win_over_the_static_mount(tmp_path):
     client = TestClient(create_app(tmp_path / "runs"))
     assert client.get("/api/health").json()["status"] == "ok"
+
+
+# ------------------------------------------------------------- frame metadata
+
+
+def test_frame_metadata_reports_extent_coverage_and_cloud_class(client):
+    meta = client.get("/api/runs/insat-demo/frames/2/metadata").json()
+    assert meta["run_id"] == "insat-demo"
+    assert meta["sensor"] == "insat3dr"
+    assert meta["index"] == 2
+    assert meta["synthetic"] is False
+    assert meta["bbox"] == pytest.approx([70.0, 10.0, 74.0, 14.0])
+    assert meta["coverage_pct"] == 100.0
+    assert meta["nan_count"] == 0
+    # 245-249 K everywhere: cloudy (<270 K) but no deep tops (<220 K).
+    assert meta["cloud_class"] == "stratiform"
+    assert meta["cloud_class_basis"] == "observed"
+    assert meta["cloud_class_frames"] == [0, 2, 4]
+    assert meta["subsatellite_lon"] == 74.0
+    assert meta["timestamp"].startswith("2026-09-04T06:30")
+
+
+def test_synthetic_frame_metadata_names_its_bracketing_observations(client):
+    meta = client.get("/api/runs/insat-demo/frames/1/metadata").json()
+    assert meta["synthetic"] is True
+    assert meta["cloud_class_basis"] == "bracketing_observations"
+    assert meta["cloud_class_frames"] == [0, 2]
+
+
+def test_frame_metadata_out_of_range_is_404(client):
+    assert client.get("/api/runs/insat-demo/frames/5/metadata").status_code == 404
+    assert client.get("/api/runs/insat-demo/frames/-1/metadata").status_code == 404
+
+
+def test_frame_metadata_for_missing_run_is_404(client):
+    assert client.get("/api/runs/nope/frames/0/metadata").status_code == 404
+
+
+def test_frame_metadata_is_not_swallowed_by_the_png_route(client):
+    """/frames/{index}.png and /frames/{index}/metadata must not shadow each other."""
+    assert client.get("/api/runs/insat-demo/frames/2.png").headers["content-type"] == "image/png"
+    assert "bbox" in client.get("/api/runs/insat-demo/frames/2/metadata").json()
 
 
 # --------------------------------------- event-stratified endpoints
@@ -281,3 +325,254 @@ def test_a_report_without_the_verdict_says_to_rerun(tmp_path):
     r = client.get("/api/runs/r1/head-to-head")
     assert r.status_code == 404
     assert "re-run evaluate" in r.json()["detail"]
+
+
+# ----------------------------------------------------- holdout validation fields
+
+
+@pytest.fixture
+def holdout_client(tmp_path):
+    import torch
+
+    from sattsr.infer.pipeline import run_inference
+    from sattsr.infer.validation import render_validation_frames
+    from tests.conftest import make_goes_series
+    from tests.infer.test_pipeline import _checkpoint, _config
+
+    raw = tmp_path / "raw"
+    make_goes_series(raw, 5, step_minutes=30, size=48)
+    run_dir = tmp_path / "runs" / "val"
+    run_inference(_config(tmp_path), input_dir=raw, output_dir=run_dir,
+                  checkpoint=_checkpoint(tmp_path), factor=2,
+                  device=torch.device("cpu"), holdout=True)
+    render_run_frames(run_dir)
+    render_validation_frames(run_dir)
+    return TestClient(create_app(tmp_path / "runs")), run_dir
+
+
+def _decode(response) -> np.ndarray:
+    h, w = (int(v) for v in response.headers["x-field-shape"].split(","))
+    return np.frombuffer(response.content, dtype="<f4").reshape(h, w)
+
+
+@pytest.mark.parametrize("kind,var,nc", [
+    ("model", "brightness_temperature", "output.nc"),
+    ("truth", "truth", "validation.nc"),
+    ("farneback", "farneback", "validation.nc"),
+])
+def test_field_bytes_are_exactly_the_netcdf_values(holdout_client, kind, var, nc):
+    """The pixel inspector reads these bytes; they must equal NumPy's values bit for bit."""
+    import xarray as xr
+
+    client, run_dir = holdout_client
+    response = client.get(f"/api/runs/val/frames/1/field/{kind}")
+    assert response.status_code == 200
+    assert response.headers["x-field-units"] == "K"
+    served = _decode(response)
+    with xr.open_dataset(run_dir / nc) as ds:
+        expected = np.asarray(ds[var].isel(time=1).values, dtype=np.float32)
+    np.testing.assert_array_equal(served, expected)
+    # Spot-check one pixel the way the frontend indexes it: data[row * width + col].
+    row, col = 7, 11
+    flat = np.frombuffer(response.content, dtype="<f4")
+    assert flat[row * served.shape[1] + col] == expected[row, col]
+
+
+def test_fields_are_gzipped_when_the_client_accepts_it(holdout_client):
+    client, _ = holdout_client
+    response = client.get("/api/runs/val/frames/1/field/model",
+                          headers={"Accept-Encoding": "gzip"})
+    assert response.headers.get("content-encoding") == "gzip"
+    assert _decode(response).dtype == np.dtype("<f4")      # httpx decodes transparently
+
+
+def test_truth_for_an_observed_frame_is_404_not_nan(holdout_client):
+    client, _ = holdout_client
+    response = client.get("/api/runs/val/frames/0/field/truth")
+    assert response.status_code == 404
+    assert "no ground truth" in response.json()["detail"]
+
+
+def test_unknown_field_kind_is_rejected(holdout_client):
+    client, _ = holdout_client
+    assert client.get("/api/runs/val/frames/1/field/secret").status_code == 404
+
+
+def test_reference_pngs_and_validation_metrics_are_served(holdout_client):
+    client, _ = holdout_client
+    for kind in ("truth", "farneback"):
+        png = client.get(f"/api/runs/val/frames/1/{kind}.png")
+        assert png.status_code == 200 and png.content[:4] == b"\x89PNG"
+    payload = client.get("/api/runs/val/validation").json()
+    assert [f["index"] for f in payload["frames"]] == [1, 3]
+    assert "psnr" in payload["frames"][0]["model"]
+    listing = client.get("/api/runs").json()
+    assert listing[0]["has_validation"] is True
+
+
+def test_a_normal_run_has_no_validation(client):
+    assert client.get("/api/runs/insat-demo/validation").status_code == 404
+    assert client.get("/api/runs/insat-demo/frames/1/field/truth").status_code == 404
+    assert client.get("/api/runs/insat-demo/frames/1/field/model").status_code == 200
+
+
+# ------------------------------------------------------ export and monitoring
+
+
+def test_a_single_frame_downloads_as_its_own_netcdf(client):
+    response = client.get("/api/runs/insat-demo/frames/2/download.nc")
+    assert response.status_code == 200
+    assert response.content[:3] in (b"CDF", b"\x89HD")
+    assert "insat-demo-002.nc" in response.headers["content-disposition"]
+
+
+def test_an_out_of_range_frame_download_is_404(client):
+    assert client.get("/api/runs/insat-demo/frames/99/download.nc").status_code == 404
+
+
+def test_animations_are_offered_as_royalty_free_webp(client):
+    response = client.get("/api/runs/insat-demo/animations/interpolated.webp")
+    assert response.status_code == 200
+    assert response.content[:4] == b"RIFF" and response.content[8:12] == b"WEBP"
+    assert client.get("/api/runs/insat-demo/animations/sideways.webp").status_code == 404
+
+
+def test_a_batch_export_runs_and_can_be_downloaded(client):
+    import zipfile
+    from io import BytesIO
+
+    job = client.post("/api/runs/insat-demo/exports",
+                      json={"format": "png", "start": 0, "end": 2}).json()
+    assert job["total"] == 3 and job["run_id"] == "insat-demo"
+
+    # TestClient runs background tasks before the response is returned to us.
+    status = client.get(f"/api/exports/{job['job_id']}").json()
+    assert status["state"] == "done", status
+    payload = client.get(f"/api/exports/{job['job_id']}/download")
+    assert payload.status_code == 200
+    with zipfile.ZipFile(BytesIO(payload.content)) as zf:
+        assert len(zf.namelist()) == 3
+
+
+def test_export_requests_are_validated(client):
+    assert client.post("/api/runs/insat-demo/exports", json={"format": "mp4"}).status_code == 400
+    assert client.post("/api/runs/insat-demo/exports",
+                       json={"start": 3, "end": 1}).status_code == 400
+    assert client.get("/api/exports/deadbeef").status_code == 404
+
+
+def test_health_reports_measured_numbers_only(client):
+    client.get("/api/runs")                       # generate some traffic to measure
+    health = client.get("/api/health/model").json()
+    assert health["requests"] >= 1
+    assert health["errors"] == 0 and health["error_rate"] == 0.0
+    assert health["latency_ms"]["samples"] >= 1
+    assert health["queue_depth"] == 0
+    assert "available" in health["gpu"]
+    assert "disk_free_gb" in health["host"] or "error" in health["host"]
+
+
+def test_failed_requests_show_up_in_the_error_rate(tmp_path):
+    from sattsr.monitor import RequestStats
+
+    stats = RequestStats()
+    stats.record(0.01, failed=False)
+    stats.record(0.02, failed=True)
+    snap = stats.snapshot()
+    assert snap["requests"] == 2 and snap["errors"] == 1 and snap["error_rate"] == 0.5
+    assert snap["latency_ms"]["p50"] is not None
+
+
+def test_ingest_status_reads_the_cache_index(tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    import numpy as np
+
+    from sattsr.data.index import FrameRef, save_index
+
+    cache = tmp_path / "cache" / "goes19"
+    cache.mkdir(parents=True)
+    t0 = datetime(2025, 3, 1, tzinfo=timezone.utc)
+    refs = []
+    for i in range(3):
+        ts = t0 + timedelta(hours=12 * i)
+        path = cache / f"{i}.npy"
+        np.save(path, np.zeros((4, 4), dtype=np.float32))
+        refs.append(FrameRef(ts, path, "goes19"))
+    save_index(refs, cache / "index.json")
+
+    client = TestClient(create_app(tmp_path / "runs", cache_dir=tmp_path / "cache"))
+    payload = client.get("/api/ingest/status").json()
+    sensor = payload["sensors"][0]
+    assert sensor["sensor"] == "goes19" and sensor["frames"] == 3 and sensor["days"] == 2
+    assert sensor["bytes"] > 0
+    assert payload["recent"][0]["state"] == "cached"
+
+
+def test_ingest_status_says_so_when_there_is_no_cache(tmp_path):
+    client = TestClient(create_app(tmp_path / "runs", cache_dir=tmp_path / "nope"))
+    payload = client.get("/api/ingest/status").json()
+    assert payload["exists"] is False and payload["sensors"] == []
+
+
+# ------------------------------------------------------------ wind validation
+
+
+def test_winds_are_only_compared_for_synthetic_frames(holdout_client):
+    client, _ = holdout_client
+    observed = client.get("/api/runs/val/frames/0/amv")
+    assert observed.status_code == 400
+    assert "synthetic" in observed.json()["detail"]
+    assert client.get("/api/runs/val/frames/99/amv").status_code == 404
+
+
+def test_the_wind_report_names_its_reference_and_scores_each_set(holdout_client, tmp_path):
+    client, run_dir = holdout_client
+    payload = client.get("/api/runs/val/frames/1/amv").json()
+
+    assert payload["index"] == 1 and payload["bracket"] == [0, 2]
+    labels = [s["label"] for s in payload["sets"]]
+    assert labels == ["observed", "model", "truth"], "all three must be reported together"
+    for entry in payload["sets"]:
+        assert set(entry["comparison"]) >= {"matched", "speed_bias", "direction_mae", "vector_rmse"}
+
+    # No operational granules in this fixture, so the report says so rather than
+    # inventing a reference.
+    assert payload["reference"]["count"] == 0
+    assert "fetch_dmw" in payload["reference"]["note"]
+    assert (run_dir / "amv" / "001.json").is_file(), "the report is memoised beside the run"
+
+
+def test_variance_is_served_from_the_product_not_the_validation_file(tmp_path):
+    """Regression: the has_truth gate was applied to every non-model field."""
+    import numpy as np
+    import torch
+
+    from sattsr.config import ModelConfig
+    from sattsr.infer.pipeline import run_inference
+    from sattsr.models.interpolator import build_model
+    from sattsr.train.checkpoint import save_checkpoint
+    from tests.conftest import make_goes_series
+    from tests.infer.test_pipeline import _config
+
+    cfg = ModelConfig(base_channels=8, scales=[2, 1], use_raft_init=False, variance_head=True)
+    checkpoint = save_checkpoint(tmp_path / "var.pt", model=build_model(cfg), epoch=0, best_metric=0.0)
+    config = _config(tmp_path)
+    config.model.variance_head = True
+
+    raw = tmp_path / "raw"
+    make_goes_series(raw, 5, step_minutes=30, size=48)
+    manifest = run_inference(config, input_dir=raw, output_dir=tmp_path / "runs" / "v",
+                             checkpoint=checkpoint, factor=2, device=torch.device("cpu"),
+                             holdout=True)
+    assert manifest.has_variance is True
+
+    client = TestClient(create_app(tmp_path / "runs"))
+    for index in (0, 1):
+        response = client.get(f"/api/runs/v/frames/{index}/field/variance")
+        assert response.status_code == 200, response.text
+        h, w = (int(v) for v in response.headers["x-field-shape"].split(","))
+        values = np.frombuffer(response.content, dtype="<f4").reshape(h, w)
+        assert np.isfinite(values).all()
+    listing = client.get("/api/runs").json()
+    assert listing[0]["has_variance"] is True

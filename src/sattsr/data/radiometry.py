@@ -45,6 +45,29 @@ def normalize_bt(bt: np.ndarray, cfg: NormalizationConfig) -> np.ndarray:
     return np.where(np.isfinite(x), x, np.float32(0.0)).astype(np.float32)
 
 
+def fill_missing(bt: np.ndarray) -> np.ndarray:
+    """Replace NaN with the frame's own finite mean -- the rule the baselines apply.
+
+    `normalize_bt` maps NaN to 0.0, which is `bt_min`, 180 K: colder than any real
+    cloud top. Fed straight to the model, a missing region in ONE input reads as an
+    ultra-cold cloud appearing or vanishing between the frames, and the flow and fusion
+    stages hallucinate motion from it. On the first test-split evaluation that turned
+    four degraded triplets (frames 65-91% finite, all at 04-05 UTC near an equinox)
+    into 7-13 K errors where Farneback -- which fills with the field mean -- made 1-4 K.
+    The comparison had treated missing data differently per method.
+
+    Filled before normalisation and tiling, with the same expression the Farneback
+    baseline uses, so the two methods see identical inputs. A frame with no finite
+    pixel is returned unchanged: there is no mean to fill with, and a triplet built on
+    an entirely missing frame is not a measurement of anything.
+    """
+    a = np.asarray(bt, dtype=np.float32)
+    finite = np.isfinite(a)
+    if finite.all() or not finite.any():
+        return a
+    return np.where(finite, a, np.float32(a[finite].mean())).astype(np.float32)
+
+
 def denormalize_bt(x: np.ndarray, cfg: NormalizationConfig) -> np.ndarray:
     """Map [0, 1] back onto Kelvin."""
     a = np.asarray(x, dtype=np.float32)
