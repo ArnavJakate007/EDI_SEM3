@@ -59,8 +59,10 @@ def fmt(iv, digits=3) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--reports", type=Path, default=REPORTS)
-    ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument("--reports", type=Path, default=REPORTS,
+                    help="Directory holding scripts/insat_multiseed.py's per-seed reports.")
+    ap.add_argument("--out", type=Path, default=None,
+                    help="Where to write the result doc; printed only if omitted.")
     args = ap.parse_args()
     with contextlib.suppress(Exception):
         sys.stdout.reconfigure(encoding="utf-8")

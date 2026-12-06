@@ -109,6 +109,15 @@ def three_way_split(config: Config, triplets):
         return None
 
 
+def _resolve_pinned(config: Config) -> dict[object, str] | None:
+    """Config's `split_pinned` (ISO date strings) as block keys, or None if unset."""
+    if not config.train.split_pinned:
+        return None
+    if config.train.split_block != "day":
+        raise ValueError("split_pinned requires split_block='day'")
+    return {date.fromisoformat(k): v for k, v in config.train.split_pinned.items()}
+
+
 def _three_way(config: Config, triplets):
     return split_triplets_three_way(
         triplets,
@@ -118,6 +127,7 @@ def _three_way(config: Config, triplets):
         block=config.train.split_block,
         buffer_minutes=config.train.split_buffer_minutes,
         order=config.train.split_order,
+        pinned=_resolve_pinned(config),
     )
 
 
@@ -238,6 +248,7 @@ def training_provenance(config: Config) -> dict:
             "val_fraction": config.train.val_fraction,
             "test_fraction": config.train.test_fraction,
             "buffer_minutes": config.train.split_buffer_minutes,
+            "pinned": config.train.split_pinned,
         },
         "train_digest": _split_digest(three, "train", config),
         "test_digest": _split_digest(three, "test", config),
@@ -418,6 +429,7 @@ def evaluation_provenance(
             "val_fraction": config.train.val_fraction,
             "test_fraction": config.train.test_fraction,
             "buffer_minutes": config.train.split_buffer_minutes,
+            "pinned": config.train.split_pinned,
         },
         "sample_digest": hashlib.sha256("\n".join(ids).encode()).hexdigest(),
         "n_available": n_available,

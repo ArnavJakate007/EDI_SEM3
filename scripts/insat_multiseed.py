@@ -50,7 +50,8 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--seeds", type=int, nargs="+", default=[1337, 2024, 7])
+    ap.add_argument("--seeds", type=int, nargs="+", default=[1337, 2024, 7],
+                    help="Seeds to replicate over; each sets both init and the split.")
     args = ap.parse_args()
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)

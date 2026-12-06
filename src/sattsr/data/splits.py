@@ -69,6 +69,7 @@ def split_triplets_three_way(
     block: str = "week",
     buffer_minutes: float = 0.0,
     order: str = "stratified",
+    pinned: dict[object, str] | None = None,
 ) -> ThreeWaySplit:
     """Assign whole blocks to train, val and test, then purge across the boundaries.
 
@@ -112,7 +113,8 @@ def split_triplets_three_way(
         )
 
     assignment = assign_blocks(units, val_fraction=val_fraction,
-                               test_fraction=test_fraction, seed=seed, order=order)
+                               test_fraction=test_fraction, seed=seed, order=order,
+                               pinned=pinned)
 
     # Frame-level ownership, so the buffer is checked against real observations rather
     # than against block edges. A frame used by triplets from two splits is itself the
@@ -151,18 +153,52 @@ def split_triplets_three_way(
 
 
 def assign_blocks(units, *, val_fraction: float, test_fraction: float, seed: int,
-                  order: str) -> dict[object, str]:
+                  order: str, pinned: dict[object, str] | None = None) -> dict[object, str]:
     """Block -> split name, for blocks already in chronological order.
 
     Public so an archive whose blocks are known before its data is -- the mesoscale
     plan -- can freeze its assignment without building a single triplet.
+
+    `pinned` forces specific blocks to a named split before the rest are assigned --
+    e.g. the one or two days an archive-wide category census found to be the only
+    carriers of an otherwise-absent weather regime, which the ordinary quota draw has
+    no way to know matter more than an average day. Only supported with
+    `order="quota"`, since that is the only order with count-based, not
+    stratum-relative, fractions -- the semantics a caller pinning specific blocks
+    needs. `val_fraction`/`test_fraction` still describe the *overall* split size;
+    pinned blocks count against those totals rather than adding to them.
     """
     units = list(units)
-    if order == "chronological":
-        return _assign_chronological(units, val_fraction, test_fraction)
-    if order == "quota":
-        return _assign_quota(units, val_fraction, test_fraction, seed)
-    return _assign_stratified(units, val_fraction, test_fraction, seed)
+    if not pinned:
+        if order == "chronological":
+            return _assign_chronological(units, val_fraction, test_fraction)
+        if order == "quota":
+            return _assign_quota(units, val_fraction, test_fraction, seed)
+        return _assign_stratified(units, val_fraction, test_fraction, seed)
+    if order != "quota":
+        raise ValueError(f"pinned blocks are only supported with order='quota', got {order!r}")
+    unknown = set(pinned) - set(units)
+    if unknown:
+        raise ValueError(f"pinned block(s) not present in units: {sorted(map(str, unknown))}")
+    remaining = [u for u in units if u not in pinned]
+    if not remaining:
+        assignment = dict(pinned)
+        _ensure_all_three(assignment, units)
+        return assignment
+
+    n = len(units)
+    n_test_total = max(1, round(n * test_fraction))
+    n_val_total = max(1, round(n * val_fraction))
+    n_test_rem = max(0, n_test_total - sum(1 for v in pinned.values() if v == "test"))
+    n_val_rem = max(0, n_val_total - sum(1 for v in pinned.values() if v == "val"))
+    if n_test_rem + n_val_rem >= len(remaining):
+        raise ValueError(
+            f"{n_test_rem} test + {n_val_rem} val of {len(remaining)} remaining blocks "
+            "(after pinning) leave nothing to train on"
+        )
+    assignment = {**_assign_quota_counts(remaining, n_test_rem, n_val_rem, seed), **pinned}
+    _ensure_all_three(assignment, units)
+    return assignment
 
 
 def _assign_quota(units, val_fraction, test_fraction, seed) -> dict[object, str]:
@@ -182,6 +218,17 @@ def _assign_quota(units, val_fraction, test_fraction, seed) -> dict[object, str]
         raise ValueError(
             f"{n_test} test + {n_val} val blocks of {n} leave nothing to train on"
         )
+    return _assign_quota_counts(units, n_test, n_val, seed)
+
+
+def _assign_quota_counts(units, n_test: int, n_val: int, seed: int) -> dict[object, str]:
+    """`_assign_quota`'s systematic draw, from explicit counts rather than fractions.
+
+    Split out so a pinned-block caller can hand it the exact remaining counts it needs
+    without round-tripping through `round(n * fraction)`, which would not reliably
+    reproduce those counts.
+    """
+    n = len(units)
     rng = random.Random(seed)
     test_idx = _systematic(n, n_test, rng)
     rest = [i for i in range(n) if i not in test_idx]

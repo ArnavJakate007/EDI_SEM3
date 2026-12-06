@@ -118,6 +118,12 @@ class TrainConfig(_Base):
     test_fraction: float = 0.20
     split_block: SplitBlock = "day"
     split_order: SplitOrder = "stratified"
+    #: ISO date string -> split name, for blocks a plain quota draw has no way to know
+    #: matter more than an average block -- e.g. the only days an archive-wide category
+    #: census found carrying an otherwise near-absent weather regime. Only honoured with
+    #: split_order="quota" and split_block="day"; empty by default, so every existing
+    #: config's split is unaffected.
+    split_pinned: dict[str, str] = Field(default_factory=dict)
     #: Extra separation, in minutes, required between a kept sample and the nearest
     #: frame of another split. On the GOES archive each block is a few contiguous hours
     #: a week apart, so block spacing already supplies ~6.8 days and this is a no-op;

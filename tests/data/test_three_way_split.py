@@ -288,3 +288,54 @@ def test_the_three_way_split_accepts_quota_end_to_end():
                                    test_fraction=0.2)
     assert_independent(out)
     assert {v for v in out.assignment.values()} == {"train", "val", "test"}
+
+
+# --- pinned: forcing specific blocks to a named split ----------------------------------
+
+
+def test_pinned_blocks_land_in_their_named_split():
+    units = list(range(20))
+    a = assign_blocks(units, val_fraction=0.2, test_fraction=0.2, seed=1337,
+                      order="quota", pinned={3: "test", 7: "val"})
+    assert a[3] == "test"
+    assert a[7] == "val"
+
+
+def test_pinned_blocks_count_against_the_overall_quota_not_on_top_of_it():
+    units = list(range(20))
+    a = assign_blocks(units, val_fraction=0.2, test_fraction=0.2, seed=1337,
+                      order="quota", pinned={3: "test"})
+    counts = {s: sum(1 for v in a.values() if v == s) for s in ("train", "val", "test")}
+    assert counts["test"] == round(20 * 0.2)
+    assert counts["val"] == round(20 * 0.2)
+
+
+def test_pinned_is_a_no_op_when_empty():
+    units = list(range(20))
+    kw = dict(val_fraction=0.2, test_fraction=0.2, seed=1337, order="quota")
+    assert (assign_blocks(units, pinned=None, **kw)
+            == assign_blocks(units, pinned={}, **kw)
+            == assign_blocks(units, **kw))
+
+
+def test_pinned_requires_quota_order():
+    with pytest.raises(ValueError, match="only supported with order='quota'"):
+        assign_blocks(list(range(10)), val_fraction=0.2, test_fraction=0.2, seed=1,
+                      order="stratified", pinned={0: "test"})
+
+
+def test_pinned_rejects_a_block_not_in_units():
+    with pytest.raises(ValueError, match="not present in units"):
+        assign_blocks(list(range(10)), val_fraction=0.2, test_fraction=0.2, seed=1,
+                      order="quota", pinned={99: "test"})
+
+
+def test_pinned_reproduces_through_split_triplets_three_way():
+    tris = _triplets(20)
+    units = sorted({block_key(t.t0.timestamp, "day") for t in tris})
+    out = split_triplets_three_way(
+        tris, block="day", order="quota", val_fraction=0.2, test_fraction=0.2,
+        pinned={units[0]: "test"},
+    )
+    assert_independent(out)
+    assert out.assignment[units[0]] == "test"
