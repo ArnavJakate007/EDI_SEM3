@@ -13,3 +13,5 @@ __pycache__/
 *.h5
 *.npy
 /web/frontend/node_modules/
+# MOSDAC download API credentials (mdapi.py's config) -- never commit this.
+/config.json
