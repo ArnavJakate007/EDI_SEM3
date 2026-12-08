@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import numpy as np
@@ -13,7 +14,10 @@ from sattsr.train.checkpoint import save_checkpoint
 from tests.conftest import make_goes_series
 
 runner = CliRunner()
-CFG = ModelConfig(base_channels=8, scales=[2, 1], use_raft_init=False)
+# Typer forces rich terminal output when GITHUB_ACTIONS is set, so in CI an option
+# name like `--methods` arrives split by colour escape codes. Match on plain text.
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+CFG =ModelConfig(base_channels=8, scales=[2, 1], use_raft_init=False)
 
 CONFIG_YAML = """
 data:
@@ -250,7 +254,7 @@ def test_evaluate_refuses_an_unknown_method(tmp_path):
         "--device", "cpu", "--methods", "model,optical-magic",
     ])
     assert result.exit_code != 0
-    assert "--methods" in result.output
+    assert "--methods" in _ANSI.sub("", result.output)
 
 
 def test_prune_is_a_dry_run_without_yes(tmp_path):
