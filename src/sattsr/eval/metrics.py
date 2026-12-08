@@ -27,6 +27,19 @@ def mse(pred: np.ndarray, target: np.ndarray) -> float:
     return float(np.mean((a[mask] - b[mask]) ** 2))
 
 
+def mae(pred: np.ndarray, target: np.ndarray) -> float:
+    """Mean absolute error in Kelvin.
+
+    Reported beside RMSE because the two disagree in a way that matters here: RMSE is
+    dominated by the handful of pixels on a fast-moving cloud edge, MAE by the bulk of
+    the field. A method that wins on one and not the other has not simply won.
+    """
+    a, b, mask = _pair(pred, target)
+    if not mask.any():
+        return float("nan")
+    return float(np.mean(np.abs(a[mask] - b[mask])))
+
+
 def rmse(pred: np.ndarray, target: np.ndarray) -> float:
     """Root mean squared error in Kelvin."""
     value = mse(pred, target)
@@ -179,6 +192,7 @@ def metric_suite(pred: np.ndarray, target: np.ndarray, *, data_range: float) -> 
     """Every required image-quality metric in one call."""
     return {
         "mse": mse(pred, target),
+        "mae": mae(pred, target),
         "rmse": rmse(pred, target),
         "psnr": psnr(pred, target, data_range=data_range),
         "ssim": ssim(pred, target, data_range=data_range),

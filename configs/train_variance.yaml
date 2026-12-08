@@ -1,0 +1,79 @@
+# Multi-sensor pretraining plan, with the uncertainty head switched on.
+#
+# A copy of train.yaml rather than a flag on it: the baseline checkpoint and this
+# one are different models and must be trainable side by side without editing a
+# shared file.
+#
+# `splits` names the per-sensor config that supplies each split's cache_root, target
+# grid, cadence and normalisation, so no data path is ever hard-coded in source.
+splits:
+  # Pretraining pools the high-cadence sensors. These are concatenated, and each is
+  # split chronologically into train/val independently (see data/loaders.py).
+  pretrain:
+    - configs/goes19.yaml
+    - configs/himawari.yaml
+
+  # Fine-tuning uses INSAT-3DR staggered mode only (15-minute interleaved product).
+  finetune:
+    - configs/insat_staggered.yaml
+
+  # Held out entirely. This is the native ~4-minute ground truth that validates the
+  # project's central claim, so it must never appear in train/val/finetune.
+  rapid_scan_eval:
+    - configs/insat_rapidscan.yaml
+
+loader:
+  batch_size: 8
+  num_workers: 0          # >0 needs the spawn guard on Windows; safe default is 0.
+  tile_size: 256
+  val_fraction: 0.15      # last 15% of each sensor's time range, chronologically
+  augment: true
+  min_valid_fraction: 0.5
+  seed: 1337
+  # Reject any finetune frame within this many minutes of a held-out rapid-scan
+  # frame. 0 would catch only exact collisions; 30 also rejects near-duplicate
+  # scenes, which leak just as effectively.
+  rapid_scan_guard_minutes: 30.0
+
+model:
+  # The only structural difference from configs/train.yaml: a per-pixel variance
+  # head (~8k params). Everything else is held fixed so this run is comparable
+  # with the baseline checkpoint it is meant to be judged against.
+  variance_head: true
+  base_channels: 64
+  scales: [4, 2, 1]
+  use_raft_init: true
+  flow_channels: 96
+  flow_radius: 3
+  flow_iters: 4
+
+loss:
+  # Gaussian NLL replaces Charbonnier (see losses/composite): it is the only term
+  # that rewards an honest variance. Same weight, so the reconstruction term keeps
+  # roughly the same influence over the total.
+  w_nll: 1.0
+  w_recon: 0.0
+  w_ssim: 0.25
+  w_smooth: 0.05
+  w_consistency: 0.10
+  w_radiometric: 0.05
+
+train:
+  tile_size: 256
+  tile_overlap: 32
+  batch_size: 8
+  lr: 2.0e-4
+  weight_decay: 1.0e-5
+  # 45, down from 60. The dataset grew to 2950 train triplets and the balanced
+  # sampler now yields 485 batches/epoch rather than 311, so each epoch carries 56%
+  # more optimiser steps. The previous run's val_psnr was already flat from ~epoch 45
+  # of 60, so the same convergence arrives in fewer passes. Set from the curve.
+  epochs: 45
+  amp: true
+  num_workers: 0
+  seed: 1337
+  checkpoint_dir: checkpoints/variance
+  val_fraction: 0.15
+
+renorm_dir: configs/renorm
+log_csv: runs/variance/metrics.csv

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SatTSR Model Architecture</title>
+<meta name="claude:search" content="A technical explainer of a satellite infrared frame-interpolation network: a learned optical-flow estimator, a coarse-to-fine intermediate-flow network with warping and mask fusion, and a residual U-Net refiner. It shows the full pipeline as a diagram, then the equations, tensor shapes and parameter counts for every layer, plus the training loss. Reads like an annotated model card or architecture reference sheet on a deep navy ground.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Mono:wght@400;500&family=Red+Hat+Text:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* VOICE work: a technical reference an engineer keeps open beside the code
+   IDEA a thermal-IR weather chart: the pipeline runs cold to hot along the brightness-temperature scale
+   PICTURE the whole forward pass as one wiring diagram, stages as colour zones, tensors on every arrow
+   COLOUR navy ground in both themes; stage colours #3b4fd8, #4fc1c6, #f7e463, #e8452c from the IR scale
+   TYPE Red Hat Display 800 titles + Red Hat Text body + Red Hat Mono for shapes
+   LAYOUT title and key figures across the top, diagram full width beneath; then one band per stage, maths left, layer table right; stacks under 900px */
+:root{color-scheme:dark;--bg:#0b1433;--panel:#111c44;--line:#26346b;--ink:#eef1fb;--mute:#a9b3d6;--c1:#5b6ff0;--c2:#4fc1c6;--c3:#f7e463;--c4:#e8452c}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(32px,4.4vw,50px)/1.05 "Red Hat Display",sans-serif;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;max-width:22ch}
+h2{font:800 clamp(24px,2.6vw,32px)/1.1 "Red Hat Display",sans-serif;letter-spacing:-.01em;margin:0 0 6px}
+h3{font:700 18px/1.3 "Red Hat Display",sans-serif;margin:22px 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:18px;color:var(--mute);max-width:64ch}
+.mute{color:var(--mute)}
+code,.mono{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:.92em}
+code{overflow-wrap:anywhere;background:#ffffff10;padding:1px 5px;border-radius:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:26px}
+.stats div{background:var(--panel);padding:14px 16px}
+.stats b{display:block;font:800 clamp(24px,2.6vw,30px)/1.1 "Red Hat Display",sans-serif;white-space:nowrap}
+.stats span{color:var(--mute);font-size:14px}
+.figwrap{overflow-x:auto;margin-top:28px;border:1px solid var(--line);border-radius:12px;background:#0d173b}
+.figwrap svg{display:block;min-width:1080px;width:100%;height:auto}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px;max-width:none}
+svg text{font-family:"Red Hat Text",system-ui,sans-serif;fill:currentColor;paint-order:stroke;stroke:#0d173b;stroke-width:4px;stroke-linejoin:round}
+svg .t{font-size:13px}.svg .s{font-size:12px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--line);background:#0a1230;white-space:nowrap}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:10px 12px;border-radius:8px;min-height:44px;display:inline-flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:#ffffff14;outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+section.band{border-bottom:1px solid var(--line)}
+.tag{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:10px;vertical-align:baseline}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:14px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.math{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 16px;margin:10px 0 14px;overflow-x:auto}
+.math .katex-display{margin:.7em 0}
+.katex{font-size:1.06em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.sh{font-family:"Red Hat Mono",monospace;font-size:13px;white-space:nowrap}
+tr.sum td{font-weight:600;border-bottom:0}
+.note{border-left:3px solid var(--c3);padding:4px 0 4px 14px;color:var(--mute);font-size:15px;margin:14px 0}
+.bars{display:grid;gap:10px;margin-top:18px}
+.bar{display:grid;grid-template-columns:minmax(8em,13em) minmax(0,1fr) max-content;gap:12px;align-items:center;font-size:15px}
+.bar i{display:block;height:22px;border-radius:4px}
+.bar span{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute)}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute);flex:none}.bar{grid-template-columns:minmax(0,1fr) max-content}.bar i{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:no-preference){.flowdot{animation:run 6s linear infinite}}
+@keyframes run{from{offset-distance:0%}to{offset-distance:100%}}
+</style>
+</head>
+<body>
+
+<header class="band">
+<div class="wrap">
+<h1>SatTSR interpolator: two IR frames in, the frame at time t out</h1>
+<p class="lede">A learned flow estimator guesses the motion, a three-scale flow network corrects it and warps both frames to time <i>t</i>, and a small U-Net fixes what warping gets wrong. Every equation and tensor shape below is read from <code>src/sattsr/models/</code> at the default <code>ModelConfig</code>, which is the configuration every RAFT run in <code>configs/</code> and <code>experiments/configs/</code> uses.</p>
+<div class="stats">
+<div><b>1,557,274</b><span>trainable parameters</span></div>
+<div><b>3 stages</b><span>flow, fusion, refinement (+ optional variance head)</span></div>
+<div><b>16 px</b><span>height and width must be multiples of this</span></div>
+<div><b>[0, 1]</b><span>brightness temperature, 180–330 K, in and out</span></div>
+</div>
+
+<figure style="margin:0">
+<div class="figwrap">
+<svg viewBox="0 0 1440 520" role="img" aria-label="Forward pass: I0 and I2 go through a shared encoder and a four-iteration flow estimator, the flows are scaled to time t, three IFBlocks at scales 4, 2 and 1 refine the flow and mask with a warp after each, the warped frames are fused by a sigmoid mask, and a U-Net adds a bounded residual to give the predicted frame.">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c9d1f0"/></marker>
+<linearGradient id="warm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8452c"/><stop offset="1" stop-color="#f7a84a"/></linearGradient>
+<radialGradient id="cold"><stop offset="0" stop-color="#2a3cc8"/><stop offset=".55" stop-color="#4fc1c6"/><stop offset="1" stop-color="#f7e463" stop-opacity="0"/></radialGradient>
+</defs>
+<g fill="none" stroke-width="1.5">
+<rect x="140" y="40" width="320" height="455" rx="14" fill="#5b6ff0" fill-opacity=".13" stroke="#5b6ff0" stroke-opacity=".5"/>
+<rect x="478" y="40" width="144" height="455" rx="14" fill="#4fc1c6" fill-opacity=".12" stroke="#4fc1c6" stroke-opacity=".5"/>
+<rect x="640" y="40" width="485" height="455" rx="14" fill="#f7e463" fill-opacity=".08" stroke="#f7e463" stroke-opacity=".45"/>
+<rect x="1137" y="40" width="128" height="455" rx="14" fill="#e8452c" fill-opacity=".12" stroke="#e8452c" stroke-opacity=".55"/>
+</g>
+<g font-weight="700">
+<text x="156" y="68" class="t" style="fill:#8f9df7">RAFT-lite flow</text>
+<text x="492" y="68" class="t" style="fill:#4fc1c6">Flow init</text>
+<text x="656" y="68" class="t" style="fill:#f7e463">IFNet, coarse to fine</text>
+<text x="1151" y="68" class="t" style="fill:#ff7a62">Refine</text>
+</g>
+<text x="156" y="86" font-size="12" class="mute" style="fill:#a9b3d6">at H/8 resolution</text>
+<text x="492" y="86" font-size="12" style="fill:#a9b3d6">linear motion</text>
+<text x="656" y="86" font-size="12" style="fill:#a9b3d6">scales s = 4, 2, 1</text>
+<text x="1151" y="86" font-size="12" style="fill:#a9b3d6">bounded residual</text>
+
+<!-- input thumbnails -->
+<text x="65" y="92" text-anchor="middle" class="t" font-weight="600">I₀</text>
+<svg x="20" y="100" width="90" height="60" viewBox="0 0 90 60"><rect width="90" height="60" rx="5" fill="url(#warm)"/><circle cx="28" cy="24" r="20" fill="url(#cold)"/><circle cx="62" cy="44" r="14" fill="url(#cold)"/></svg>
+<text x="65" y="178" text-anchor="middle" font-size="12" style="fill:#a9b3d6">(1, H, W)</text>
+<text x="65" y="372" text-anchor="middle" class="t" font-weight="600">I₂</text>
+<svg x="20" y="380" width="90" height="60" viewBox="0 0 90 60"><rect width="90" height="60" rx="5" fill="url(#warm)"/><circle cx="46" cy="22" r="20" fill="url(#cold)"/><circle cx="80" cy="42" r="14" fill="url(#cold)"/></svg>
+<text x="65" y="458" text-anchor="middle" font-size="12" style="fill:#a9b3d6">(1, H, W)</text>
+
+<g stroke="#c9d1f0" stroke-width="1.5" fill="none" marker-end="url(#ar)">
+<path d="M110 130H158"/><path d="M110 410H158"/>
+<path d="M290 130H370V198"/><path d="M290 410H370V362"/>
+<path d="M440 280H490"/>
+<path d="M550 140V228"/><path d="M580 125H690V228"/>
+<path d="M608 280H648"/>
+<path d="M730 280H737"/><path d="M761 280H768"/>
+<path d="M850 280H857"/><path d="M881 280H888"/>
+<path d="M970 280H977"/><path d="M1001 280H1010"/>
+<path d="M1112 280H1148"/>
+<path d="M1245 280H1287"/>
+<path d="M1311 280H1338"/>
+<path d="M1131 280V425H1148"/>
+<path d="M1245 425H1338"/>
+<path d="M1062 230V200H1299V267"/>
+<path d="M750 196V267"/><path d="M870 196V267"/><path d="M990 196V267"/>
+<path d="M750 366V293"/><path d="M870 366V293"/><path d="M990 366V293"/>
+</g>
+<path d="M225 158V382" stroke="#8f9df7" stroke-dasharray="4 4" stroke-width="1.5"/>
+<circle cx="1131" cy="280" r="3.5" fill="#c9d1f0"/>
+
+<g stroke-width="1.5">
+<rect x="160" y="102" width="130" height="56" rx="8" fill="#111c44" stroke="#8f9df7"/>
+<rect x="160" y="382" width="130" height="56" rx="8" fill="#111c44" stroke="#8f9df7"/>
+<rect x="300" y="200" width="140" height="160" rx="8" fill="#111c44" stroke="#8f9df7"/>
+<rect x="520" y="110" width="60" height="30" rx="15" fill="#111c44" stroke="#4fc1c6"/>
+<rect x="492" y="230" width="116" height="100" rx="8" fill="#111c44" stroke="#4fc1c6"/>
+<rect x="650" y="230" width="80" height="100" rx="8" fill="#111c44" stroke="#f7e463"/>
+<rect x="770" y="230" width="80" height="100" rx="8" fill="#111c44" stroke="#f7e463"/>
+<rect x="890" y="230" width="80" height="100" rx="8" fill="#111c44" stroke="#f7e463"/>
+<rect x="1012" y="230" width="100" height="100" rx="8" fill="#111c44" stroke="#f7e463"/>
+<rect x="1150" y="230" width="95" height="100" rx="8" fill="#111c44" stroke="#ff7a62"/>
+<rect x="1150" y="400" width="95" height="50" rx="8" fill="#111c44" stroke="#ff7a62" stroke-dasharray="5 4"/>
+<circle cx="749" cy="280" r="11" fill="#111c44" stroke="#c9d1f0"/>
+<circle cx="869" cy="280" r="11" fill="#111c44" stroke="#c9d1f0"/>
+<circle cx="989" cy="280" r="11" fill="#111c44" stroke="#c9d1f0"/>
+<circle cx="1299" cy="280" r="12" fill="#111c44" stroke="#c9d1f0"/>
+</g>
+
+<g text-anchor="middle" class="t">
+<text x="225" y="126" font-weight="600">Encoder E</text><text x="225" y="146" font-size="12" style="fill:#a9b3d6">1→96 ch, ÷8</text>
+<text x="225" y="406" font-weight="600">Encoder E</text><text x="225" y="426" font-size="12" style="fill:#a9b3d6">1→96 ch, ÷8</text>
+<text x="370" y="228" font-weight="600">Estimator</text>
+<text x="370" y="254" font-size="12">4 iterations of</text>
+<text x="370" y="272" font-size="12">7×7 correlation</text>
+<text x="370" y="290" font-size="12">→ refiner R</text>
+<text x="370" y="308" font-size="12">→ F += ΔF</text>
+<text x="370" y="338" font-size="12" style="fill:#a9b3d6">run 0→2 and 2→0</text>
+<text x="330" y="122" font-size="12">f₀</text><text x="330" y="402" font-size="12">f₂</text>
+<text x="465" y="270" font-size="12">F₀→₂</text><text x="465" y="300" font-size="12">F₂→₀</text>
+<text x="550" y="130" font-weight="600">t</text>
+<text x="550" y="256" font-weight="600">Scale to t</text>
+<text x="550" y="280" font-size="12">−t · F₀→₂</text>
+<text x="550" y="298" font-size="12">−(1−t) · F₂→₀</text>
+<text x="550" y="318" font-size="12" style="fill:#a9b3d6">upsample ×8</text>
+<text x="628" y="270" font-size="12">F⁽⁰⁾</text>
+<text x="636" y="117" font-size="12">t map</text>
+<text x="690" y="258" font-weight="600">IFBlock</text><text x="690" y="282" font-size="12">s = 4</text><text x="690" y="300" font-size="12" style="fill:#a9b3d6">core H/16</text>
+<text x="810" y="258" font-weight="600">IFBlock</text><text x="810" y="282" font-size="12">s = 2</text><text x="810" y="300" font-size="12" style="fill:#a9b3d6">core H/8</text>
+<text x="930" y="258" font-weight="600">IFBlock</text><text x="930" y="282" font-size="12">s = 1</text><text x="930" y="300" font-size="12" style="fill:#a9b3d6">core H/4</text>
+<text x="749" y="284" font-size="11" font-weight="700">W</text><text x="869" y="284" font-size="11" font-weight="700">W</text><text x="989" y="284" font-size="11" font-weight="700">W</text>
+<text x="750" y="188" font-size="12">I₀</text><text x="870" y="188" font-size="12">I₀</text><text x="990" y="188" font-size="12">I₀</text>
+<text x="750" y="382" font-size="12">I₂</text><text x="870" y="382" font-size="12">I₂</text><text x="990" y="382" font-size="12">I₂</text>
+<text x="870" y="432" font-size="12" style="fill:#a9b3d6">passed between blocks: flow F (4 ch), mask logit m,</text>
+<text x="870" y="450" font-size="12" style="fill:#a9b3d6">warped frames Ŵ₀ = W(I₀, F₀:₂), Ŵ₂ = W(I₂, F₂:₄)</text>
+<text x="1062" y="258" font-weight="600">Fuse</text>
+<text x="1062" y="282" font-size="12">σ = sigmoid(m)</text>
+<text x="1062" y="302" font-size="12">σŴ₀ + (1−σ)Ŵ₂</text>
+<text x="1130" y="268" font-size="12">z</text>
+<text x="1180" y="192" font-size="12">Ī (skip)</text>
+<text x="1197" y="258" font-weight="600">RefineNet</text>
+<text x="1197" y="282" font-size="12">U-Net, 2 lvl</text>
+<text x="1197" y="302" font-size="12">r = ½ tanh(·)</text>
+<text x="1266" y="270" font-size="12">r</text>
+<text x="1299" y="285" font-size="16" font-weight="700">+</text>
+<text x="1197" y="421" font-size="12" font-weight="600">Variance head</text>
+<text x="1197" y="439" font-size="12" style="fill:#a9b3d6">optional</text>
+<text x="1388" y="429" font-size="13">log σ²</text>
+<text x="1388" y="232" font-weight="600">Î₁</text>
+<text x="1388" y="330" font-size="12" style="fill:#a9b3d6">clamp [0,1]</text>
+<text x="1131" y="472" font-size="12" style="fill:#a9b3d6">z = 7 channels, see Refine</text>
+</g>
+<svg x="1343" y="250" width="90" height="60" viewBox="0 0 90 60"><rect width="90" height="60" rx="5" fill="url(#warm)"/><circle cx="37" cy="23" r="20" fill="url(#cold)"/><circle cx="71" cy="43" r="14" fill="url(#cold)"/></svg>
+</svg>
+</div>
+<figcaption>The whole forward pass. Stage colours follow the IR colour scale from cold to hot. <b>W</b> is a bilinear backward warp; every one reads the raw frames I₀ and I₂, never the output of an earlier warp. The two encoders are one module applied twice. On a narrow screen, scroll the diagram sideways.</figcaption>
+</figure>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#inputs">Inputs</a><a href="#blocks">Building blocks</a><a href="#raft">RAFT-lite</a><a href="#init">Flow init</a><a href="#ifnet">IFNet</a><a href="#fuse">Fusion</a><a href="#refine">RefineNet</a><a href="#variance">Variance head</a><a href="#loss">Loss</a><a href="#params">Parameters</a>
+</nav>
+
+<section class="band" id="inputs"><div class="wrap">
+<h2>Inputs are brightness temperature scaled to [0, 1]</h2>
+<p>Each sample is a pair of single-channel thermal-IR tiles, one before and one after the missing frame, plus the fraction <i>t</i> of the gap at which to synthesise. Training tiles are 256 × 256 with 32 px overlap. Missing pixels (NaN) become 0, which is 180 K, and are excluded from the loss by a validity mask Ω.</p>
+<div class="math">$$x = \frac{T_B - 180\ \mathrm{K}}{330\ \mathrm{K} - 180\ \mathrm{K}} \in [0,1], \qquad I_0, I_2 \in \mathbb{R}^{N\times 1\times H\times W}, \qquad t \in (0,1)^N$$</div>
+<p>For a midpoint frame <i>t</i> = 0.5. Height and width must be divisible by 16 = 4 · max(scales), because the coarsest IFBlock divides by 4 · 4 before its convolutions.</p>
+</div></section>
+
+<section class="band" id="blocks"><div class="wrap">
+<h2>Four primitives build everything</h2>
+<p>Every network in the model is assembled from the same three layer types plus one differentiable warp. Ops are written for one sample; <span class="mono">*</span> is 2-D convolution.</p>
+<div class="grid"><div>
+<h3>conv_block (CB): convolution then channel-wise PReLU</h3>
+<div class="math">$$\mathrm{CB}(x) = \mathrm{PReLU}_a(W * x + b), \qquad \mathrm{PReLU}_a(z)_c = \max(0, z_c) + a_c \min(0, z_c)$$</div>
+<p>Each output channel <i>c</i> learns its own negative slope <i>a</i><sub>c</sub>. All kernels are 3 × 3 with padding 1. Stride 2 halves the size: <i>H</i><sub>out</sub> = ⌊(<i>H</i> + 2 − 3)/2⌋ + 1 = <i>H</i>/2.</p>
+<h3>ResBlock (RB): shape-preserving residual</h3>
+<div class="math">$$\mathrm{RB}(x) = \mathrm{PReLU}_{a'}\big(x + W_2 * \mathrm{CB}_1(x) + b_2\big)$$</div>
+<h3>ConvTranspose 4 × 4, stride 2, padding 1: exact ×2 upsample</h3>
+<div class="math">$$H_{\text{out}} = (H-1)\cdot 2 - 2\cdot 1 + 4 = 2H$$</div>
+</div><div>
+<h3>Backward warp 𝒲(I, F)</h3>
+<p>Output pixel <i>p</i> reads the input at <i>p</i> + <i>F</i>(<i>p</i>), bilinearly, clamped to the border. Flow is in pixels, channel 0 rightward and channel 1 downward.</p>
+<div class="math">$$\begin{aligned}
+q &= p + F(p) \\
+\mathcal{W}(I,F)(p) &= \sum_{n \in \mathcal{N}(q)} I(n)\,\big(1-|q_x-n_x|\big)\big(1-|q_y-n_y|\big)
+\end{aligned}$$</div>
+<p>𝒩(<i>q</i>) is the four integer neighbours of <i>q</i>. In code this is <code>grid_sample</code> with <code>align_corners=True</code> on the normalised grid <i>u</i> = 2<i>q</i><sub>x</sub>/(<i>W</i>−1) − 1. It is differentiable in both <i>I</i> and <i>F</i>, which is how gradients reach every flow predictor.</p>
+</div></div>
+</div></section>
+
+<section class="band" id="raft"><div class="wrap">
+<h2><span class="tag" style="background:var(--c1)"></span>RAFT-lite estimates flow both ways at 1/8 resolution</h2>
+<p>A cut-down RAFT: one shared encoder, a local 7 × 7 correlation in place of RAFT's all-pairs volume, and a plain convolutional update in place of its GRU. It runs twice with the same weights, once for 0 → 2 and once for 2 → 0. 430,730 parameters.</p>
+<div class="grid"><div>
+<h3>Encoder: three stride-2 conv_blocks and a ResBlock</h3>
+<div class="math">$$f = E(I) = \mathrm{RB}\big(\mathrm{CB}_{48\to96}^{s2}(\mathrm{CB}_{24\to48}^{s2}(\mathrm{CB}_{1\to24}^{s2}(I)))\big) \in \mathbb{R}^{96\times\frac H8\times\frac W8}$$</div>
+<h3>Local correlation over a 7 × 7 window (r = 3)</h3>
+<div class="math">$$C(p, d) = \frac{1}{\sqrt{96}} \sum_{c=1}^{96} f_a^{c}(p)\, \tilde f_b^{\,c}(p+d), \qquad d \in \{-3,\dots,3\}^2,\qquad \tilde f_b = \mathcal{W}(f_b, F^{(k)})$$</div>
+<p>The 49 offsets become 49 channels. Dividing by √96 keeps the magnitude from growing with feature width. Correlating against the already-warped <i>f</i><sub>b</sub> means each iteration only searches ±3 cells around the current estimate.</p>
+<h3>Iterative update, four steps</h3>
+<div class="math">$$F^{(0)} = 0, \qquad F^{(k+1)} = F^{(k)} + R\big([\,C_k \,;\, f_a \,;\, F^{(k)}\,]\big), \quad k = 0,1,2,3$$
+$$R = \mathrm{Conv}_{96\to2} \circ \mathrm{CB}_{96\to96} \circ \mathrm{CB}_{147\to96}$$
+$$F_{0\to2} = \mathrm{Est}(f_0, f_2), \qquad F_{2\to0} = \mathrm{Est}(f_2, f_0)$$</div>
+</div><div class="scroll">
+<table class="stack"><thead><tr><th>Layer</th><th>Operation</th><th>Output (256 tile)</th><th class="n">Params</th></tr></thead><tbody>
+<tr><td>enc.0</td><td>CB 1→24, stride 2</td><td class="sh">24×128×128</td><td class="n">264</td></tr>
+<tr><td>enc.1</td><td>CB 24→48, stride 2</td><td class="sh">48×64×64</td><td class="n">10,464</td></tr>
+<tr><td>enc.2</td><td>CB 48→96, stride 2</td><td class="sh">96×32×32</td><td class="n">41,664</td></tr>
+<tr><td>enc.3</td><td>ResBlock 96</td><td class="sh">96×32×32</td><td class="n">166,272</td></tr>
+<tr><td>corr</td><td>7×7 local dot product</td><td class="sh">49×32×32</td><td class="n">0</td></tr>
+<tr><td>concat</td><td>[corr, f<sub>a</sub>, F]</td><td class="sh">147×32×32</td><td class="n">0</td></tr>
+<tr><td>R.0</td><td>CB 147→96</td><td class="sh">96×32×32</td><td class="n">127,200</td></tr>
+<tr><td>R.1</td><td>CB 96→96</td><td class="sh">96×32×32</td><td class="n">83,136</td></tr>
+<tr><td>R.2</td><td>Conv 96→2 (no activation)</td><td class="sh">2×32×32</td><td class="n">1,730</td></tr>
+<tr class="sum"><td>Total</td><td>encoder + refiner</td><td></td><td class="n">430,730</td></tr>
+</tbody></table>
+</div></div>
+</div></section>
+
+<section class="band" id="init"><div class="wrap">
+<h2><span class="tag" style="background:var(--c2)"></span>Flow init assumes constant velocity across the gap</h2>
+<div class="grid"><div>
+<p>IFNet needs flow from the unknown frame at <i>t</i> back to each input, not between the inputs. Assuming each pixel moves in a straight line at constant speed, the flow from <i>t</i> to frame 0 is the 0 → 2 flow scaled by −<i>t</i>, and likewise for frame 2.</p>
+<div class="math">$$F_{t\to0} = -t\,F_{0\to2}, \qquad F_{t\to2} = -(1-t)\,F_{2\to0}$$
+$$F^{\text{init}} = 8 \cdot \mathrm{Up}^{\text{bilinear}}_{\times 8}\big([\,F_{t\to0}\,;\,F_{t\to2}\,]\big) \in \mathbb{R}^{4\times H\times W}$$</div>
+<p>The factor 8 appears twice for different reasons: the upsample restores the grid size, and the multiply converts the values, because one pixel at 1/8 resolution spans 8 full-resolution pixels.</p>
+</div><div>
+<p class="note">Two other flow sources plug in at this point and skip RAFT-lite entirely: <code>flow_source: classical</code> computes Farneback flow both ways on the CPU in the dataloader, and an external <code>flow_pair</code> argument to <code>forward()</code> takes any precomputed full-resolution [F<sub>0→2</sub>, F<sub>2→0</sub>]. Both go through the same −<i>t</i>, −(1−<i>t</i>) scaling (<code>flow_init_from_pair</code>). With no source, IFNet starts from zero flow.</p>
+<p class="mute">Shape trace at 256: (2, 32, 32) × 2 → concat (4, 32, 32) → upsample (4, 256, 256). No parameters.</p>
+</div></div>
+</div></section>
+
+<section class="band" id="ifnet"><div class="wrap">
+<h2><span class="tag" style="background:var(--c3)"></span>IFNet corrects the flow at three scales, re-warping after each</h2>
+<p>A RIFE-style network. It carries a state of 4 flow channels and 1 mask logit at full resolution. Each of three IFBlocks looks at the current warped pair at a coarser view, predicts increments, and the frames are re-warped from the raw inputs with the updated flow. 965,967 parameters, 321,989 per block, no weights shared between scales.</p>
+<div class="grid"><div>
+<h3>State and initial warp</h3>
+<div class="math">$$F \leftarrow F^{\text{init}}\ (\text{or } 0), \quad m \leftarrow 0, \quad \hat W_0 = \mathcal{W}(I_0, F_{0:2}), \quad \hat W_2 = \mathcal{W}(I_2, F_{2:4})$$</div>
+<h3>Block k, scale s ∈ (4, 2, 1)</h3>
+<div class="math">$$\begin{aligned}
+x &= [\,\hat W_0 \,;\, \hat W_2 \,;\, t\mathbf{1} \,;\, m\,] \in \mathbb{R}^{4\times H\times W} \\
+\tilde x &= \mathrm{Down}_{s}(x), \qquad \tilde F = \tfrac{1}{s}\,\mathrm{Down}_{s}(F) \\
+h &= \mathrm{RB}^{4}\big(\mathrm{CB}^{s2}_{32\to64}(\mathrm{CB}^{s2}_{8\to32}([\,\tilde x \,;\, \tilde F\,]))\big) \\
+o &= \mathrm{Up}_{\times 2s}\big(\mathrm{ConvT}_{64\to5}(h)\big) \in \mathbb{R}^{5\times H\times W} \\
+F &\leftarrow F + 2s\cdot o_{0:4}, \qquad m \leftarrow m + o_{4} \\
+\hat W_0 &= \mathcal{W}(I_0, F_{0:2}), \qquad \hat W_2 = \mathcal{W}(I_2, F_{2:4})
+\end{aligned}$$</div>
+<p>Down and Up are bilinear resizes. Flow is divided by <i>s</i> on the way down and the predicted increment multiplied by 2<i>s</i> on the way up, because a displacement is measured in pixels of whatever grid it lives on: the head outputs on a grid 2<i>s</i> times coarser than full resolution. Each scale's core works at <i>H</i>/(4<i>s</i>): <i>H</i>/16 sees large motions, <i>H</i>/4 sharpens edges.</p>
+</div><div class="scroll">
+<table class="stack"><thead><tr><th>Layer</th><th>Operation</th><th>Output, s = 1</th><th class="n">Params</th></tr></thead><tbody>
+<tr><td>input</td><td>[x̃ ; F̃]</td><td class="sh">8×256×256</td><td class="n">0</td></tr>
+<tr><td>stem.0</td><td>CB 8→32, stride 2</td><td class="sh">32×128×128</td><td class="n">2,368</td></tr>
+<tr><td>stem.1</td><td>CB 32→64, stride 2</td><td class="sh">64×64×64</td><td class="n">18,560</td></tr>
+<tr><td>body</td><td>4 × ResBlock 64</td><td class="sh">64×64×64</td><td class="n">295,936</td></tr>
+<tr><td>head</td><td>ConvT 64→5, 4×4, stride 2</td><td class="sh">5×128×128</td><td class="n">5,125</td></tr>
+<tr><td>resize</td><td>bilinear ×2s</td><td class="sh">5×256×256</td><td class="n">0</td></tr>
+<tr class="sum"><td>Per block</td><td></td><td></td><td class="n">321,989</td></tr>
+</tbody></table>
+<p class="mute" style="margin-top:10px">At s = 4 the same layers run on a 64 × 64 input (core 16 × 16, head 32 × 32, resize ×8); at s = 2 on 128 × 128 (core 32 × 32, head 64 × 64, resize ×4).</p>
+</div></div>
+</div></section>
+
+<section class="band" id="fuse"><div class="wrap">
+<h2><span class="tag" style="background:var(--c3)"></span>Fusion blends the two warped views pixel by pixel</h2>
+<div class="grid"><div>
+<div class="math">$$\sigma = \mathrm{sigmoid}(m) = \frac{1}{1+e^{-m}}, \qquad \bar I = \sigma \odot \hat W_0 + (1-\sigma)\odot \hat W_2$$</div>
+<p>σ near 1 trusts the warp from frame 0, near 0 the warp from frame 2. The network learns to lean on whichever frame can see a pixel, which matters where cloud appears, dissipates or is occluded. No parameters: the mask was learned inside the IFBlocks as the fifth output channel.</p>
+</div><div>
+<p class="mute">IFNet returns <code>flow</code> (4, H, W), <code>mask</code> σ (1, H, W), <code>warped0</code>, <code>warped2</code> and <code>merged</code> Ī, each (1, H, W). All five are used downstream: by the refiner, the variance head and the loss.</p>
+</div></div>
+</div></section>
+
+<section class="band" id="refine"><div class="wrap">
+<h2><span class="tag" style="background:var(--c4)"></span>RefineNet adds a correction capped at ±0.5</h2>
+<p>A two-level U-Net reads everything the earlier stages know and predicts a residual. The seventh input channel, |Ŵ<sub>0</sub> − Ŵ<sub>2</sub>|, hands it directly the places where the two warps disagree, which is where fusion is most likely wrong. 160,577 parameters.</p>
+<div class="grid"><div>
+<div class="math">$$z = [\,I_0 \,;\, I_2 \,;\, \hat W_0 \,;\, \hat W_2 \,;\, \bar I \,;\, \sigma \,;\, |\hat W_0 - \hat W_2|\,] \in \mathbb{R}^{7\times H\times W}$$
+$$\begin{aligned}
+e_1 &= \mathrm{CB}^{s2}_{7\to32}(z), \qquad e_2 = \mathrm{CB}^{s2}_{32\to64}(e_1), \qquad b = \mathrm{RB}_{64}(e_2) \\
+u_1 &= [\,\mathrm{PReLU}(\mathrm{ConvT}_{64\to32}(b)) \,;\, e_1\,] \\
+u_2 &= \mathrm{PReLU}(\mathrm{ConvT}_{64\to32}(u_1)) \\
+r &= 0.5\,\tanh(W_o * u_2 + b_o) \\
+\hat I_1 &= \mathrm{clip}_{[0,1]}(\bar I + r)
+\end{aligned}$$</div>
+<p>tanh bounds the correction to ±0.5 of the normalised range, ±75 K. The refiner can sharpen and repair, but it cannot replace the fused frame wholesale.</p>
+</div><div class="scroll">
+<table class="stack"><thead><tr><th>Layer</th><th>Operation</th><th>Output (256 tile)</th><th class="n">Params</th></tr></thead><tbody>
+<tr><td>down.0</td><td>CB 7→32, stride 2</td><td class="sh">32×128×128</td><td class="n">2,080</td></tr>
+<tr><td>down.1</td><td>CB 32→64, stride 2</td><td class="sh">64×64×64</td><td class="n">18,560</td></tr>
+<tr><td>mid</td><td>ResBlock 64</td><td class="sh">64×64×64</td><td class="n">73,984</td></tr>
+<tr><td>up.0</td><td>ConvT 64→32 + PReLU</td><td class="sh">32×128×128</td><td class="n">32,832</td></tr>
+<tr><td>skip</td><td>concat e<sub>1</sub></td><td class="sh">64×128×128</td><td class="n">0</td></tr>
+<tr><td>up.1</td><td>ConvT 64→32 + PReLU</td><td class="sh">32×256×256</td><td class="n">32,832</td></tr>
+<tr><td>out</td><td>Conv 32→1, ½ tanh</td><td class="sh">1×256×256</td><td class="n">289</td></tr>
+<tr class="sum"><td>Total</td><td></td><td></td><td class="n">160,577</td></tr>
+</tbody></table>
+</div></div>
+</div></section>
+
+<section class="band" id="variance"><div class="wrap">
+<h2><span class="tag" style="background:var(--c4);opacity:.6"></span>An optional head predicts each pixel's error</h2>
+<div class="grid"><div>
+<p>Off by default (<code>variance_head: false</code>). When on, it reads the same 7-channel <i>z</i> and outputs a per-pixel log-variance, trained with Gaussian negative log-likelihood. 8,193 parameters, not included in the 1,557,274 total.</p>
+<div class="math">$$\ell = \mathrm{clip}_{[-14,\,1]}\Big(W_o * \mathrm{Up}_{\to H}\big(\mathrm{PReLU}(W_1 * \mathrm{RB}_{16}(\mathrm{CB}^{s2}_{7\to16}(z)))\big)\Big)$$
+$$\sigma_{\mathrm{K}} = 150\ \mathrm{K}\cdot e^{\ell/2} \in [0.14\ \mathrm{K},\ 247\ \mathrm{K}]$$</div>
+</div><div>
+<p class="note">The lower bound used to be −9, a floor of 1.67 K. That sat above the 1.03 K error the model makes on easy pixels, so 82% of pixels pinned to it. At −14 the floor is 0.14 K, finer than the sensor resolves.</p>
+</div></div>
+</div></section>
+
+<section class="band" id="loss"><div class="wrap">
+<h2>Training minimises five weighted terms</h2>
+<div class="math">$$\mathcal{L} = 1.0\,\mathcal{L}_{\text{rec}} + 0.25\,(1-\mathrm{SSIM}) + 0.05\,\mathcal{L}_{\text{smooth}} + 0.10\,\mathcal{L}_{\text{cons}} + 0.05\,\mathcal{L}_{\text{rad}}$$</div>
+<div class="grid"><div>
+<h3>Reconstruction: Charbonnier, a smooth L1</h3>
+<div class="math">$$\mathcal{L}_{\text{rec}} = \frac{1}{|\Omega|}\sum_{p\in\Omega}\sqrt{\big(\hat I_1(p)-I_1(p)\big)^2+\epsilon^2}, \qquad \epsilon = 10^{-3}$$</div>
+<p>With the variance head on and <code>w_nll</code> &gt; 0 this is replaced, not supplemented, by Gaussian NLL, whose minimum sits where e<sup>ℓ</sup> equals the squared error:</p>
+<div class="math">$$\mathcal{L}_{\text{nll}} = \frac{1}{|\Omega|}\sum_{p\in\Omega}\tfrac12\Big(e^{-\ell(p)}\big(\hat I_1(p)-I_1(p)\big)^2+\ell(p)\Big)$$</div>
+<h3>Structure: SSIM, Gaussian window 11 × 11, σ = 1.5</h3>
+<div class="math">$$\mathrm{SSIM} = \operatorname*{mean}_p \frac{(2\mu_a\mu_b + C_1)(2\sigma_{ab}+C_2)}{(\mu_a^2+\mu_b^2+C_1)(\sigma_a^2+\sigma_b^2+C_2)}, \quad C_1 = 10^{-4},\ C_2 = 9\times10^{-4}$$</div>
+<p class="mute">Always computed in float32. In float16 the variance E[x²] − E[x]² cancels catastrophically on smooth IR scenes and produced NaN gradients that silently skipped every optimiser step.</p>
+</div><div>
+<h3>Edge-aware flow smoothness</h3>
+<div class="math">$$\mathcal{L}_{\text{smooth}} = \overline{|\partial_x F|\, e^{-|\partial_x I_1|}} + \overline{|\partial_y F|\, e^{-|\partial_y I_1|}}$$</div>
+<p>Flow may change sharply only where the target frame has an edge, such as a cloud boundary.</p>
+<h3>Warp consistency</h3>
+<div class="math">$$\mathcal{L}_{\text{cons}} = \frac{1}{|\Omega|}\sum_{p\in\Omega}\big|\hat W_0(p) - \hat W_2(p)\big|$$</div>
+<p>If both flows are right, both warped views show the same scene.</p>
+<h3>Radiometric consistency</h3>
+<div class="math">$$\mathcal{L}_{\text{rad}} = \Big|\,\mu_\Omega(\hat I_1) - \big[(1-t)\,\mu_\Omega(I_0) + t\,\mu_\Omega(I_2)\big]\Big|$$</div>
+<p>The tile's mean brightness should sit on the straight line between its neighbours' means.</p>
+</div></div>
+</div></section>
+
+<section class="band" id="params"><div class="wrap">
+<h2>Three IFBlocks hold 62% of the parameters</h2>
+<p>Measured by instantiating <code>build_model(ModelConfig())</code>. Without RAFT-lite (classical or external flow), the model has 1,126,544 parameters and IFNet is 86% of them.</p>
+<div class="bars" id="bars"></div>
+<h3>Default hyperparameters</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Setting</th><th>Value</th><th>Controls</th></tr></thead><tbody>
+<tr><td><code>base_channels</code></td><td>64</td><td>IFBlock body width</td></tr>
+<tr><td><code>scales</code></td><td>[4, 2, 1]</td><td>number and order of IFBlocks</td></tr>
+<tr><td><code>ifnet_blocks</code></td><td>4</td><td>ResBlocks per IFBlock</td></tr>
+<tr><td><code>flow_channels</code>, <code>flow_radius</code>, <code>flow_iters</code></td><td>96, 3, 4</td><td>RAFT-lite width, correlation window, iterations</td></tr>
+<tr><td><code>refine_channels</code>, <code>refine_blocks</code>, <code>refine_levels</code></td><td>32, 1, 2</td><td>RefineNet width, depth, U-Net levels</td></tr>
+<tr><td><code>variance_head</code></td><td>false</td><td>uncertainty output</td></tr>
+</tbody></table></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Source: <code>src/sattsr/models/blocks.py</code>, <code>flow.py</code>, <code>ifnet.py</code>, <code>interpolator.py</code>; <code>src/sattsr/losses/functional.py</code>, <code>ssim.py</code>, <code>composite.py</code>; <code>src/sattsr/config.py</code>. Shapes are for one 256 × 256 tile.</p>
+</div></footer>
+
+<script>
+{
+const total = 1557274;
+const rows = [
+  ["RAFT-lite encoder", 218664, "#5b6ff0"],
+  ["RAFT-lite refiner R", 212066, "#5b6ff0"],
+  ["IFBlock, s = 4", 321989, "#f7e463"],
+  ["IFBlock, s = 2", 321989, "#f7e463"],
+  ["IFBlock, s = 1", 321989, "#f7e463"],
+  ["RefineNet", 160577, "#e8452c"]
+];
+const fmt = n => n.toLocaleString("en-US");
+const max = Math.max(...rows.map(r => r[1]));
+document.getElementById("bars").innerHTML = rows.map(([name, n, c]) =>
+  `<div class="bar"><b style="font-weight:500">${name}</b><i style="width:${(n / max * 100).toFixed(1)}%;background:${c}"></i><span>${fmt(n)} · ${(n / total * 100).toFixed(1)}%</span></div>`
+).join("") + `<div class="bar"><b>Total</b><i style="background:transparent"></i><span style="color:var(--ink);font-weight:600">${fmt(total)}</span></div>`;
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+const go = () => { try { renderMathInElement(document.body, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false }); } catch (e) {} };
+if (window.renderMathInElement) go(); else window.addEventListener("load", go);
+}
+</script>
+</body>
+</html>

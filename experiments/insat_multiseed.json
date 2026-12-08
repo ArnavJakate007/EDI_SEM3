@@ -1,0 +1,29 @@
+[
+  {
+    "seed": 1337,
+    "config": "experiments\\configs\\insat_multiseed_s1337.yaml",
+    "finetune_returncode": 0,
+    "finetuned_eval_returncode": 0,
+    "finetuned_report": "reports\\insat_multiseed\\finetuned_s1337.json",
+    "zeroshot_eval_returncode": 0,
+    "zeroshot_report": "reports\\insat_multiseed\\zeroshot_s1337.json"
+  },
+  {
+    "seed": 2024,
+    "config": "experiments\\configs\\insat_multiseed_s2024.yaml",
+    "finetune_returncode": 0,
+    "finetuned_eval_returncode": 0,
+    "finetuned_report": "reports\\insat_multiseed\\finetuned_s2024.json",
+    "zeroshot_eval_returncode": 0,
+    "zeroshot_report": "reports\\insat_multiseed\\zeroshot_s2024.json"
+  },
+  {
+    "seed": 7,
+    "config": "experiments\\configs\\insat_multiseed_s7.yaml",
+    "finetune_returncode": 0,
+    "finetuned_eval_returncode": 0,
+    "finetuned_report": "reports\\insat_multiseed\\finetuned_s7.json",
+    "zeroshot_eval_returncode": 0,
+    "zeroshot_report": "reports\\insat_multiseed\\zeroshot_s7.json"
+  }
+]

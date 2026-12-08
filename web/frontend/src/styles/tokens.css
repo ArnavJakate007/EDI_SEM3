@@ -1,0 +1,98 @@
+/*
+ * Neo-brutalist design tokens. Values are the spec's, verbatim. Two deliberate
+ * departures, both for contrast:
+ *
+ *  1. The spec's `:root[data-theme="dark"], @media (...) {}` is not valid CSS, so the
+ *     dark set is declared twice: once for an explicit dark choice, once for the
+ *     system preference when no explicit light choice was made.
+ *  2. Text on flat accent fills and on the header is always near-black
+ *     (--on-accent). The spec's dark --text (#F5F5F5) on the dark header
+ *     (#8B7CF6) measures ~3.0:1, below the 4.5:1 AA floor; #0A0A0A on it is ~6:1.
+ *     White on the teal/green/amber accents fails the same way.
+ */
+
+:root {
+  /* surfaces */
+  --bg: #FFFFFF;
+  --surface: #FFFFFF;
+  --header-bg: #C9B6FF;
+
+  /* structure */
+  --border: #000000;
+  --border-width: 3px;
+  --border-width-heavy: 4px;
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-pill: 999px;
+  --shadow-offset: 6px;
+  --shadow-offset-sm: 4px;
+  --shadow-offset-lg: 9px;                 /* 1.5x, for header + top-level containers */
+  --shadow: var(--shadow-offset) var(--shadow-offset) 0 0 var(--border);
+  --shadow-sm: var(--shadow-offset-sm) var(--shadow-offset-sm) 0 0 var(--border);
+  --shadow-lg: var(--shadow-offset-lg) var(--shadow-offset-lg) 0 0 var(--border);
+
+  /* text */
+  --text: #0A0A0A;
+  --text-muted: #4A4A4A;
+  --on-accent: #0A0A0A;
+  --header-text: #0A0A0A;
+
+  /* flat accent palette (data semantics) */
+  --model: #00C2A8;
+  --baseline: #FFB800;
+  --success: #7ED957;
+  --warning: #FFA940;
+  --critical: #FF5C5C;
+
+  /* map (Natural Earth vector basemap) */
+  --map-ocean: #BFE6FF;
+  --map-land: #FFFFFF;
+  --map-line: #000000;
+
+  /* type */
+  --font-display: "Space Grotesk", "Archivo", "Arial Black", system-ui, sans-serif;
+  --font-body: "Inter", "Work Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* spacing: 8px base */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-6: 48px;
+  --gutter: 16px;
+
+  color-scheme: light;
+}
+
+@media (min-width: 640px) {
+  :root { --gutter: 24px; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121212;
+    --surface: #1C1C1C;
+    --header-bg: #8B7CF6;
+    --border: #FFFFFF;
+    --text: #F5F5F5;
+    --text-muted: #B0B0B0;
+    --map-ocean: #16303F;
+    --map-land: #2A2A2A;
+    --map-line: #FFFFFF;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #121212;
+  --surface: #1C1C1C;
+  --header-bg: #8B7CF6;
+  --border: #FFFFFF;
+  --text: #F5F5F5;
+  --text-muted: #B0B0B0;
+  --map-ocean: #16303F;
+  --map-land: #2A2A2A;
+  --map-line: #FFFFFF;
+  color-scheme: dark;
+}

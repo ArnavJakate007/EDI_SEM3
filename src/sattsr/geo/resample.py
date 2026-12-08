@@ -107,6 +107,68 @@ def regrid_geos(src: np.ndarray, proj: GeosProjection, grid: TargetGrid) -> np.n
     return bilinear_sample(src, rows, cols)
 
 
+@dataclass(frozen=True)
+class MercatorProjection:
+    """CF "mercator" (variant B) projection parameters read from a sensor file.
+
+    MOSDAC's INSAT-3DR/3DS L1C "MER" (Mercator) sector products carry `X`/`Y` in
+    *projected metres*, not degrees -- confirmed on a real file, where the naive
+    assumption that a regional "MER" sector ships a simple linear lon/lat grid was
+    wrong (`X` spans +/-3.47e6, `Y` spans -1.06e6 to 5.40e6). The file's own
+    `Projection_Information` group supplies everything CF's Mercator variant B needs,
+    including `standard_parallel`, which is what selects variant B over variant A
+    (`scale_factor_at_projection_origin`) in `pyproj.CRS.from_cf`.
+    """
+
+    longitude_of_origin: float
+    standard_parallel: float
+    semi_major_axis: float
+    semi_minor_axis: float
+    false_easting: float
+    false_northing: float
+    x: np.ndarray          # projected easting, metres, shape (W,)
+    y: np.ndarray          # projected northing, metres, shape (H,)
+
+    def _crs(self) -> pyproj.CRS:
+        return pyproj.CRS.from_cf(
+            {
+                "grid_mapping_name": "mercator",
+                "longitude_of_projection_origin": self.longitude_of_origin,
+                "standard_parallel": self.standard_parallel,
+                "false_easting": self.false_easting,
+                "false_northing": self.false_northing,
+                "semi_major_axis": self.semi_major_axis,
+                "semi_minor_axis": self.semi_minor_axis,
+            }
+        )
+
+    def latlon_to_xy(self, lat: np.ndarray, lon: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Map geographic coordinates to (easting, northing) in projected metres."""
+        tf = pyproj.Transformer.from_crs("EPSG:4326", self._crs(), always_xy=True)
+        easting, northing = tf.transform(np.asarray(lon, float), np.asarray(lat, float))
+        return np.asarray(easting, float), np.asarray(northing, float)
+
+    def xy_to_index(self, easting: np.ndarray, northing: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Convert projected metres to fractional (row, col) in this array's own grid."""
+        dx = float(self.x[1] - self.x[0])
+        dy = float(self.y[1] - self.y[0])
+        cols = (np.asarray(easting, float) - float(self.x[0])) / dx
+        rows = (np.asarray(northing, float) - float(self.y[0])) / dy
+        return rows, cols
+
+    def latlon_to_index(self, lat: np.ndarray, lon: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Map geographic coordinates to fractional (row, col) in the sensor array."""
+        easting, northing = self.latlon_to_xy(lat, lon)
+        return self.xy_to_index(easting, northing)
+
+
+def regrid_mercator(src: np.ndarray, proj: MercatorProjection, grid: TargetGrid) -> np.ndarray:
+    """Resample a Mercator-projected array onto the target lat-lon grid."""
+    lat2d, lon2d = grid.meshgrid()
+    rows, cols = proj.latlon_to_index(lat2d, lon2d)
+    return bilinear_sample(src, rows, cols)
+
+
 def regrid_latlon(
     src: np.ndarray, src_lats: np.ndarray, src_lons: np.ndarray, grid: TargetGrid
 ) -> np.ndarray:

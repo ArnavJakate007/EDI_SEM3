@@ -106,7 +106,7 @@ def make_insat_file(
 
     month = INSAT_MONTHS[timestamp.month - 1]
     out = path / (
-        f"3DIMG_{timestamp.day:02d}{month}{timestamp.year}_{timestamp:%H%M}_L1C_ASIA_MER.h5"
+        f"3RIMG_{timestamp.day:02d}{month}{timestamp.year}_{timestamp:%H%M}_L1C_ASIA_MER.h5"
     )
     out.parent.mkdir(parents=True, exist_ok=True)
     with h5py.File(out, "w") as f:

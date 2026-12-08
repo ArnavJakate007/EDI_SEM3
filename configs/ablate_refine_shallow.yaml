@@ -1,0 +1,38 @@
+# Refinement-depth ablation. Both arms are identical but for the refiner, trained on
+# the same data with the same seed and current code -- the earlier classical
+# checkpoints predate the RefineNet refactor and cannot serve as the control.
+#
+# WR-Net measures +2.31 dB on IR from its refine stage over warp-only, the largest
+# single measured gain in this literature. This project's refiner adds +0.70 dB over
+# its own classical warp, with one ResBlock against IFNet's twelve.
+# Control: the shallow refiner, 160,289 parameters.
+data:
+  cache_root: cache/goes19
+  cadence_minutes: 10
+  grid:
+    lat_max: 45.0
+    lat_min: 10.0
+    lon_max: -60.0
+    lon_min: -105.0
+    resolution_deg: 0.04
+  normalization:
+    bt_max: 330.0
+    bt_min: 180.0
+  raw_root: data/raw/goes19
+  sensor: goes19
+  tolerance_minutes: 2
+model:
+  flow_source: classical
+  refine_channels: 32
+  refine_blocks: 1
+  refine_levels: 2
+train:
+  amp: true
+  batch_size: 8
+  checkpoint_dir: checkpoints/ablate_refine_shallow
+  epochs: 40
+  lr: 0.0002
+  split_block: week
+  tile_overlap: 32
+  tile_size: 256
+  seed: 1337

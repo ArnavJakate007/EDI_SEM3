@@ -31,8 +31,13 @@ def write_frames_nc(
     synthetic: Sequence[bool],
     model_version: str,
     extra_attrs: dict[str, object] | None = None,
+    variance: np.ndarray | None = None,
 ) -> Path:
-    """Write a time series of frames as a CF-1.8 NetCDF file."""
+    """Write a time series of frames as a CF-1.8 NetCDF file.
+
+    `variance` (K^2, same shape as the frame stack) is written alongside when the
+    model predicts one, so an uncertainty travels with the product it describes.
+    """
     if len(frames) == 0:
         raise ValueError("cannot write an empty frame series")
     if len(synthetic) != len(frames):
@@ -83,6 +88,20 @@ def write_frames_nc(
             "history": f"{datetime.now(timezone.utc).isoformat()} created by sattsr",
         },
     )
+    if variance is not None:
+        var = np.asarray(variance, dtype=np.float32)
+        if var.shape != data.shape:
+            raise ValueError(f"variance shape {var.shape} does not match frames {data.shape}")
+        ds["bt_variance"] = (
+            ("time", "lat", "lon"),
+            var,
+            {
+                "units": "K2",
+                "long_name": "Predicted variance of the brightness temperature",
+                "comment": "Model-estimated uncertainty; 0 on observed frames.",
+            },
+        )
+
     if extra_attrs:
         ds.attrs.update({k: str(v) for k, v in extra_attrs.items()})
 
@@ -97,6 +116,10 @@ def write_frames_nc(
         },
         "time": {"units": "seconds since 1970-01-01T00:00:00", "dtype": "int64"},
     }
+    if variance is not None:
+        encoding["bt_variance"] = {
+            "zlib": True, "complevel": 4, "dtype": "float32", "_FillValue": np.float32(np.nan),
+        }
     ds.to_netcdf(out, engine="netcdf4", encoding=encoding)
     return out
 

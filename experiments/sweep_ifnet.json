@@ -1,0 +1,74 @@
+[
+  {
+    "arm": "width",
+    "seed": 1337,
+    "config": "experiments\\configs\\ifnet_width_s1337.yaml",
+    "checkpoint_dir": "checkpoints\\ifnet_width_s1337",
+    "returncode": 0,
+    "minutes": 28.54
+  },
+  {
+    "arm": "depth",
+    "seed": 1337,
+    "config": "experiments\\configs\\ifnet_depth_s1337.yaml",
+    "checkpoint_dir": "checkpoints\\ifnet_depth_s1337",
+    "returncode": 0,
+    "minutes": 28.16
+  },
+  {
+    "arm": "scales",
+    "seed": 1337,
+    "config": "experiments\\configs\\ifnet_scales_s1337.yaml",
+    "checkpoint_dir": "checkpoints\\ifnet_scales_s1337",
+    "returncode": 0,
+    "minutes": 28.16
+  },
+  {
+    "arm": "width",
+    "seed": 2024,
+    "config": "experiments\\configs\\ifnet_width_s2024.yaml",
+    "checkpoint_dir": "checkpoints\\ifnet_width_s2024",
+    "returncode": 0,
+    "minutes": 32.72
+  },
+  {
+    "arm": "depth",
+    "seed": 2024,
+    "config": "experiments\\configs\\ifnet_depth_s2024.yaml",
+    "checkpoint_dir": "checkpoints\\ifnet_depth_s2024",
+    "returncode": 0,
+    "minutes": 31.62
+  },
+  {
+    "arm": "scales",
+    "seed": 2024,
+    "config": "experiments\\configs\\ifnet_scales_s2024.yaml",
+    "checkpoint_dir": "checkpoints\\ifnet_scales_s2024",
+    "returncode": 0,
+    "minutes": 31.96
+  },
+  {
+    "arm": "width",
+    "seed": 7,
+    "config": "experiments\\configs\\ifnet_width_s7.yaml",
+    "checkpoint_dir": "checkpoints\\ifnet_width_s7",
+    "returncode": 0,
+    "minutes": 31.68
+  },
+  {
+    "arm": "depth",
+    "seed": 7,
+    "config": "experiments\\configs\\ifnet_depth_s7.yaml",
+    "checkpoint_dir": "checkpoints\\ifnet_depth_s7",
+    "returncode": 0,
+    "minutes": 30.57
+  },
+  {
+    "arm": "scales",
+    "seed": 7,
+    "config": "experiments\\configs\\ifnet_scales_s7.yaml",
+    "checkpoint_dir": "checkpoints\\ifnet_scales_s7",
+    "returncode": 0,
+    "minutes": 31.56
+  }
+]

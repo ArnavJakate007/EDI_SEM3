@@ -1,0 +1,39 @@
+# Continuous-time arm: targets anywhere inside the interval, not only halfway.
+#
+# The interpolator takes t as an input and feeds it to every fusion block, but every
+# triplet the default builder makes puts its target at the midpoint -- the measured
+# spread of t across the whole GOES training set is 0.4979 to 0.5029. So the time
+# input has never been taught, and densification reaches other instants by recursive
+# bisection, synthesising frames from frames it already synthesised.
+#
+# This arm trains on one-minute mesoscale data, where a 20-minute span has nineteen
+# legitimate interior targets instead of one. Split by day rather than week: these
+# are nine separate days spread across ten months, each its own weather.
+data:
+  sensor: goes19
+  raw_root: data/raw/goes19
+  cache_root: cache/goes19_1min
+  cadence_minutes: 10
+  tolerance_minutes: 1
+  grid:
+    lat_min: 10.0
+    lat_max: 45.0
+    lon_min: -105.0
+    lon_max: -60.0
+    resolution_deg: 0.04
+  normalization:
+    bt_min: 180.0
+    bt_max: 330.0
+model:
+  flow_source: classical
+train:
+  tile_size: 192
+  tile_overlap: 16
+  batch_size: 8
+  lr: 0.0002
+  epochs: 40
+  amp: true
+  checkpoint_dir: checkpoints/paper_continuous
+  split_block: day
+  continuous_time: true
+  continuous_targets: 4
