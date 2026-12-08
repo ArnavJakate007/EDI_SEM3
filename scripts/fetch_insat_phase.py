@@ -24,6 +24,7 @@ import json
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 PLAN = Path("experiments/insat_plan.json")
@@ -51,6 +52,14 @@ def restore_config(original: dict) -> None:
     CONFIG.write_text(json.dumps(original, indent=2), encoding="utf-8")
 
 
+def day_glob(day: str) -> str:
+    """mdapi.py names files `3RIMG_{DDMONYYYY}_...`; scope verification to just
+    this day's files instead of the whole (ever-growing) archive -- verifying the
+    full directory on every day cost ~30min/day once phase 4 passed ~1000 files."""
+    stamp = datetime.strptime(day, "%Y-%m-%d").strftime("%d%b%Y").upper()
+    return f"*_{stamp}_*.h5"
+
+
 def fetch_one_day(day: str) -> bool:
     """Fetch + verify one day. Returns True if that day ends up fully clean."""
     original = set_config_day(day)
@@ -74,8 +83,10 @@ def fetch_one_day(day: str) -> bool:
     finally:
         restore_config(original)
 
+    glob = day_glob(day)
     verify = subprocess.run(
-        [sys.executable, "scripts/verify_insat_download.py", str(DOWNLOAD_DIR), "--delete-bad"],
+        [sys.executable, "scripts/verify_insat_download.py", str(DOWNLOAD_DIR),
+         "--glob", glob, "--delete-bad"],
         capture_output=True, text=True,
     )
     bad = [ln for ln in verify.stdout.splitlines() if "BAD" in ln]
@@ -91,7 +102,8 @@ def fetch_one_day(day: str) -> bool:
         finally:
             restore_config(original)
         verify2 = subprocess.run(
-            [sys.executable, "scripts/verify_insat_download.py", str(DOWNLOAD_DIR), "--delete-bad"],
+            [sys.executable, "scripts/verify_insat_download.py", str(DOWNLOAD_DIR),
+             "--glob", glob, "--delete-bad"],
             capture_output=True, text=True,
         )
         if verify2.returncode != 0:
@@ -103,7 +115,7 @@ def fetch_one_day(day: str) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--phase", type=int, required=True, choices=(1, 2, 3),
+    ap.add_argument("--phase", type=int, required=True, choices=(1, 2, 3, 4),
                     help="Which phase of experiments/insat_plan.json to fetch.")
     args = ap.parse_args()
 

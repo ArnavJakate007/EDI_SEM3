@@ -22,6 +22,12 @@ HDF5 file often still opens (the header and dataset *shapes* are usually written
 early) but raises when an actual read touches data past the truncation point.
 
     python scripts/verify_insat_download.py data/raw/insat/routine
+
+`fetch_insat_phase.py` calls this once per fetched day; with no scoping, each call
+re-opens and fully reads every dataset in every file in the archive -- cost that grows
+with the *whole* archive, not the one day just fetched. Confirmed to make phase 4 (53
+days, archive already past 1000 files) take ~30min/day on verification alone. Pass
+`--glob` to scope a call to just the files that matter for it.
 """
 
 from __future__ import annotations
@@ -64,9 +70,13 @@ def main() -> int:
                     help="Delete files that fail verification, so a re-run of the "
                          "fetch script (which skips existing files) will re-fetch "
                          "only those.")
+    ap.add_argument("--glob", default="*.h5",
+                    help="Glob (relative to directory) to scope which files are "
+                         "checked, e.g. '*15APR2017*.h5' for one day's files only. "
+                         "Default checks the whole directory.")
     args = ap.parse_args()
 
-    files = sorted(args.directory.glob("*.h5"))
+    files = sorted(args.directory.glob(args.glob))
     if not files:
         print(f"no .h5 files found in {args.directory}")
         return 1
