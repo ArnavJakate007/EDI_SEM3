@@ -1367,3 +1367,24 @@
     animation: none !important;
   }
 }
+
+/* Isotherm signature motion: a scan line sweeps the hero once, the way a
+   geostationary imager builds an image row by row. Decorative only (aria-hidden
+   by being a pseudo-element); skipped entirely under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .landing .hero { position: relative; overflow: hidden; }
+  .landing .hero::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #55C6DA 30%, #55C6DA 70%, transparent);
+    box-shadow: 0 0 12px rgba(85, 198, 218, 0.55);
+    pointer-events: none;
+    animation: hero-scan 1.4s linear 0.3s 1 both;
+  }
+  @keyframes hero-scan {
+    from { transform: translateY(0); opacity: 1; }
+    to { transform: translateY(100vh); opacity: 0; }
+  }
+}

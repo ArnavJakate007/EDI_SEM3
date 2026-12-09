@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
-import { BrutalBadge, BrutalButton, BrutalPanel, BrutalSelect } from "./brutal";
+import { BrutalBadge, BrutalButton, BrutalPanel, BrutalSelect, cx } from "./brutal";
 import { CloudBadge } from "./CloudBadge";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import { Colorbar } from "./Colorbar";
 import { OverlayControls } from "./OverlayControls";
+import { AdvantageLegend, SwipeControls, SwipeStage, UncertaintyCaveat, useSwipeCompare } from "./StageNotes";
 import { PixelCard } from "./PixelCard";
 import type { FieldSet } from "../hooks/useFields";
 import type { FrameMetadata, Manifest, Wind } from "../lib/api";
 import { colorize } from "../lib/colormaps";
+import { advantageMap, paintAdvantage, tileAt } from "../lib/advantage";
 import { formatK, valueAt } from "../lib/fields";
 import type { BBox } from "../lib/geo";
 import { formatLatLon, pixelToLatLon } from "../lib/geo";
 import { errorLayer, varianceLayer, type OverlayState } from "../lib/overlay";
 import { drawQuiver } from "../lib/quiver";
+import { drawStamp } from "../lib/stamp";
 import { SPEEDS, formatClock, formatTimestamp } from "../lib/playback";
 import { useFrameCache } from "../hooks/useFrameCache";
 
@@ -30,6 +33,8 @@ type Props = {
   meta: FrameMetadata | null;
   metaLoading: boolean;
   hover: HoverPoint | null;
+  /** True while the WebM recorder is capturing: the provenance stamp is drawn into the pixels. */
+  recording?: boolean;
   /** Shared so the WebM recorder can capture the same canvas. */
   canvasRef?: RefObject<HTMLCanvasElement | null>;
   overlay: OverlayState;
@@ -67,10 +72,11 @@ export function FramePlayer(props: Props) {
   const {
     manifest, cursor, shown, playing, speedIndex, series, meta, metaLoading, hover, canvasRef: sharedRef,
     overlay, onOverlay, errorUnavailable, varianceUnavailable, flowUnavailable, winds,
-    hasTruth, fields, fieldsLoading, inspecting, onInspect,
+    hasTruth, fields, fieldsLoading, inspecting, onInspect, recording = false,
     onTogglePlay, onStep, onSeek, onSpeed, onSeries, onHover, children,
   } = props;
 
+  const swipe = useSwipeCompare();
   const ownRef = useRef<HTMLCanvasElement>(null);
   const canvasRef = sharedRef ?? ownRef;
   const bbox = meta?.bbox as BBox | undefined;
@@ -101,6 +107,30 @@ export function FramePlayer(props: Props) {
     return { ...l, canvas };
   }, [overlay.kind, overlay.colormap, fields.model, fields.truth, fields.variance]);
 
+  // Advantage map: computed once per frame from the three fields, painted once to
+  // an offscreen canvas. Pointer moves never recompute it.
+  const adv = useMemo(
+    () => overlay.kind === "advantage" && fields.model && fields.truth && fields.farneback
+      ? advantageMap(fields.model, fields.truth, fields.farneback)
+      : null,
+    [overlay.kind, fields.model, fields.truth, fields.farneback],
+  );
+  const advCanvas = useMemo(() => {
+    if (!adv) return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = adv.width;
+    canvas.height = adv.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const css = getComputedStyle(document.documentElement);
+    const tok = (n: string) => css.getPropertyValue(n).trim();
+    paintAdvantage(ctx, adv, {
+      model: tok("--c-model-advantage"), baseline: tok("--c-baseline-advantage"),
+      equal: tok("--c-neutral"), invalid: "transparent",
+    });
+    return canvas;
+  }, [adv]);
+
   useEffect(() => {
     warm(cursor);
     const entry = request(shown);
@@ -120,6 +150,11 @@ export function FramePlayer(props: Props) {
         ctx.drawImage(layer.canvas, 0, 0, canvas.width, canvas.height);
         ctx.globalAlpha = 1;
       }
+      if (advCanvas && overlay.opacity > 0) {
+        ctx.globalAlpha = Math.max(0.5, overlay.opacity);
+        ctx.drawImage(advCanvas, 0, 0, canvas.width, canvas.height);
+        ctx.globalAlpha = 1;
+      }
       if (overlay.kind === "flow" && winds && bbox) {
         ctx.globalAlpha = Math.max(0.15, overlay.opacity);
         drawQuiver(ctx, winds, {
@@ -129,13 +164,19 @@ export function FramePlayer(props: Props) {
         });
         ctx.globalAlpha = 1;
       }
+      // Recording only: burn the provenance of THIS frame into the captured pixels.
+      if (recording) {
+        drawStamp(ctx, canvas.width, canvas.height, {
+          runId: manifest.run_id, timestamp: shownFrame?.timestamp, synthetic: Boolean(shownFrame?.synthetic),
+        });
+      }
     };
     if (entry.loaded) draw(entry.img);
     else entry.ready.then(draw);
     return () => {
       live = false;
     };
-  }, [shown, cursor, request, warm, layer, overlay.kind, overlay.opacity, winds, bbox]);
+  }, [shown, cursor, request, warm, layer, advCanvas, overlay.kind, overlay.opacity, winds, bbox, recording, manifest.run_id, shownFrame]);
 
   // A pinned readout belongs to one frame; drop it when the frame changes.
   useEffect(() => setPin(null), [shown]);
@@ -170,6 +211,7 @@ export function FramePlayer(props: Props) {
   };
 
   const hoverValue = hover && layer ? valueAt(layer.field, hover.x, hover.y) : NaN;
+  const hoverTile = hover && adv ? tileAt(adv, hover.x, hover.y) : null;
   const pinLatLon = pin && bbox ? pixelToLatLon(pin.x, pin.y, pin.w, pin.h, bbox) : null;
   const overlayNote =
     overlay.kind === "error" && !hasTruth ? "No ground truth for this frame"
@@ -177,6 +219,8 @@ export function FramePlayer(props: Props) {
         ? "No predicted variance for this frame"
       : (overlay.kind === "error" || overlay.kind === "variance") && fieldsLoading && !layer
         ? "Loading field…"
+      : overlay.kind === "advantage" && !hasTruth ? "No ground truth for this frame"
+      : overlay.kind === "advantage" && fieldsLoading && !adv ? "Loading fields…"
       : overlay.kind === "flow" && !winds ? "Tracking cloud motion…"
       : null;
 
@@ -197,7 +241,12 @@ export function FramePlayer(props: Props) {
         </div>
       }
     >
-      <div className="player__stage" ref={stageRef}>
+      <div
+        className={cx("player__stage", shownFrame?.synthetic ? "player__stage--synthetic" : "player__stage--observed",
+          hasTruth && "player__stage--truth")}
+        ref={stageRef}
+        data-provenance={shownFrame?.synthetic ? "synthetic" : "observed"}
+      >
         <canvas
           id="frame-canvas"
           ref={canvasRef}
@@ -214,6 +263,12 @@ export function FramePlayer(props: Props) {
           onPointerLeave={() => onHover(null)}
           onClick={handleClick}
         />
+        {swipe.kind && hasTruth && (
+          <SwipeStage
+            runId={manifest.run_id} index={shown} kind={swipe.kind} split={swipe.split}
+            baseLabel={shownFrame?.synthetic ? "SYNTHETIC (MODEL)" : "OBSERVED"}
+          />
+        )}
         <div className="player__badges">
           <BrutalBadge className="player__badge player__badge--tl" tone="inverted">
             #{String(shown + 1).padStart(3, "0")} / {String(frames.length).padStart(3, "0")}
@@ -238,8 +293,15 @@ export function FramePlayer(props: Props) {
             className="player__badge player__badge--bl"
             tone={shownFrame?.synthetic ? "synthetic" : "default"}
           >
-            {shownFrame?.synthetic ? "Synthetic" : held ? `Held · ${formatClock(shownFrame?.timestamp)}` : "Observed"}
+            {shownFrame?.synthetic
+              ? "SYNTHETIC · MODEL-GENERATED"
+              : held ? `OBSERVED · held from ${formatClock(shownFrame?.timestamp)}Z` : "OBSERVED"}
           </BrutalBadge>
+          {hasTruth && (
+            <BrutalBadge className="player__badge player__badge--bc" tone="truth">
+              ◆ TRUTH (HELD OUT) AVAILABLE
+            </BrutalBadge>
+          )}
           {overlayNote && (
             <BrutalBadge className="player__badge player__badge--br" tone="warning">{overlayNote}</BrutalBadge>
           )}
@@ -291,6 +353,8 @@ export function FramePlayer(props: Props) {
             ? formatLatLon(hover.lat, hover.lon) +
               (layer ? ` · ${layer.signed ? "error" : "|error|"} ${formatK(hoverValue)}` : "")
             : bbox ? "Hover the frame for coordinates" : ""}
+          {hoverTile && hoverTile.state !== "invalid" &&
+            ` · tile: model ${formatK(hoverTile.modelMae)} vs Farnebäck ${formatK(hoverTile.baselineMae)} (n=${hoverTile.n})`}
         </span>
       </div>
 
@@ -303,6 +367,12 @@ export function FramePlayer(props: Props) {
         inspecting={inspecting}
         onInspect={onInspect}
       />
+      <SwipeControls
+        kind={swipe.kind} split={swipe.split} onKind={swipe.setKind} onSplit={swipe.setSplit}
+        available={hasTruth}
+      />
+      {overlay.kind === "advantage" && <AdvantageLegend map={adv} />}
+      {overlay.kind === "variance" && <UncertaintyCaveat />}
       {overlay.kind === "flow" && winds && (
         <p className="small muted">
           {winds.length} wind vectors tracked from this frame, drawn at 1.5 px per m/s.

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { BrutalBadge } from "./brutal";
 import { Overlay } from "./Overlay";
+import { UncertaintyCaveat } from "./StageNotes";
 import type { Field } from "../lib/fields";
 import {
   CONFIDENT_SIGMA_K, sigmaHistogram, summariseConfidence, type ConfidenceLevel,
@@ -54,6 +55,7 @@ export function ConfidenceBadge({ variance, className, loading }: Props) {
             <dt>Max σ</dt><dd className="mono">{summary.maxSigma.toFixed(2)} K</dd>
             <dt>Pixels</dt><dd className="mono">{summary.n.toLocaleString()}</dd>
           </dl>
+          <UncertaintyCaveat />
           <figure className="histogram">
             <figcaption className="brutal-card__title">Distribution of predicted σ</figcaption>
             <div className="histogram__bars">

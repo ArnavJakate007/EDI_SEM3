@@ -576,3 +576,31 @@ def test_variance_is_served_from_the_product_not_the_validation_file(tmp_path):
         assert np.isfinite(values).all()
     listing = client.get("/api/runs").json()
     assert listing[0]["has_variance"] is True
+
+
+# ------------------------------------------------- animation provenance (export)
+
+
+def test_animations_are_built_stamped_and_an_old_unstamped_cache_is_never_served(client, tmp_path):
+    # Find the run directory through the filesystem the fixture used.
+    import glob
+    run_dir = Path(glob.glob(str(tmp_path / "runs" / "insat-demo"))[0])
+    anim = run_dir / "animations"
+    # A leftover from before stamping existed: must not be served.
+    (anim / "interpolated.webp").write_bytes(b"UNSTAMPED-LEGACY")
+    response = client.get("/api/runs/insat-demo/animations/interpolated.webp")
+    assert response.status_code == 200
+    assert response.content != b"UNSTAMPED-LEGACY"
+    assert (anim / "interpolated.stamped.webp").is_file()
+
+    gif = client.get("/api/runs/insat-demo/animations/interpolated.gif")
+    assert gif.status_code == 200 and gif.headers["content-type"] == "image/gif"
+    assert (anim / "interpolated.stamped.gif").is_file()
+
+
+def test_source_frames_are_untouched_by_animation_export(client, tmp_path):
+    frame = tmp_path / "runs" / "insat-demo" / "frames" / "001.png"
+    before = frame.read_bytes()
+    assert client.get("/api/runs/insat-demo/animations/interpolated.webp").status_code == 200
+    assert client.get("/api/runs/insat-demo/animations/original.gif").status_code == 200
+    assert frame.read_bytes() == before

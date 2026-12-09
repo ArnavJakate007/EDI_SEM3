@@ -222,7 +222,7 @@ describe("contrast maths", () => {
 
   it("reads the real token blocks", () => {
     expect(LIGHT_OWN["--c-synthetic"]).toBe("#1F7B97");
-    expect(DARK["--bg"]).toBe("#081725");
+    expect(DARK["--bg"]).toBe("#0B1020");
     expect(DARK["--c-truth"]).toBe("#DBB26D");
   });
 

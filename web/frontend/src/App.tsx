@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BrutalPanel } from "./components/brutal";
+import { BrutalButton, BrutalPanel, cx } from "./components/brutal";
 import { ConfidenceTab } from "./components/ConfidenceTab";
 import { ErrorTab } from "./components/ErrorTab";
 import { ExportPanel } from "./components/ExportPanel";
@@ -72,6 +72,10 @@ export function App() {
   const [sensorFilter, setSensorFilter] = useState<string | null>(null);
   const [runsOpen, setRunsOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(layout === "desktop");
+  const [drawerOpen, setDrawerOpen] = useState(true);
+  const [focus, setFocus] = useState(false);
 
   const count = manifest?.frames.length ?? 0;
   const synthetic = useMemo(() => manifest?.frames.map((f) => f.synthetic) ?? [], [manifest]);
@@ -91,11 +95,13 @@ export function App() {
   const fieldKinds: FieldKind[] = [
     "model",
     ...(hasTruth ? (["truth"] satisfies FieldKind[]) : []),
-    ...(hasTruth && inspecting ? (["farneback"] satisfies FieldKind[]) : []),
+    // Farneback is fetched only when something needs it: the pixel inspector or an
+    // active advantage map on a frame that has held-out truth.
+    ...(hasTruth && (inspecting || overlay.kind === "advantage") ? (["farneback"] satisfies FieldKind[]) : []),
     ...(wantsVariance ? (["variance"] satisfies FieldKind[]) : []),
   ];
-  const needFields = overlay.kind === "error" || overlay.kind === "variance" || inspecting
-    || tab === "confidence";
+  const needFields = overlay.kind === "error" || overlay.kind === "variance" || overlay.kind === "advantage"
+    || inspecting || tab === "confidence";
   const playerFields = useFields(manifest?.run_id ?? null, shown, fieldKinds, needFields && !!manifest);
   const errorUnavailable = validationLoaded && !validation
     ? "Not a holdout run: no ground truth to compare with"
@@ -142,7 +148,7 @@ export function App() {
       setValidation(v);
       setValidationLoaded(true);
       // The error overlay means nothing on a run without truth.
-      if (!v) setOverlay((o) => (o.kind === "error" ? { ...o, kind: "none" } : o));
+      if (!v) setOverlay((o) => (o.kind === "error" || o.kind === "advantage" ? { ...o, kind: "none" } : o));
     });
     api.report(runId).then((r) => live && setSummary(r?.summary ?? null));
     api.headToHead(runId).then((h) => live && setHeadToHead(h));
@@ -192,8 +198,13 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (runsOpen || detailsOpen) return;
+      if (runsOpen || detailsOpen || exportOpen) return;
       if (ownsKeys(e.target, e.key)) return;
+      if (e.key === "f" || e.key === "F") {          // focus mode: stage + ribbon only
+        e.preventDefault();
+        setFocus((f) => !f);
+        return;
+      }
       const action = keyToAction(e.key);
       if (!action) return;
       e.preventDefault();
@@ -201,7 +212,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [act, runsOpen, detailsOpen]);
+  }, [act, runsOpen, detailsOpen, exportOpen]);
 
   // Recording plays the run through once and stops at the end, so the WebM holds
   // exactly one pass rather than however long the user waited before clicking stop.
@@ -282,101 +293,9 @@ export function App() {
     />
   );
 
-  return (
-    <div className="app">
-      <a className="skip-link" href="#main">Skip to player</a>
-
-      <Header
-        runs={runs}
-        runId={runId}
-        onRun={chooseRun}
-        mode={mode}
-        onMode={onMode}
-        theme={themeChoice}
-        onCycleTheme={cycleTheme}
-        compact={layout === "mobile"}
-        onOpenRuns={() => setRunsOpen(true)}
-        onOpenDetails={() => setDetailsOpen(true)}
-      />
-
-      <div className={`shell shell--${layout}`}>
-        {layout === "desktop" && <aside className="shell__side" aria-label="Runs and filters">{sidebar}</aside>}
-        {layout === "tablet" && (
-          <details className="shell__side-collapsible brutal-panel">
-            <summary className="brutal-focus">Runs, filters &amp; stats</summary>
-            {sidebar}
-          </details>
-        )}
-
-        <main id="main" className="shell__main">
-          {manifest ? (
-            <FramePlayer
-              manifest={manifest}
-              cursor={cursor}
-              shown={shown}
-              playing={playing}
-              speedIndex={speedIndex}
-              series={series}
-              meta={meta.data}
-              metaLoading={meta.status === "loading"}
-              hover={hover}
-              canvasRef={canvasRef}
-              overlay={overlay}
-              onOverlay={setOverlay}
-              errorUnavailable={errorUnavailable}
-              varianceUnavailable={varianceUnavailable}
-              flowUnavailable={flowUnavailable}
-              winds={flowWinds}
-              hasTruth={hasTruth}
-              fields={playerFields.fields}
-              fieldsLoading={playerFields.status === "loading"}
-              inspecting={inspecting}
-              onInspect={setInspecting}
-              onTogglePlay={() => act({ kind: "toggle" })}
-              onStep={(d) => act({ kind: "step", delta: d })}
-              onSeek={(to) => act({ kind: "seek", to })}
-              onSpeed={setSpeedIndex}
-              onSeries={setSeries}
-              onHover={setHover}
-            >
-              <Timeline
-                manifest={manifest}
-                cursor={cursor}
-                compact={layout === "mobile"}
-                truthIndices={truthIndices}
-                onSeek={(i) => {
-                  setPlaying(false);
-                  seek(i);
-                }}
-                onAction={act}
-                loadMeta={meta.load}
-                peekMeta={meta.peek}
-              />
-            </FramePlayer>
-          ) : (
-            <BrutalPanel title="Frame player">
-              <p className="muted">
-                {!runsLoaded ? "Loading runs…" : runs.length === 0
-                  ? "No runs found. Run sattsr infer first."
-                  : "Loading run…"}
-              </p>
-            </BrutalPanel>
-          )}
-        </main>
-
-        {layout !== "mobile" && manifest && (
-          <aside className="shell__inspector" aria-label="Frame details">
-            {inspector}
-            {geo}
-            {exportPanel}
-          </aside>
-        )}
-      </div>
-
-      <section className="analysis" aria-label="Analysis">
-        <TabBar active={tab} onChange={setTab} />
-        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="analysis__panel">
-          {tab === "metrics" ? (
+  const panelContent = (
+    <>
+      {tab === "metrics" ? (
             <MetricsTab summary={summary} validation={validation} runId={manifest?.run_id ?? "run"} theme={theme} />
           ) : tab === "error" ? (
             manifest ? (
@@ -422,16 +341,146 @@ export function App() {
           ) : tab === "monitor" ? (
             <MonitorTab />
           ) : null}
-        </div>
-      </section>
+    </>
+  );
 
-      <Footer version={version} manifest={manifest} />
+  const analysis = (
+    <section className={cx("analysis", !drawerOpen && "analysis--collapsed")} aria-label="Analysis">
+      <div className="analysis__bar">
+        <TabBar active={tab} onChange={(t) => { setTab(t); setDrawerOpen(true); }} />
+        <BrutalButton
+          size="sm" className="analysis__toggle" aria-expanded={drawerOpen} aria-controls={`panel-${tab}`}
+          onClick={() => setDrawerOpen((o) => !o)}
+        >
+          {drawerOpen ? "▾ Collapse" : "▴ Expand"}
+        </BrutalButton>
+      </div>
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="analysis__panel" hidden={!drawerOpen}>
+        {panelContent}
+      </div>
+    </section>
+  );
 
+  const showInspector = layout !== "mobile" && !focus && inspectorOpen && manifest;
+
+  return (
+    <div className={cx("app", focus && "app--focus")}>
+      <a className="skip-link" href="#main">Skip to player</a>
+
+      <Header
+        runs={runs}
+        runId={runId}
+        onRun={chooseRun}
+        mode={mode}
+        onMode={onMode}
+        theme={themeChoice}
+        onCycleTheme={cycleTheme}
+        compact={layout === "mobile"}
+        onOpenRuns={() => setRunsOpen(true)}
+        onOpenDetails={() => setDetailsOpen(true)}
+      />
+
+      <div className={cx(`shell shell--${layout}`, !showInspector && "shell--no-inspector")}>
+        {layout !== "mobile" && !focus && (
+          <nav className="rail" aria-label="Workspace tools">
+            <BrutalButton size="sm" className="rail__btn" onClick={() => setRunsOpen(true)} aria-haspopup="dialog" title="Runs, sensor filter and run statistics">
+              <span aria-hidden="true">☰</span><span className="rail__label">Runs</span>
+            </BrutalButton>
+            <BrutalButton size="sm" className="rail__btn" pressed={inspectorOpen} onClick={() => setInspectorOpen((o) => !o)} title="Frame inspector, map and run details">
+              <span aria-hidden="true">◧</span><span className="rail__label">Frame</span>
+            </BrutalButton>
+            <BrutalButton size="sm" className="rail__btn" onClick={() => setExportOpen(true)} aria-haspopup="dialog" disabled={!manifest} title="Export frames, run and animations">
+              <span aria-hidden="true">⤓</span><span className="rail__label">Export</span>
+            </BrutalButton>
+            <BrutalButton size="sm" className="rail__btn" onClick={() => { setTab("monitor"); setDrawerOpen(true); }} title="System monitor">
+              <span aria-hidden="true">◉</span><span className="rail__label">Monitor</span>
+            </BrutalButton>
+            <BrutalButton size="sm" className="rail__btn" onClick={() => setFocus(true)} title="Focus mode (F): stage and ribbon only">
+              <span aria-hidden="true">⛶</span><span className="rail__label">Focus</span>
+            </BrutalButton>
+          </nav>
+        )}
+        {focus && (
+          <BrutalButton size="sm" className="focus-exit" onClick={() => setFocus(false)}>✕ Exit focus (F)</BrutalButton>
+        )}
+
+        <main id="main" className="shell__main">
+          {manifest ? (
+            <FramePlayer
+              manifest={manifest}
+              cursor={cursor}
+              shown={shown}
+              playing={playing}
+              speedIndex={speedIndex}
+              series={series}
+              meta={meta.data}
+              metaLoading={meta.status === "loading"}
+              hover={hover}
+              canvasRef={canvasRef}
+              recording={recorder.recording}
+              overlay={overlay}
+              onOverlay={setOverlay}
+              errorUnavailable={errorUnavailable}
+              varianceUnavailable={varianceUnavailable}
+              flowUnavailable={flowUnavailable}
+              winds={flowWinds}
+              hasTruth={hasTruth}
+              fields={playerFields.fields}
+              fieldsLoading={playerFields.status === "loading"}
+              inspecting={inspecting}
+              onInspect={setInspecting}
+              onTogglePlay={() => act({ kind: "toggle" })}
+              onStep={(d) => act({ kind: "step", delta: d })}
+              onSeek={(to) => act({ kind: "seek", to })}
+              onSpeed={setSpeedIndex}
+              onSeries={setSeries}
+              onHover={setHover}
+            >
+              <Timeline
+                manifest={manifest}
+                cursor={cursor}
+                compact={layout === "mobile"}
+                truthIndices={truthIndices}
+                onSeek={(i) => {
+                  setPlaying(false);
+                  seek(i);
+                }}
+                onAction={act}
+                loadMeta={meta.load}
+                peekMeta={meta.peek}
+              />
+            </FramePlayer>
+          ) : (
+            <BrutalPanel title="Frame player">
+              <p className="muted">
+                {!runsLoaded ? "Loading runs…" : runs.length === 0
+                  ? "No runs found. Run sattsr infer first."
+                  : "Loading run…"}
+              </p>
+            </BrutalPanel>
+          )}
+        </main>
+
+        {showInspector && (
+          <aside className="shell__inspector" aria-label="Frame details">
+            {inspector}
+            {geo}
+          </aside>
+        )}
+      </div>
+
+      {!focus && analysis}
+
+      {!focus && <Footer version={version} manifest={manifest} />}
+
+      <Overlay open={runsOpen} onClose={() => setRunsOpen(false)} title="Runs & filters" variant="drawer">
+        {sidebar}
+      </Overlay>
+      <Overlay open={exportOpen} onClose={() => setExportOpen(false)} title="Export" variant="dialog">
+        {exportPanel}
+      </Overlay>
       {layout === "mobile" && (
         <>
-          <Overlay open={runsOpen} onClose={() => setRunsOpen(false)} title="Runs & filters" variant="drawer">
-            {sidebar}
-          </Overlay>
           <Overlay open={detailsOpen} onClose={() => setDetailsOpen(false)} title="Frame details" variant="modal">
             {inspector}
             {geo}

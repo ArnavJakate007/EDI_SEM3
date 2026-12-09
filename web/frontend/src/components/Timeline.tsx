@@ -188,6 +188,14 @@ export function Timeline({ manifest, cursor, compact, truthIndices, onSeek, onAc
           </div>
         )}
       </div>
+      <p className="ribbon-key small muted">
+        <span className="ribbon-key__item"><i className="ribbon-key__obs" aria-hidden="true" /> observed</span>
+        <span className="ribbon-key__item"><i className="ribbon-key__syn" aria-hidden="true" /> synthetic (model-generated)</span>
+        {truthIndices && truthIndices.size > 0 && (
+          <span className="ribbon-key__item"><i className="ribbon-key__truth" aria-hidden="true" /> held-out truth</span>
+        )}
+        <span className="ribbon-key__note">Shows the frames in this run; it does not create new ones.</span>
+      </p>
     </div>
   );
 }

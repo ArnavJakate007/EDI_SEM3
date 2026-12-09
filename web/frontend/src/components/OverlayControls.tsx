@@ -30,6 +30,7 @@ export function OverlayControls({
   const options: Option[] = [
     { id: "none", label: "None" },
     { id: "error", label: "Error", unavailable: errorUnavailable ?? undefined },
+    { id: "advantage", label: "Advantage", unavailable: errorUnavailable ?? undefined },
     { id: "variance", label: "σ", unavailable: varianceUnavailable ?? undefined },
     { id: "flow", label: "Flow", unavailable: flowUnavailable ?? undefined },
   ];

@@ -46,16 +46,29 @@ def frame_netcdf(run_dir: str | Path, index: int, out_path: str | Path) -> Path:
     return out
 
 
-def animated_webp(png_paths: Sequence[str | Path], out_path: str | Path, *, fps: int = 6) -> Path:
-    """Combine frames into an animated WebP (royalty-free, unlike MP4/H.264)."""
+def animated_webp(
+    png_paths: Sequence[str | Path], out_path: str | Path, *, fps: int = 6, labels: Sequence | None = None,
+) -> Path:
+    """Combine frames into an animated WebP (royalty-free, unlike MP4/H.264).
+
+    With `labels` (one `FrameLabel` per frame) each frame carries its own provenance
+    stamp, composited onto an export copy; the source PNGs are untouched.
+    """
     from PIL import Image
+
+    from sattsr.viz.frames import stamp_image
 
     paths = [Path(p) for p in png_paths]
     if not paths:
         raise ValueError("cannot build an animation from zero frames")
+    if labels is not None and len(labels) != len(paths):
+        raise ValueError("labels must match the frames one to one")
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    images = [Image.open(p).convert("RGB") for p in paths]
+    images = []
+    for i, p in enumerate(paths):
+        with Image.open(p) as src:
+            images.append(stamp_image(src, labels[i]) if labels is not None else src.convert("RGB"))
     try:
         images[0].save(
             out, format="WEBP", save_all=True, append_images=images[1:],

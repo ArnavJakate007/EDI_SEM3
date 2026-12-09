@@ -3,7 +3,7 @@ import { absError, difference, type Field } from "./fields";
 import { sigmaField } from "./uncertainty";
 
 /** Exactly one canvas overlay shows at a time; "none" is a real choice. */
-export type OverlayKind = "none" | "error" | "variance" | "flow";
+export type OverlayKind = "none" | "error" | "variance" | "flow" | "advantage";
 
 export type OverlayState = { kind: OverlayKind; opacity: number; colormap: ColormapName };
 

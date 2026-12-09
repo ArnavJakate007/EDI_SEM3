@@ -21,6 +21,7 @@ from sattsr.eval.amv_run import cached_amv_report
 from sattsr.infer.frame_metadata import SUBSATELLITE_LON, frame_metadata, grid_from_nc
 from sattsr.infer.pipeline import read_manifest
 from sattsr.infer.validation import REFERENCE_KINDS, VALIDATION_JSON, VALIDATION_NC
+from sattsr.viz.frames import FrameLabel, make_animation
 from sattsr.monitor import RequestStats, gpu_status, host_status, ingest_status, recent_scans
 
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -85,6 +86,21 @@ def _require_file(path: Path, message: str) -> Path:
     if not path.is_file():
         raise HTTPException(status_code=404, detail=message)
     return path
+
+
+def _animation_inputs(run_dir: Path, run_id: str, kind: str) -> tuple[list[Path], list[FrameLabel]]:
+    """Rendered frame PNGs and their per-frame provenance labels for an animation."""
+    manifest = read_manifest(run_dir)
+    entries = [f for f in manifest.frames if kind == "interpolated" or not f["synthetic"]]
+    pairs = [
+        (run_dir / "frames" / f"{f['index']:03d}.png",
+         FrameLabel(run_id, str(f["timestamp"]), bool(f["synthetic"])))
+        for f in entries
+    ]
+    pairs = [(p, lab) for p, lab in pairs if p.is_file()]
+    if not pairs:
+        raise HTTPException(status_code=404, detail="no rendered frames; run sattsr render")
+    return [p for p, _ in pairs], [lab for _, lab in pairs]
 
 
 def create_app(
@@ -259,8 +275,13 @@ def create_app(
         if kind not in ANIMATION_KINDS:
             raise HTTPException(status_code=404, detail=f"unknown animation: {kind}")
         run_dir = _safe_run_dir(runs_root, run_id)
-        path = _require_file(run_dir / "animations" / f"{kind}.gif", "animation not generated")
-        return FileResponse(path, media_type="image/gif")
+        # Only a provenance-stamped animation is ever served: the plain GIF that
+        # `sattsr render` writes carries no per-frame observed/synthetic marking.
+        out = run_dir / "animations" / f"{kind}.stamped.gif"
+        if not out.is_file():
+            pngs, labels = _animation_inputs(run_dir, run_id, kind)
+            make_animation(pngs, out, labels=labels)
+        return FileResponse(out, media_type="image/gif")
 
     @app.get("/api/runs/{run_id}/report")
     def report(run_id: str) -> JSONResponse:
@@ -345,18 +366,11 @@ def create_app(
         if kind not in ANIMATION_KINDS:
             raise HTTPException(status_code=404, detail=f"unknown animation: {kind}")
         run_dir = _safe_run_dir(runs_root, run_id)
-        out = run_dir / "animations" / f"{kind}.webp"
+        # `.stamped.` keeps any older, unstamped cached WebP from ever being served.
+        out = run_dir / "animations" / f"{kind}.stamped.webp"
         if not out.is_file():
-            manifest = read_manifest(run_dir)
-            indices = [
-                f["index"] for f in manifest.frames
-                if kind == "interpolated" or not f["synthetic"]
-            ]
-            pngs = [run_dir / "frames" / f"{i:03d}.png" for i in indices]
-            pngs = [p for p in pngs if p.is_file()]
-            if not pngs:
-                raise HTTPException(status_code=404, detail="no rendered frames; run sattsr render")
-            animated_webp(pngs, out)
+            pngs, labels = _animation_inputs(run_dir, run_id, kind)
+            animated_webp(pngs, out, labels=labels)
         return FileResponse(out, media_type="image/webp")
 
     @app.post("/api/runs/{run_id}/exports")

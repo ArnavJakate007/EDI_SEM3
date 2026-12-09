@@ -1,5 +1,6 @@
 import { BrutalBadge, BrutalButton, BrutalPanel } from "./brutal";
 import { ReliabilityDiagram } from "./ReliabilityDiagram";
+import { UncertaintyCaveat } from "./StageNotes";
 import { useFields } from "../hooks/useFields";
 import type { Manifest, RunSummary, Validation } from "../lib/api";
 import { summariseConfidence, CONFIDENT_SIGMA_K } from "../lib/uncertainty";
@@ -54,6 +55,7 @@ export function ConfidenceTab({ manifest, shown, validation, runs, onRun }: Prop
 
   return (
     <div className="metrics-grid">
+      <div className="chart-panel--wide"><UncertaintyCaveat /></div>
       <BrutalPanel
         title={`Frame ${shown + 1} uncertainty`}
         actions={summary && <BrutalBadge tone="header">σ ≤ {CONFIDENT_SIGMA_K} K counts as confident</BrutalBadge>}
