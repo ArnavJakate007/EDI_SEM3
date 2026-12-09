@@ -16,7 +16,9 @@ function save(blob: Blob, filename: string) {
 
 /** Tokens a chart can reference; they must travel with the exported file. */
 const EXPORTED_TOKENS = [
-  "--success", "--critical", "--model", "--baseline", "--warning", "--border", "--surface", "--text",
+  "--success", "--critical", "--warning", "--border", "--divider", "--surface", "--text", "--text-muted",
+  "--accent", "--accent-steel", "--c-synthetic", "--c-truth", "--c-model-advantage",
+  "--c-baseline-advantage", "--c-neutral", "--c-critical", "--c-reference",
 ];
 
 /** Inline the tokens an exported SVG needs, since it leaves the page's stylesheet behind. */

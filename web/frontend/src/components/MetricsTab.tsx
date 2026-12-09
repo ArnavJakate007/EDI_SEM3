@@ -26,8 +26,8 @@ function token(name: string): string {
 }
 
 function methodColour(method: string): string {
-  if (method === "model") return token("--model");
-  if (method === "farneback") return token("--baseline");
+  if (method === "model") return token("--c-model-advantage");
+  if (method === "farneback") return token("--c-baseline-advantage");
   return token("--text-muted");      // linear and any other reference
 }
 

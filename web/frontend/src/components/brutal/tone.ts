@@ -6,7 +6,12 @@ export type Tone =
   | "success"
   | "warning"
   | "critical"
-  | "header";
+  | "header"
+  // Scientific state tones: each marks exactly one meaning (see tokens.css --c-*).
+  | "synthetic"
+  | "truth"
+  | "model-adv"
+  | "baseline-adv";
 
 export function toneClass(tone: Tone): string {
   return tone === "default" ? "" : `brutal--${tone}`;

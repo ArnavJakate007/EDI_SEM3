@@ -97,7 +97,7 @@ export function MarginChart({ rows, metric, onMetric, title, unit, className, se
                 </text>
                 <rect
                   x={x} y={y + 7} width={Math.max(w, 2)} height={ROW_H - 14} rx="3"
-                  fill={`var(${win ? "--success" : "--critical"})`}
+                  fill={`var(${win ? "--c-model-advantage" : "--c-baseline-advantage"})`}
                   stroke="currentColor" strokeWidth={isSelected ? 3 : 1.5}
                 />
                 <text

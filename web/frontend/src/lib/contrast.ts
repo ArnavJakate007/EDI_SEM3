@@ -77,3 +77,17 @@ export function parseTokens(css: string, selector: string): Record<string, strin
   }
   return out;
 }
+
+/**
+ * Resolve a token to a literal colour, following `var(--other)` aliases (the
+ * stylesheet uses them: --critical -> --c-critical, --header-bg -> --surface-2).
+ * `tokens` must already be the merged view of one theme.
+ */
+export function resolveToken(tokens: Record<string, string>, name: string, depth = 0): string {
+  const value = tokens[name];
+  if (value === undefined) throw new Error(`token not defined: ${name}`);
+  const alias = /^var\((--[\w-]+)\)$/.exec(value);
+  if (!alias) return value;
+  if (depth > 8) throw new Error(`token alias loop at ${name}`);
+  return resolveToken(tokens, alias[1], depth + 1);
+}

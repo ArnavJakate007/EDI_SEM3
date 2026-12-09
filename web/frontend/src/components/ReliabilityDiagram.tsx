@@ -60,7 +60,7 @@ export function ReliabilityDiagram({ bins, unavailable, onHoverBin }: Props) {
       .attr("cx", (b) => x(b.predicted))
       .attr("cy", (b) => y(b.observed))
       .attr("r", (b) => r(b.n))
-      .attr("fill", "var(--model)")
+      .attr("fill", "var(--accent-steel)")
       .attr("stroke", "currentColor")
       .attr("stroke-width", 2)
       .on("pointerenter", (_e, b) => onHoverBin?.(b))

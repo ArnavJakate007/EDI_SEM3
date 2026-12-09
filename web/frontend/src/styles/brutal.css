@@ -1,19 +1,23 @@
 /*
- * Shared neo-brutalist primitives. Every card, panel, button and badge in the app
- * is one of these four classes; nothing else sets its own border or shadow.
+ * Shared UI primitives (Midnight Atmosphere). Every card, panel, button and badge
+ * in the app is one of these classes; nothing else sets its own border or shadow.
  *
- * Press interaction: hover lifts the element 2px up-left and grows its shadow by
- * the same 2px, so the shadow's far edge stays put. Active drops it by its own
- * shadow offset with the shadow removed, so it lands exactly where the shadow
- * was -- pressed into the page. Only transform and box-shadow change, neither of
- * which triggers layout.
+ * The `brutal-*` class names are kept on purpose -- they are the components'
+ * public styling hooks -- but the look is now soft: 1px outlines, restrained
+ * radii, low-contrast shadows. Two border colours, used deliberately:
+ *   --divider  decorative panel edges (cards, panels): intentionally quiet
+ *   --border   anything that identifies a control or state: held to 3:1
+ *
+ * Press feedback: hover brightens and lifts the shadow slightly; active settles
+ * 1px down. Only filter, transform and box-shadow change, none of which triggers
+ * layout.
  */
 
 .brutal-card,
 .brutal-panel,
 .brutal-button,
 .brutal-badge {
-  border: var(--border-width) solid var(--border);
+  border: var(--border-width) solid var(--divider);
   background: var(--surface);
   color: var(--text);
 }
@@ -22,15 +26,14 @@
 
 .brutal-card {
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-sm);
   padding: var(--space-2);
   min-width: 0;
 }
 
 .brutal-panel {
-  border-width: var(--border-width-heavy);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow);
   padding: var(--space-2);
   min-width: 0;
 }
@@ -38,12 +41,11 @@
 .brutal-card__title,
 .brutal-panel__title {
   margin: 0 0 var(--space-1);
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 18px;
-  line-height: 1.1;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+  font-size: 17px;
+  line-height: 1.2;
+  letter-spacing: 0;
 }
 
 .brutal-panel__head {
@@ -61,26 +63,27 @@
 
 .brutal-button,
 .brutal-badge {
-  --press: var(--shadow-offset-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-control);
   font-family: var(--font-body);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
 }
 
+/* Controls carry the 3:1 outline; badges are labels, so they keep the soft one. */
 .brutal-button {
   min-height: 40px;
   padding: 8px 16px;
   font-size: 14px;
   cursor: pointer;
   user-select: none;
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
 }
 
 .brutal-button--sm {
@@ -92,33 +95,44 @@
 .brutal-badge {
   padding: 5px 10px;
   font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-radius: var(--radius-sm);
 }
 
-/* Fills. Accent fills always carry --on-accent text (see tokens.css). */
-.brutal--inverted { background: var(--border); color: var(--bg); }
-.brutal--model    { background: var(--model);    color: var(--on-accent); }
-.brutal--baseline { background: var(--baseline); color: var(--on-accent); }
-.brutal--success  { background: var(--success);  color: var(--on-accent); }
-.brutal--warning  { background: var(--warning);  color: var(--on-accent); }
-.brutal--critical { background: var(--critical); color: var(--on-accent); }
-.brutal--header   { background: var(--header-bg); color: var(--header-text); }
+/* Fills. Every fill carries a text colour checked for AA against it. The semantic
+   (--c-*) fills mean exactly one scientific thing each. */
+.brutal--inverted { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.brutal--header   { background: var(--surface-2); color: var(--text); }
+
+/* Legacy tone names, kept so component call sites need no change:
+   "model" is the interface's primary action fill (it was never a data colour). */
+.brutal--model    { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.brutal--baseline { background: var(--c-baseline-advantage); color: var(--on-c); border-color: var(--c-baseline-advantage); }
+.brutal--success  { background: var(--success); color: var(--on-status); border-color: var(--success); }
+.brutal--critical { background: var(--c-critical); color: var(--on-c); border-color: var(--c-critical); }
+/* A notice, not a data state: neutral chip, dashed warning outline, readable text. */
+.brutal--warning  { background: var(--surface-2); color: var(--text); border: var(--border-width-heavy) dashed var(--warning); }
+
+/* Scientific state fills. Synthetic is also dashed: never colour alone. */
+.brutal--synthetic    { background: var(--c-synthetic); color: var(--on-c); border: var(--border-width-heavy) dashed var(--on-c); }
+.brutal--truth        { background: var(--c-truth); color: var(--on-c); border-color: var(--c-truth); }
+.brutal--model-adv    { background: var(--c-model-advantage); color: var(--on-c); border-color: var(--c-model-advantage); }
+.brutal--baseline-adv { background: var(--c-baseline-advantage); color: var(--on-c); border-color: var(--c-baseline-advantage); }
 
 /* ------------------------------------------------------------ press interaction */
 
 .brutal-press {
-  transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+  transition: filter 120ms ease-out, transform 90ms ease-out, box-shadow 120ms ease-out;
 }
 
 .brutal-press:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: calc(var(--press) + 2px) calc(var(--press) + 2px) 0 0 var(--border);
+  filter: brightness(1.08);
+  box-shadow: var(--shadow);
 }
 
 .brutal-press:active,
 .brutal-press[data-pressing="true"] {
-  transform: translate(var(--press), var(--press));
+  transform: translateY(1px);
   box-shadow: none;
 }
 
@@ -126,21 +140,24 @@
 .brutal-press[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 1;
+  background: var(--surface);
   color: var(--text-muted);
+  border-color: var(--divider);
+  filter: none;
   transform: none;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .brutal-press { transition: none; }
 }
 
-/* Focus: a second, offset bordered ring -- visible without relying on colour. */
+/* Focus: a clear ring offset from the control -- visible without relying on colour. */
 .brutal-button:focus-visible,
 .brutal-badge:focus-visible,
 .brutal-focus:focus-visible {
-  outline: var(--border-width) solid var(--border);
-  outline-offset: 3px;
+  outline: var(--focus-width) solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* -------------------------------------------------------------- bordered select */
@@ -159,8 +176,8 @@
   top: 50%;
   width: 7px;
   height: 7px;
-  border-right: 3px solid var(--text);
-  border-bottom: 3px solid var(--text);
+  border-right: 2px solid var(--text);
+  border-bottom: 2px solid var(--text);
   transform: translateY(-70%) rotate(45deg);
   pointer-events: none;
 }
@@ -170,18 +187,18 @@
   -webkit-appearance: none;
   min-height: 40px;
   width: 100%;
-  padding: 8px 40px 8px 16px;
+  padding: 8px 40px 8px 14px;
   border: var(--border-width) solid var(--border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   box-shadow: var(--shadow-sm);
   background: var(--surface);
   color: var(--text);
-  font: 700 14px/1 var(--font-body);
+  font: 600 14px/1 var(--font-body);
   text-overflow: ellipsis;
   cursor: pointer;
 }
 
 .brutal-select:focus-visible {
-  outline: var(--border-width) solid var(--border);
-  outline-offset: 3px;
+  outline: var(--focus-width) solid var(--accent);
+  outline-offset: 2px;
 }

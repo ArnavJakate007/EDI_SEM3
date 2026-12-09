@@ -81,12 +81,12 @@ export function Sidebar({ runs, runId, onRun, sensorFilter, onSensorFilter, mani
             <dt>vs Farnebäck</dt>
             <dd>
               {headToHead && headToHead.pooled_margin_vs_farneback !== null ? (
-                <BrutalBadge tone={headToHead.pooled_beats_farneback ? "success" : "critical"}>
+                <BrutalBadge tone={headToHead.pooled_beats_farneback ? "model-adv" : "baseline-adv"}>
                   {headToHead.pooled_margin_vs_farneback >= 0 ? "+" : ""}
                   {headToHead.pooled_margin_vs_farneback.toFixed(2)} {headToHead.metric.toUpperCase()}
                 </BrutalBadge>
               ) : holdoutMargin !== null ? (
-                <BrutalBadge tone={holdoutMargin >= 0 ? "success" : "critical"}
+                <BrutalBadge tone={holdoutMargin >= 0 ? "model-adv" : "baseline-adv"}
                   title={`Mean per-frame PSNR margin over ${validation!.frames.length} held-out frames`}>
                   {holdoutMargin >= 0 ? "+" : ""}{holdoutMargin.toFixed(2)} PSNR
                 </BrutalBadge>

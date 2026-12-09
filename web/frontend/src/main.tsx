@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { HashRouter } from "react-router-dom";
 // Self-hosted fonts (SIL OFL-1.1): no request to a font CDN. The dashboard
-// still uses Space Grotesk (tokens.css's global --font-display); the
+// uses Space Grotesk for technical labels (--font-display) and Inter Tight for headings; the
 // landing page overrides --font-display locally to Inter Tight -- a
 // headline-tuned companion to Inter, not an unrelated "display font", plus
 // Inter for body and IBM Plex Mono for technical labels.
@@ -19,6 +19,9 @@ import "./styles/brutal.css";
 import "./styles/app.css";
 import "./styles/landing.css";
 import { AppRoutes } from "./AppRoutes";
+import { applyInitialTheme } from "./hooks/useTheme";
+
+applyInitialTheme();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

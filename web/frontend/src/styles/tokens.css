@@ -1,56 +1,94 @@
 /*
- * Neo-brutalist design tokens. Values are the spec's, verbatim. Two deliberate
- * departures, both for contrast:
+ * Midnight Atmosphere design tokens.
  *
- *  1. The spec's `:root[data-theme="dark"], @media (...) {}` is not valid CSS, so the
- *     dark set is declared twice: once for an explicit dark choice, once for the
- *     system preference when no explicit light choice was made.
- *  2. Text on flat accent fills and on the header is always near-black
- *     (--on-accent). The spec's dark --text (#F5F5F5) on the dark header
- *     (#8B7CF6) measures ~3.0:1, below the 4.5:1 AA floor; #0A0A0A on it is ~6:1.
- *     White on the teal/green/amber accents fails the same way.
+ * Two layers, deliberately kept apart:
+ *
+ *  1. INTERFACE tokens (--bg, --surface, --text, --accent ...): chrome only. The
+ *     accent is neutral ice-white (dark) / deep steel-blue (light). It never marks
+ *     a scientific state.
+ *  2. SEMANTIC DATA tokens (--c-*): each one has exactly one scientific meaning.
+ *     Synthetic frame, held-out truth, model advantage, Farneback advantage,
+ *     "about equal", critical error. Nothing else may borrow them; pair them with
+ *     text, a dash pattern or an icon -- never colour alone.
+ *
+ * Theme structure (unchanged from the previous system, so useTheme keeps working):
+ * :root is the light set; the dark set is declared twice, because
+ * `:root[data-theme="dark"], @media (...) {}` is not valid CSS -- once for an
+ * explicit dark choice, once for the system preference when no explicit light
+ * choice was made. accessibility.test.ts asserts the two copies stay identical.
+ *
+ * Contrast contract (checked against this very file by accessibility.test.ts):
+ *   - text, muted text, text on accent / semantic fills: WCAG AA 4.5:1
+ *   - --border (control and indicator outlines):          3:1 against every surface
+ *   - --divider (decorative panel separators):            exempt, intentionally soft
+ *   - semantic data colours:                              4.5:1 on --surface, and
+ *     pairwise distinguishable under protan/deutan/tritan simulation.
+ *
+ * Retired: the old --model / --baseline / --header-bg accents. --model meant three
+ * unrelated things (UI accent, the model's data series, "synthetic frame"); each
+ * consumer was migrated to the token for the meaning it actually had. The landing
+ * page defines its own --model locally (landing.css) and is unaffected.
  */
 
 :root {
-  /* surfaces */
-  --bg: #FFFFFF;
+  /* surfaces: layered blue-grey */
+  --bg: #EEF3F6;
   --surface: #FFFFFF;
-  --header-bg: #C9B6FF;
+  --surface-2: #E4ECF1;
+  /* the thermal stage stays dark in both themes: image readability is a scientific
+     requirement, not a theming choice */
+  --stage-bg: #081725;
+  --header-bg: var(--surface-2);
 
   /* structure */
-  --border: #000000;
-  --border-width: 3px;
-  --border-width-heavy: 4px;
+  --divider: #D3DEE6;                      /* decorative separators between panels */
+  --border: #6B8394;                       /* controls and indicators: >= 3:1 */
+  --border-width: 1px;
+  --border-width-heavy: 2px;
+  --focus-width: 2px;
   --radius-sm: 8px;
-  --radius-md: 16px;
-  --radius-pill: 999px;
-  --shadow-offset: 6px;
-  --shadow-offset-sm: 4px;
-  --shadow-offset-lg: 9px;                 /* 1.5x, for header + top-level containers */
-  --shadow: var(--shadow-offset) var(--shadow-offset) 0 0 var(--border);
-  --shadow-sm: var(--shadow-offset-sm) var(--shadow-offset-sm) 0 0 var(--border);
-  --shadow-lg: var(--shadow-offset-lg) var(--shadow-offset-lg) 0 0 var(--border);
+  --radius-control: 10px;
+  --radius-md: 12px;
+  --radius-pill: 999px;                    /* the landing page still uses it */
+  --shadow: 0 1px 2px rgba(15, 37, 54, 0.08), 0 4px 14px rgba(15, 37, 54, 0.07);
+  --shadow-sm: 0 1px 2px rgba(15, 37, 54, 0.10);
+  --shadow-lg: 0 2px 4px rgba(15, 37, 54, 0.08), 0 12px 28px rgba(15, 37, 54, 0.10);
 
   /* text */
-  --text: #0A0A0A;
-  --text-muted: #4A4A4A;
-  --on-accent: #0A0A0A;
-  --header-text: #0A0A0A;
+  --text: #0F2536;
+  --text-muted: #4A6275;
+  --header-text: var(--text);
 
-  /* flat accent palette (data semantics) */
-  --model: #00C2A8;
-  --baseline: #FFB800;
-  --success: #7ED957;
-  --warning: #FFA940;
-  --critical: #FF5C5C;
+  /* interface accent -- neutral, never a data state */
+  --accent: #1E5C7B;                       /* primary fills, selected state */
+  --on-accent: #FFFFFF;
+  --accent-steel: #1F6F8F;                 /* non-text accent: range fill, progress, bars */
+  --accent-soft: #D6E6EE;                  /* highlighted table cell, hover wash */
+
+  /* UI status (not scientific state) */
+  --success: #2F7D32;
+  --warning: #A8501F;
+  --on-status: #FFFFFF;
+
+  /* semantic data colours -- one meaning each */
+  --c-synthetic: #1F7B97;                  /* synthetic (model-generated) frame */
+  --c-truth: #896F24;                      /* held-out truth */
+  --c-model-advantage: #1E654D;            /* model has the lower error */
+  --c-baseline-advantage: #8242C2;         /* Farneback has the lower error */
+  --c-neutral: #5E6670;                    /* approximately equal / missing */
+  --c-critical: #AC302B;                   /* critical error / alert */
+  --c-reference: var(--text);              /* NOAA operational reference winds */
+  --on-c: #FFFFFF;                         /* text on a semantic fill */
+  --critical: var(--c-critical);           /* compatibility alias */
 
   /* map (Natural Earth vector basemap) */
-  --map-ocean: #BFE6FF;
-  --map-land: #FFFFFF;
-  --map-line: #000000;
+  --map-ocean: #CFE3EE;
+  --map-land: #F4F8FA;
+  --map-line: #5B7589;
 
   /* type */
   --font-display: "Space Grotesk", "Archivo", "Arial Black", system-ui, sans-serif;
+  --font-heading: "Inter Tight", "Inter", system-ui, sans-serif;
   --font-body: "Inter", "Work Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 
@@ -71,28 +109,64 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #121212;
-    --surface: #1C1C1C;
-    --header-bg: #8B7CF6;
-    --border: #FFFFFF;
-    --text: #F5F5F5;
-    --text-muted: #B0B0B0;
-    --map-ocean: #16303F;
-    --map-land: #2A2A2A;
-    --map-line: #FFFFFF;
+    --bg: #081725;
+    --surface: #102638;
+    --surface-2: #19384B;
+    --divider: #24445A;
+    --border: #6B8FA3;
+    --shadow: 0 1px 2px rgba(2, 8, 14, 0.45), 0 6px 18px rgba(2, 8, 14, 0.30);
+    --shadow-sm: 0 1px 2px rgba(2, 8, 14, 0.45);
+    --shadow-lg: 0 2px 4px rgba(2, 8, 14, 0.40), 0 14px 32px rgba(2, 8, 14, 0.38);
+    --text: #E6F0F5;
+    --text-muted: #9BB1BE;
+    --accent: #DCE8EF;
+    --on-accent: #081725;
+    --accent-steel: #76AFC2;
+    --accent-soft: #1F4560;
+    --success: #9ED882;
+    --warning: #E58A5A;
+    --on-status: #081725;
+    --c-synthetic: #6EDEE8;
+    --c-truth: #DBB26D;
+    --c-model-advantage: #70C89C;
+    --c-baseline-advantage: #B38BD6;
+    --c-neutral: #808E9F;
+    --c-critical: #CE7669;
+    --on-c: #081725;
+    --map-ocean: #0E2A3D;
+    --map-land: #1B3A4F;
+    --map-line: #8FB0C2;
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #121212;
-  --surface: #1C1C1C;
-  --header-bg: #8B7CF6;
-  --border: #FFFFFF;
-  --text: #F5F5F5;
-  --text-muted: #B0B0B0;
-  --map-ocean: #16303F;
-  --map-land: #2A2A2A;
-  --map-line: #FFFFFF;
+  --bg: #081725;
+  --surface: #102638;
+  --surface-2: #19384B;
+  --divider: #24445A;
+  --border: #6B8FA3;
+  --shadow: 0 1px 2px rgba(2, 8, 14, 0.45), 0 6px 18px rgba(2, 8, 14, 0.30);
+  --shadow-sm: 0 1px 2px rgba(2, 8, 14, 0.45);
+  --shadow-lg: 0 2px 4px rgba(2, 8, 14, 0.40), 0 14px 32px rgba(2, 8, 14, 0.38);
+  --text: #E6F0F5;
+  --text-muted: #9BB1BE;
+  --accent: #DCE8EF;
+  --on-accent: #081725;
+  --accent-steel: #76AFC2;
+  --accent-soft: #1F4560;
+  --success: #9ED882;
+  --warning: #E58A5A;
+  --on-status: #081725;
+  --c-synthetic: #6EDEE8;
+  --c-truth: #DBB26D;
+  --c-model-advantage: #70C89C;
+  --c-baseline-advantage: #B38BD6;
+  --c-neutral: #808E9F;
+  --c-critical: #CE7669;
+  --on-c: #081725;
+  --map-ocean: #0E2A3D;
+  --map-land: #1B3A4F;
+  --map-line: #8FB0C2;
   color-scheme: dark;
 }

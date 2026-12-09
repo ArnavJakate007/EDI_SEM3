@@ -122,7 +122,7 @@ export function GeoMap({ bbox, subLon, sensor, hover, theme }: Props) {
 
     if (subLon !== null) {
       layers.current.footprint = L.polyline(footprintRing(subLon), {
-        color: token("--critical"),
+        color: token("--warning"),
         weight: 2.5,
         dashArray: "6 5",
         interactive: false,
@@ -146,7 +146,7 @@ export function GeoMap({ bbox, subLon, sensor, hover, theme }: Props) {
       {
         color: token("--border"),
         weight: 2,
-        fillColor: token("--baseline"),
+        fillColor: token("--accent"),
         fillOpacity: 1,
         interactive: false,
       },

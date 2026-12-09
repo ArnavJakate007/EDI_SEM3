@@ -124,7 +124,7 @@ export function FramePlayer(props: Props) {
         ctx.globalAlpha = Math.max(0.15, overlay.opacity);
         drawQuiver(ctx, winds, {
           bbox, width: canvas.width, height: canvas.height,
-          colour: getComputedStyle(document.documentElement).getPropertyValue("--model").trim(),
+          colour: getComputedStyle(document.documentElement).getPropertyValue("--c-synthetic").trim(),
           lineWidth: 2.5,
         });
         ctx.globalAlpha = 1;
@@ -236,7 +236,7 @@ export function FramePlayer(props: Props) {
           )}
           <BrutalBadge
             className="player__badge player__badge--bl"
-            tone={shownFrame?.synthetic ? "model" : "default"}
+            tone={shownFrame?.synthetic ? "synthetic" : "default"}
           >
             {shownFrame?.synthetic ? "Synthetic" : held ? `Held · ${formatClock(shownFrame?.timestamp)}` : "Observed"}
           </BrutalBadge>

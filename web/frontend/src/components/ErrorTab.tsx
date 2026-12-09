@@ -45,7 +45,7 @@ function MetricBadges({ m, other, label }: { m: FrameMetrics; other: FrameMetric
   const better = (m.psnr ?? -Infinity) > (other.psnr ?? -Infinity);
   return (
     <div className="pill-group">
-      <BrutalBadge tone={better ? "success" : "default"} aria-label={`${label} PSNR ${fmt(m.psnr)} dB`}>
+      <BrutalBadge tone={better ? (label === "Model" ? "model-adv" : "baseline-adv") : "default"} aria-label={`${label} PSNR ${fmt(m.psnr)} dB`}>
         {fmt(m.psnr)} dB
       </BrutalBadge>
       <BrutalBadge aria-label={`${label} RMSE ${fmt(m.rmse)} kelvin`}>{fmt(m.rmse)} K</BrutalBadge>

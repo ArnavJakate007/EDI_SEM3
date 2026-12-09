@@ -18,17 +18,17 @@ const SET_LABELS: Record<WindSet["label"], { title: string; detail: string; toke
   observed: {
     title: "Observed pair",
     detail: "tracked across the two observations the model was given — the cadence without this project",
-    token: "--baseline",
+    token: "--c-neutral",
   },
   model: {
     title: "Model frame",
     detail: "tracked from the first observation to the synthetic frame",
-    token: "--model",
+    token: "--c-synthetic",
   },
   truth: {
     title: "Held-out truth",
     detail: "the same, using the real observation — the best any interpolation could do",
-    token: "--success",
+    token: "--c-truth",
   },
 };
 
@@ -63,7 +63,7 @@ export function MotionTab({ manifest, shown, bbox, theme, onSeek }: Props) {
         id: "reference",
         label: "NOAA operational",
         winds: data.reference.winds,
-        token: "--critical",
+        token: "--c-reference",
         visible: visible.reference ?? true,
       },
     ];
