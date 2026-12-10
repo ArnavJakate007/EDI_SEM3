@@ -1,0 +1,8 @@
+Earth surface texture: "Blue Marble: Next Generation" (land, shallow water, topography),
+Reto Stockli, NASA Earth Observatory / NASA GSFC, with data from MODIS, USGS EROS and others.
+Public domain. Source: https://visibleearth.nasa.gov/view.php?id=57752
+Retrieved via Wikimedia Commons (File:Land shallow topo 2048.jpg, licence: public domain).
+blue-marble-2048.jpg and blue-marble-1024.jpg are the original resampled to 2048x1024 / 1024x512 (JPEG).
+
+The cloud layer on the landing page is generated procedurally in the browser. It is decorative
+and is NOT an observation of real clouds.
