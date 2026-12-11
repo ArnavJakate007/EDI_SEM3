@@ -38,6 +38,7 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/sattsr", "web"]
+dev-mode-dirs = [".", "src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
