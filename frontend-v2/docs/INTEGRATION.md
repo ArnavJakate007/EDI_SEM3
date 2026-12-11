@@ -7,6 +7,28 @@ expects back, how it reacts when that is missing, and which parts have been chec
 Nothing here changes the backend. Where the backend and this frontend disagree, **the backend is right** and the frontend
 (`src/api/types.ts`, `src/api/live.ts`) is what should change.
 
+> **Integration with the real model and backend is unverified.** This frontend has never been connected to the team's
+> backend, a real SatTSR run or real satellite data. "Live" checks mean the repository's own FastAPI app serving a small
+> fixture with invented pixels. Treat the first connection to real data as a test, not a deployment.
+
+### Minimum requirements for a backend
+
+1. `GET /api/health` answers `{"status": "ok"}`, also while a heavy request is running (3.1).
+2. `GET /api/runs` lists at least one run; each run has a manifest with correct per-frame `synthetic` flags (3.2, 3.3).
+3. Frame PNGs, per-frame metadata and float32 fields as in 3.4 to 3.6. Holdout runs also serve validation and references.
+4. Served from the **same origin** as this build, or behind a proxy that makes it so (section 1).
+5. No authentication in front of `/api`, or add it in `live.ts` (section 7).
+
+### Environment variables
+
+| Variable | Read | Default | Purpose |
+|---|---|---|---|
+| `SATTSR_API_URL` | when `npm run dev` / `npm run preview` starts | `http://localhost:8000` | Where the dev and preview servers forward `/api`. Not used by a deployed build. |
+| `VITE_API_BASE` | at **build** time | empty (same origin) | A backend on another origin. Not fully supported today (section 1, option 4). |
+| `VITE_REQUEST_TIMEOUT_MS` | at **build** time | `60000` | Limit for one run or frame request (3.5). |
+
+A same-origin deployment needs none of them.
+
 ## 0. How to read the status tags
 
 | Tag | Meaning |
@@ -20,13 +42,13 @@ Nothing here changes the backend. Where the backend and this frontend disagree, 
 
 ### How the frontend chooses a data source
 
-On page load (`src/api/boot.ts`): `GET /api/health`, 1.5 s timeout, and `status === "ok"` required. Then `GET /api/runs`.
+On page load (`src/api/boot.ts`): `GET /api/health` with a 1.5 s timeout and, if that gets no `status: "ok"`, once more with 4 s. Then `GET /api/runs`.
 
 | Situation | Result |
 |---|---|
-| Health ok **and** at least one run | **LIVE**. Banner `LIVE · SatTSR backend`. |
+| Health ok **and** at least one run | **LIVE**. Banner `LIVE · SatTSR backend reachable`: it reports the health check only, and a failed request is reported where its data would be. |
 | Health ok, zero runs | Demo, banner adds `backend reachable, but it has no runs yet`. |
-| Health fails or times out | Demo (no message; this is the normal offline case). |
+| Health fails or times out twice | Demo (no message; this is the normal offline case). |
 | `?source=live` and the backend errors | Demo, banner adds `backend error (<url> → <status>)`. **[L]** (tested with the proxy pointed at a closed port) |
 | `?source=demo` | Demo, always. |
 
@@ -74,7 +96,13 @@ and the UI shows a designed unavailable state; it never invents the data.
 
 ### 3.1 `GET /api/health` **[T][L]**
 - Response: `{"status": "ok", "version": "<string>"}`. Required: `status === "ok"`.
-- Used by: source selection only.
+- Used by: source selection, and the backend status shown by the Console and Research (`src/api/health.ts`, one monitor for both). While a view is
+  live it is requested **about every 10 s** (4 s timeout), never twice at once, and not while the tab is hidden. A failed run or frame load brings the next
+  check forward (no sooner than 1.5 s after the last one).
+- **One failed check changes nothing.** A second consecutive one, 2 s later, replaces the LIVE badge with `Backend not responding`; checks then run every
+  5 s and **one** success restores LIVE. So an outage shows after roughly 2 to 20 s, longer if the health request itself hangs rather than being refused.
+- Frame, field and metadata failures never change this status by themselves. They are shown where the missing item would have been.
+- Worth confirming on the real backend: `/api/health` should keep answering while it is busy with a heavy request.
 
 ### 3.2 `GET /api/runs` **[T][L]**
 - Response: array of run summaries.
@@ -105,7 +133,8 @@ and the UI shows a designed unavailable state; it never invents the data.
 
 ### 3.4 `GET /api/runs/{run_id}/frames/{i}.png` **[T][L]**
 - The model/observation frame as a colour PNG (see section 2). Loaded through an `<img>` element, so it must be same-origin or CORS-enabled for pixel use.
-- 404 → the Console shows `<url> unavailable` over an empty stage.
+- 404 or any failure → in the single-picture views the Console shows no picture for that frame, only which frame failed, why, and a Retry button.
+  Playback stops there rather than skipping it. In Compare, see section 4.
 
 ### 3.5 `GET /api/runs/{run_id}/frames/{i}/metadata` **[T][L]**
 ```jsonc
@@ -119,7 +148,15 @@ and the UI shows a designed unavailable state; it never invents the data.
 ```
 - The frontend **never recomputes** cloud class; it shows what is sent and explains the basis. For synthetic frames the basis must be
   `bracketing_observations` (classified from the two real frames, never from synthetic pixels).
-- Note for deployment: the first call per frame runs optical flow. On the test machine it took about 1.6 s. The frontend calls it once per frame and caches it.
+- Note for deployment: the first call per frame runs optical flow. On the test machine it took about 1.6 s. The frontend calls it once per frame and caches it, one
+  request at a time (during playback, also one frame ahead).
+- **Timeouts:** the run list, manifest, metadata, frame images, fields and validation each give up after **60 s** (`src/api/timeout.ts`). The request is
+  cancelled, the message says it timed out, and Retry asks again. A timeout is reported as one slow request, not as an outage, unless health checks
+  fail too. **The 60 s is not measured against a real backend**; it is a deliberately generous default. Change it at build time, in milliseconds
+  (1000 to 600000; anything else is ignored): `VITE_REQUEST_TIMEOUT_MS=120000 npm run build`.
+- Not covered by this limit: report, head-to-head, AMV, health/model, ingest and export requests (as before, the browser's own limit applies).
+- At most two frame loads run at once, so if two requests hang, a newly selected frame is not requested until one of them gives up. A lower limit
+  shortens that wait.
 
 ### 3.6 `GET /api/runs/{run_id}/frames/{i}/field/{kind}` , `kind ∈ model | variance | truth | farneback` **[T][L]**
 - Body: **raw little-endian float32, row-major, Kelvin, NaN = no data**, `Content-Type: application/octet-stream`.
@@ -177,7 +214,7 @@ and the UI shows a designed unavailable state; it never invents the data.
 ### 3.13 Exports **[T][L partial]**
 | Request | Notes |
 |---|---|
-| `POST /api/runs/{id}/exports` body `{"format": "nc"|"png", "start": int, "end": int}` | Returns the job: `{job_id, run_id, format, state, done, total, created_at, error, filename}`. 400 shows the backend's `detail` text. |
+| `POST /api/runs/{id}/exports` body `{"format": "nc"|"png", "start": int, "end": int}` | Returns the job: `{job_id, run_id, format, state, done, total, created_at, error, filename}`. 400 shows the backend's `detail` text. The frontend only sends `"nc"` (3.16). |
 | `GET /api/exports?run_id={id}` | List of jobs, polled every 2 s on the Reports page. `state` ∈ `queued|running|done|failed`. |
 | `GET /api/exports/{job_id}/download` | Offered only when `state === "done"` and `filename` is set. 409 while not done. |
 - The live checks confirm the form is present and the list endpoint answers; **a full queue → download cycle was not run** (it needs a real long export). **[A]**
@@ -186,8 +223,29 @@ and the UI shows a designed unavailable state; it never invents the data.
 - `GET /api/runs/{id}/download` (whole product, NetCDF), `GET /api/runs/{id}/frames/{i}/download.nc` (one frame), plus `/report` and `/validation` JSON as links. All are plain `<a download>` links, offered only where the corresponding file exists (`has_report`, `has_validation`).
 - Link presence is checked live; the bytes of the downloads were not inspected.
 
-### 3.15 Not used by this frontend
-`GET /api/runs/{id}/animations/{kind}.gif|.webp`, `GET /api/runs/{id}/charts/{name}.svg`, `GET /api/exports/{job_id}`. They are fine to keep; nothing breaks if they change.
+### 3.15 `GET /api/runs/{run_id}/animations/original.webp` **[C]**
+- Observed frames only, from the Console's Export panel. A 404 is shown as "no rendered frames". Saved as `sattsr_<run>_observed-only.webp`.
+- The file has no provenance strip; the panel says so. `interpolated.webp` is **not requested** (3.16).
+
+### 3.16 Export limitations: what is switched off, and what would switch it on
+
+| Export | State | Why |
+|---|---|---|
+| Console "Save as PNG" (frame, comparison, error, uncertainty) | On | The frontend burns view, run, frame, time, predictors and colour scale into the image. |
+| NetCDF (frame, run, batch) | On | The product carries a `synthetic` flag per frame. |
+| Observed-frames animation | On | Contains no synthetic frame. |
+| All-frames animation (`interpolated.webp`) | **Off** | `animated_webp` joins the plain `frames/NNN.png` files, so synthetic frames are not marked inside the file. |
+| Batch PNG export (`format: "png"`) | **Off** (a finished PNG job is listed without a download) | The zip holds the same unlabelled PNGs, synthetic ones included. |
+
+To switch the last two on, the backend has to write the provenance (observed or synthetic, run, time, model) **into the
+pictures**, for example as a burned-in strip. Then set `blocked: false` in `src/console/ExportPanel.tsx`, remove `disabled`
+from the PNG option and restore its download link in `src/research/sections/Reports.tsx`, and update `scripts/inspector_checks.py`.
+This only limits what the frontend offers: the backend routes themselves still serve these files.
+
+Evidence summary (JSON) and Print / save as PDF are made in the browser from the page and say DEMO when they are.
+
+### 3.17 Not used by this frontend
+`GET /api/runs/{id}/animations/{kind}.gif`, `GET /api/runs/{id}/charts/{name}.svg`, `GET /api/exports/{job_id}`. They are fine to keep; nothing breaks if they change.
 
 ## 4. What the UI does when something is missing
 
@@ -201,6 +259,9 @@ and the UI shows a designed unavailable state; it never invents the data.
 | No DMW/AMV | Motion explains the reference is missing; no winds are scored. |
 | No Motion in the Console | The Console's Motion mode is intentionally "Not built yet" (Research has motion analysis). |
 | Individual field 404 | The affected layer or number shows `—`/message; other parts keep working. |
+| One Compare layer (truth, model or baseline) fails | Its pane is blank with its own notice and Retry; the others stay. Its number reads `unavailable`. Retry re-requests only that layer. Playback continues through such a frame. If all three fail, the frame is failed. A request that hangs rather than fails delays the whole comparison until its timeout. |
+| Run list or manifest fails | Console recovery screen: what failed, Retry, the other runs, the labelled demo. Two failed health checks are reported as a connection failure; a timeout with a healthy backend is reported as slow. |
+| Slow frame | The previous picture is dimmed and named as such; its numbers are withheld; playback waits. |
 
 ## 5. Switching demo → live
 

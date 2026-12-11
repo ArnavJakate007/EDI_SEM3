@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { minGapMinutes, nearestFrame, positions, SPEEDS, utcLabel } from "../domain/time";
 import { Glyph, Icon } from "../ui/icons";
+import { density, labelled as labelledAt } from "./ticks";
 
 export type TLFrame = { index: number; ms: number; synthetic: boolean; hasTruth: boolean };
 
@@ -13,6 +14,8 @@ type Props = {
   onStep: (d: -1 | 1) => void; onJump: (d: -1 | 1) => void;
   filter: "all" | "observed"; onFilter: (f: "all" | "observed") => void;
   demo: boolean;
+  /** The frame playback is waiting for, while it is. */
+  awaiting?: number | null;
 };
 
 export function Timeline(p: Props) {
@@ -28,44 +31,54 @@ export function Timeline(p: Props) {
   const cur = p.frames.find((f) => f.index === p.current);
   const curPos = cur ? pos[p.frames.indexOf(cur)] : 0;
   const gap = minGapMinutes(times);
+  const curI = p.frames.findIndex((f) => f.index === p.current);
+  const [hoverI, setHoverI] = useState<number | null>(null);
+
+  const frameAt = (clientX: number) => {
+    const r = track.current!.getBoundingClientRect();
+    return nearestFrame(times, (clientX - r.left) / r.width);
+  };
 
   const seek = (clientX: number) => {
-    const r = track.current!.getBoundingClientRect();
-    const i = nearestFrame(times, (clientX - r.left) / r.width);
-    if (i >= 0) p.onSeek(p.frames[i].index);
+    const i = frameAt(clientX);
+    if (i >= 0) { p.onSeek(p.frames[i].index); setHoverI(i); }
   };
   const down = (e: React.PointerEvent) => {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     seek(e.clientX);
     const move = (ev: PointerEvent) => seek(ev.clientX);
-    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+      if (ev.pointerType !== "mouse") setHoverI(null); // a finger leaves nothing to hover
+    };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
   };
   const key = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowLeft") { e.preventDefault(); p.onStep(-1); }
     else if (e.key === "ArrowRight") { e.preventDefault(); p.onStep(1); }
     else if (e.key === "Home") { e.preventDefault(); p.onSeek(p.frames[0].index); }
     else if (e.key === "End") { e.preventDefault(); p.onSeek(p.frames[p.frames.length - 1].index); }
+    else if (e.key === "PageUp" || e.key === "PageDown") { // an hour at a time through a long run
+      e.preventDefault();
+      if (curI < 0) return;
+      const to = times[curI] + (e.key === "PageUp" ? 3600000 : -3600000);
+      p.onSeek(p.frames[nearestFrame(times, (to - times[0]) / Math.max(1, times[times.length - 1] - times[0]))].index);
+    }
   };
 
-  // Label as many ticks as fit without touching (about 46 px per label), thinning evenly. Observations win.
-  const room = Math.max(2, Math.floor(width / 46));
-  const labelled = new Set<number>();
-  const obsIdx = p.frames.map((f, i) => (f.synthetic ? -1 : i)).filter((i) => i >= 0);
-  const pool = p.frames.length <= room && gap >= 12 ? p.frames.map((_, i) => i) : obsIdx;
-  const every = Math.max(1, Math.ceil(pool.length / room));
-  pool.forEach((i, k) => { if (k % every === 0) labelled.add(i); });
-  const curI = p.frames.findIndex((f) => f.index === p.current);
-  for (const i of [...labelled]) if (i !== curI && Math.abs(pos[i] - pos[curI]) * width < 40) labelled.delete(i);
-  if (curI >= 0) labelled.add(curI);
+  const labelled = labelledAt(times, width, curI);
+  const hovered = hoverI !== null ? p.frames[hoverI] : undefined;
+  const kind = (f: TLFrame) => (f.synthetic ? "synthetic" : "observed");
 
   return (
     <div className="tl" data-testid="timeline">
       <div className="tl-top">
         <div className="tl-now" aria-live="polite">
           <b className="mono" data-testid="tl-time">{cur ? utcLabel(cur.ms) : "—"}</b>
-          <span className="hide-md">{cur ? utcLabel(cur.ms, true).slice(0, 10) : ""}{p.demo ? " · demo epoch" : ""}</span>
-          <span>{cur ? `frame ${p.frames.indexOf(cur) + 1}/${p.frames.length}` : ""}</span>
+          <div className="tl-meta">
+            <span className="tl-kind">{cur && <><Glyph role={kind(cur)} />{kind(cur)}</>}<i className="tl-date hide-md">{cur ? utcLabel(cur.ms, true).slice(0, 10) : ""}{p.demo ? " · demo epoch" : ""}</i></span>
+            <span>{cur ? `frame ${curI + 1}/${p.frames.length}` : ""}{gap > 0 && <span className="no-sm"> · {gap} min steps</span>}{p.awaiting != null && <span className="tl-wait no-sm"> · buffering</span>}</span>
+          </div>
         </div>
         <div className="transport" role="group" aria-label="Playback">
           <button className="btn" aria-label="Previous observation" title="Previous observed frame (Shift+←)" onClick={() => p.onJump(-1)}>{Icon.prevObs}</button>
@@ -93,13 +106,14 @@ export function Timeline(p: Props) {
       </div>
 
       <div ref={track} className="track" role="slider" tabIndex={0} aria-label="Timeline" aria-orientation="horizontal"
-        aria-valuemin={0} aria-valuemax={Math.max(0, p.frames.length - 1)} aria-valuenow={Math.max(0, cur ? p.frames.indexOf(cur) : 0)}
-        aria-valuetext={cur ? `${utcLabel(cur.ms)}, ${cur.synthetic ? "synthetic" : "observed"}` : ""}
-        onPointerDown={down} onKeyDown={key} data-testid="track">
+        aria-valuemin={0} aria-valuemax={Math.max(0, p.frames.length - 1)} aria-valuenow={Math.max(0, curI)}
+        aria-valuetext={cur ? `${utcLabel(cur.ms)}, ${kind(cur)}` : ""} data-density={density(p.frames.length, width)}
+        onPointerDown={down} onKeyDown={key} data-testid="track"
+        onPointerMove={(e) => { if (e.pointerType === "mouse") setHoverI(frameAt(e.clientX)); }} onPointerLeave={(e) => { if (e.buttons === 0) setHoverI(null); }}>
         <i className="axis" />
         {p.frames.map((f, i) => (
           <span key={f.index}>
-            <i className={`tk ${f.synthetic ? "syn" : "obs"}`} style={{ left: `${pos[i] * 100}%` }} data-testid={f.synthetic ? "tick-syn" : "tick-obs"} />
+            <i className={`tk ${f.synthetic ? "syn" : "obs"}${f.index === p.current ? " cur" : ""}${f.index === p.awaiting ? " awaited" : ""}`} style={{ left: `${pos[i] * 100}%` }} data-testid={f.synthetic ? "tick-syn" : "tick-obs"} />
             {f.hasTruth && <i className="tk truth" style={{ left: `${pos[i] * 100}%` }} data-testid="tick-truth" />}
             {labelled.has(i) && (
               <i className={`tk lab ${f.index === p.current ? "on" : ""}`} style={{ left: `${pos[i] * 100}%`, fontStyle: "normal" }}>{utcLabel(f.ms).slice(0, 5)}</i>
@@ -107,6 +121,11 @@ export function Timeline(p: Props) {
           </span>
         ))}
         <i className="playhead" style={{ left: `${curPos * 100}%` }} data-testid="playhead" />
+        {hovered && (
+          <span className="tl-preview" data-testid="tl-preview" aria-hidden="true" style={{ left: `clamp(84px, ${pos[hoverI!] * 100}%, calc(100% - 84px))` }}>
+            <Glyph role={kind(hovered)} /><b>{utcLabel(hovered.ms)}</b>{kind(hovered)} · {hoverI! + 1}/{p.frames.length}
+          </span>
+        )}
       </div>
     </div>
   );

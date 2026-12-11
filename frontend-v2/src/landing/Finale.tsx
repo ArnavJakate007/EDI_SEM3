@@ -4,7 +4,7 @@ export function Finale() {
   return (
     <section id="start" className="finale" data-testid="finale" aria-labelledby="fin-h">
       <div className="wrap finale-in">
-        <span className="eyebrow-l rv">05 · Begin</span>
+        <span className="eyebrow-l rv"><b className="mono">05</b>Begin</span>
         <h2 id="fin-h" className="rv" style={{ ["--d" as string]: "60ms" }}>See the frames the satellite never took.</h2>
         <p className="lede rv" style={{ ["--d" as string]: "120ms" }}>Scrub a run frame by frame in the Console, or open the Research dashboard to see where the model earns its keep and where it does not. Both run on a clearly labelled demo scene until a backend is connected.</p>
         <div className="l-actions rv" style={{ ["--d" as string]: "180ms" }}>

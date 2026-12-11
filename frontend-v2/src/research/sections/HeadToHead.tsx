@@ -104,6 +104,12 @@ export function HeadToHead({ ctx }: { ctx: ResearchCtx }) {
       </SectionHead>
       {rows.length === 0 ? noValidation(ctx, "head-to-head comparison") : (
         <>
+          <div className="versus" data-testid="versus">
+            <div className="vs-model"><span><Swatch role="model" />Model</span><b>{mName}</b></div>
+            <i aria-hidden="true">vs</i>
+            <div className="vs-base"><span><Swatch role="baseline" />Baseline</span><b>{bName}</b></div>
+          </div>
+
           <section className="block">
             <div className="table-wrap">
               <table className="dt h2h" data-testid="h2h-table">

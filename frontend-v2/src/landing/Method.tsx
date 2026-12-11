@@ -79,11 +79,16 @@ export const Method = forwardRef<HTMLElement>(function Method(_, ref) {
     <section id="method" className="method" ref={ref} data-testid="method" aria-labelledby="method-h">
       <div className="wrap method-grid">
         <header className="method-head">
-          <span className="eyebrow-l rv">02 · How SatTSR works</span>
+          <span className="eyebrow-l rv"><b className="mono">02</b>How SatTSR works</span>
           <h2 id="method-h" className="rv" style={{ ["--d" as string]: "60ms" }}>Two real frames in. One flagged synthetic frame out.</h2>
           <p className="lede rv" style={{ ["--d" as string]: "120ms" }}>The pipeline is deliberately plain: classical motion estimation, a compact fusion network, a bounded correction, and a score against the truth wherever the truth exists.</p>
           <DemoNote>Images in this section are generated, for illustration.</DemoNote>
-          <div className="m-rail" aria-hidden="true"><i className="m-rail-fill" /></div>
+          <ol className="m-index" aria-label="Pipeline steps">
+            {STEPS.map((s, i) => (
+              <li key={s.n} style={{ ["--i" as string]: i }}><span className="mono">{s.n}</span>{s.term}</li>
+            ))}
+            <i className="m-rail" aria-hidden="true"><i className="m-rail-fill" /></i>
+          </ol>
         </header>
         <ol className="steps">
           {STEPS.map((s) => (

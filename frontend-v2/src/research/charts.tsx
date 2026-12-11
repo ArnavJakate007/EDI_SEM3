@@ -38,6 +38,11 @@ export function Swatch({ role }: { role: Role }) {
   return <svg className="sw" viewBox="0 0 14 14" aria-hidden="true"><Marker role={role} x={7} y={7} r={4} filled={role === "observed" || role === "truth"} /></svg>;
 }
 
+/** Names every series above its plot, so identity does not depend on end labels or colour. */
+export function SeriesLegend({ items }: { items: Array<{ role: Role; label: string }> }) {
+  return <div className="legend-row">{items.map((i) => <span key={i.label}><Swatch role={i.role} />{i.label}</span>)}</div>;
+}
+
 /** Floating tooltip inside a positioned wrapper. Clamped so it never leaves the figure. */
 export function Tip({ x, y, width, children }: { x: number; y: number; width: number; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -314,7 +319,7 @@ export function ReliabilityChart(p: {
         {counts && (
           <g>
             <text className="ax-title" x={m.l} y={m.t + plot + 58}>Pixels per bin</text>
-            <line x1={m.l} x2={m.l + plot} y1={m.t + plot + 96} y2={m.t + plot + 96} className="grid" stroke="rgba(255,255,255,.08)" />
+            <line x1={m.l} x2={m.l + plot} y1={m.t + plot + 96} y2={m.t + plot + 96} className="grid" />
             {p.points.map((q, i) => {
               const bh = Math.max(2, (q.n / maxN) * 24);
               return <rect key={i} x={X(q.x) - 3} y={m.t + plot + 96 - bh} width={6} height={bh} rx={2} fill="var(--mute)" opacity={hover === i ? 0.9 : 0.45} />;

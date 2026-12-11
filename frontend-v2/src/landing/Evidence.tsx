@@ -40,7 +40,7 @@ function Forest({ experiments }: { experiments: Experiment[] }) {
               return (
                 <g key={s.seed} className="f-row" tabIndex={0} role="img" aria-label={`${e.label}, seed ${s.seed}: margin ${fmtSigned(s.margin)} K, interval ${fmtSigned(s.lo)} to ${fmtSigned(s.hi)}, ${c ? "clear of zero" : "spans zero"}`}>
                   <text className="f-seed" x={0} y={ry + 4}>{narrow ? s.seed : `seed ${s.seed}`}</text>
-                  <line className={`f-ci ${c ? "f-ci-ok" : "f-ci-no"}`} x1={X(s.lo)} x2={X(s.hi)} y1={ry} y2={ry} />
+                  <line pathLength={1} className={`f-ci ${c ? "f-ci-ok" : "f-ci-no"}`} x1={X(s.lo)} x2={X(s.hi)} y1={ry} y2={ry} />
                   <line className={`f-cap ${c ? "f-ci-ok" : "f-ci-no"}`} x1={X(s.lo)} x2={X(s.lo)} y1={ry - 4} y2={ry + 4} />
                   <line className={`f-cap ${c ? "f-ci-ok" : "f-ci-no"}`} x1={X(s.hi)} x2={X(s.hi)} y1={ry - 4} y2={ry + 4} />
                   {c ? <circle cx={X(s.margin)} cy={ry} r={4.8} className="f-pt f-pt-ok" /> : <circle cx={X(s.margin)} cy={ry} r={4.4} className="f-pt f-pt-no" />}
@@ -61,15 +61,35 @@ function Forest({ experiments }: { experiments: Experiment[] }) {
   );
 }
 
+/** Headline counts, derived from the same records as the plot below. Nothing here is typed in by hand. */
+function EvStats() {
+  const seeds = EXPERIMENTS.flatMap((e) => e.seeds);
+  const clear = seeds.filter(clearsZero).length;
+  const acc = EXPERIMENTS.filter((e) => e.verdict === "accepted").length;
+  const rej = EXPERIMENTS.length - acc;
+  const items = [
+    { v: EXPERIMENTS.length, k: "recorded experiments", n: "judged by the rule: clear zero in 2 of 3 seeds" },
+    { v: `${acc} · ${rej}`, k: "accepted · rejected", n: "the rejection stays on record" },
+    { v: `${clear} of ${seeds.length}`, k: "seeds clear zero", n: "mean absolute error, against Farnebäck" },
+  ];
+  return (
+    <ul className="ev-stats rv" data-testid="ev-stats" aria-label="Summary of the recorded experiments">
+      {items.map((i) => <li key={i.k}><b className="mono">{i.v}</b><span>{i.k}</span><em>{i.n}</em></li>)}
+    </ul>
+  );
+}
+
 export function Evidence() {
   return (
     <section id="evidence" className="evidence-sec" data-testid="evidence" aria-labelledby="ev-h">
       <div className="wrap">
         <header className="sec-head">
-          <span className="eyebrow-l rv">04 · Evidence and research</span>
+          <span className="eyebrow-l rv"><b className="mono">04</b>Evidence and research</span>
           <h2 id="ev-h" className="rv" style={{ ["--d" as string]: "60ms" }}>Claims are tested before the answer is known.</h2>
           <p className="lede rv" style={{ ["--d" as string]: "120ms" }}>The headline claims here were pre-registered, scored on held-out days or weeks, and kept on record whether they passed or not. Where something is weaker than that, it says so. The figures are the project's own written results, quoted with their source files.</p>
         </header>
+
+        <EvStats />
 
         <div className="ev-grid">
           <ol className="mpoints rv">

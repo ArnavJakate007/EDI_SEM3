@@ -4,7 +4,7 @@ import type { WindVector } from "../../api/types";
 import { histogram, summarise } from "../../domain/metrics";
 import { rose } from "../../domain/motion";
 import { utcLabel } from "../../domain/time";
-import { DistChart, Rose, Swatch, type Role } from "../charts";
+import { DistChart, Rose, SeriesLegend, Swatch, type Role } from "../charts";
 import type { ResearchCtx } from "../useResearch";
 import { ConsoleLink, Figure, SectionHead, Seg, Skeleton, Unavailable } from "../ui";
 
@@ -165,6 +165,7 @@ export function Motion({ ctx }: { ctx: ResearchCtx }) {
                 <DistChart of="tracked tiles" label="Distribution of apparent motion speed" xTitle="Apparent speed (m/s)" fmtX={(v) => `${v}`} height={190}
                   edges={histogram([], 0, speedHi, 20).edges}
                   series={d.sets.filter((s) => show.has(s.label)).map((s) => { const h = histogram(s.vectors.map((v) => v.speed), 0, speedHi, 20); return { id: s.label, label: NAME[s.label] ?? s.label, role: ROLE[s.role], counts: h.counts, total: h.total }; })} />
+                <SeriesLegend items={d.sets.filter((s) => show.has(s.label)).map((s) => ({ role: ROLE[s.role], label: NAME[s.label] ?? s.label }))} />
               </Figure>
               <section className="block limits" data-testid="motion-limits">
                 <div className="block-head"><h2>Interpretation and limits</h2></div>

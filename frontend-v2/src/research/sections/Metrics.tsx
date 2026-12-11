@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { availableMetrics, betterWord, finite, fmt, METRIC_ORDER, METRICS, outcome, summarise, type MetricKey } from "../../domain/metrics";
 import { utcLabel } from "../../domain/time";
-import { Num, Swatch, TimeChart, TipRow } from "../charts";
+import { Num, SeriesLegend, Swatch, TimeChart, TipRow } from "../charts";
 import type { ResearchCtx } from "../useResearch";
 import { ConsoleLink, Figure, SectionHead, Seg, Skeleton, Unavailable } from "../ui";
 
@@ -48,7 +48,7 @@ export function Metrics({ ctx }: { ctx: ResearchCtx }) {
               <p className="fine">Run level: mean of {sm.n} per-frame values. Frame level: the chart below.{ctx.demo ? " Demo values, not SatTSR performance." : ""}</p>
             </div>
             {[{ s: sm, role: "model" as const, name: ctx.source.modelName }, { s: sb, role: "baseline" as const, name: ctx.source.baselineName }].map(({ s, role, name }) => (
-              <div className="mh-num" key={role}>
+              <div className="mh-num" key={role} data-role={role}>
                 <span className="lbl"><Swatch role={role} />{name}</span>
                 <b className="num"><Num value={s.mean} digits={def.digits} />{def.unit && <small>{def.unit}</small>}</b>
                 <span className="fine mono">range {fmt(s.min, key, false)}–{fmt(s.max, key, false)}{s.sd !== null ? ` · sd ${s.sd.toFixed(def.digits)}` : ""}</span>
@@ -64,7 +64,7 @@ export function Metrics({ ctx }: { ctx: ResearchCtx }) {
               <table className="dt"><thead><tr><th>Frame</th><th>Time (UTC)</th><th>{ctx.source.modelName}</th><th>{ctx.source.baselineName}</th></tr></thead>
                 <tbody>{rows.map((r) => <tr key={r.index}><td className="mono">{r.index}</td><td className="mono">{utcLabel(r.ms)}</td><td className="mono">{fmt(r.model[key], key)}</td><td className="mono">{fmt(r.base[key], key)}</td></tr>)}</tbody></table>
             }>
-            <TimeChart label={`${def.name} per frame, model and baseline`} yTitle={`${def.label}${def.unit ? ` (${def.unit})` : ""}`}
+            <TimeChart height={300} label={`${def.name} per frame, model and baseline`} yTitle={`${def.label}${def.unit ? ` (${def.unit})` : ""}`}
               fmtY={(v) => (Math.abs(v) < 1 && def.digits > 2 ? v.toFixed(2) : String(Number(v.toFixed(2))))} zero={def.better === "lower"}
               selected={ctx.selected} onSelect={ctx.select}
               series={[
@@ -81,6 +81,7 @@ export function Metrics({ ctx }: { ctx: ResearchCtx }) {
                   <div className={`tip-foot o-${o}`}>{o === "model" ? "Model better here" : o === "baseline" ? "Baseline better here" : o === "tie" ? "About equal (within 0.5%)" : "Missing for one method"}</div>
                 </>);
               }} />
+            <SeriesLegend items={[{ role: "model", label: ctx.source.modelName }, { role: "baseline", label: ctx.source.baselineName }]} />
           </Figure>
 
           <section className="block">

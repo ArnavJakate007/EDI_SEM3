@@ -28,13 +28,13 @@ export function Capabilities() {
     <section id="capabilities" className="caps-sec" data-testid="capabilities" aria-labelledby="cap-h">
       <div className="wrap">
         <header className="sec-head">
-          <span className="eyebrow-l rv">03 · Scientific capabilities</span>
+          <span className="eyebrow-l rv"><b className="mono">03</b>Scientific capabilities</span>
           <h2 id="cap-h" className="rv" style={{ ["--d" as string]: "60ms" }}>What a run can show you.</h2>
           <p className="lede rv" style={{ ["--d" as string]: "120ms" }}>Not every capability exists for every run. Each one below says what it needs, and the application says so too when a run cannot provide it.</p>
         </header>
         <ul className="caplist">
-          {CAPS.map((c) => (
-            <li key={c.n} className="cap-row rv" data-scope={c.scope} data-testid="capability">
+          {CAPS.map((c, i) => (
+            <li key={c.n} className="cap-row rv" style={{ ["--d" as string]: `${(i % 2) * 80}ms` }} data-scope={c.scope} data-testid="capability">
               <span className="cap-n mono">{c.n}</span>
               <div className="cap-main">
                 <h3>{c.name}</h3>

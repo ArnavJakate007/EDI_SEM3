@@ -20,9 +20,10 @@ export const Gap = forwardRef<HTMLElement>(function Gap(_, ref) {
   return (
     <section id="gap" className="gap" ref={ref} data-phase="0" data-testid="gap" aria-labelledby="gap-h">
       <div className="gap-stage">
+        <div className="gap-bg" aria-hidden="true"><i className="gap-glow" /><i className="gap-scan" /></div>
         <div className="wrap gap-grid">
           <div className="gap-copy">
-            <span className="eyebrow-l">01 · The observation gap</span>
+            <span className="eyebrow-l"><b className="mono">01</b>The observation gap</span>
             <h2 id="gap-h">Fifteen minutes nobody recorded.</h2>
             <div className="caps" aria-live="polite">
               {CAPTIONS.map((c, i) => (

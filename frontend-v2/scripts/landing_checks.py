@@ -254,6 +254,41 @@ def run(b, b_nogl):
         check(f"{label}: no console errors", not pg._errs, "; ".join(pg._errs)[:160])
         pg.close()
 
+    # ── the cadence labels sit centred under the timeline, clear of its ticks ──
+    label_js = """(sel) => { const q = (s) => document.querySelector(s).getBoundingClientRect();
+        const l = document.querySelector(sel), g = document.createRange(); g.selectNodeContents(l); const t = g.getBoundingClientRect();
+        const line = q('.g-axis-line'), tick = Math.max(...['.tick.t0', '.tick.tm', '.tick.t1'].map((s) => q(s).bottom));
+        const cad = q('#gap .cad');
+        return { off: Math.abs((t.left + t.right) / 2 - (line.left + line.right) / 2), under: t.top - tick, clear: cad.top - t.bottom, lines: g.getClientRects().length }; }"""
+    for w, h in [(1920, 1080), (1440, 900), (1280, 800), (820, 1180), (768, 1024), (390, 844), (360, 740)]:
+        pg = page(b, L, w, h); ready(pg)
+        top = section_top(pg, "#gap")
+        span = pg.evaluate("document.querySelector('#gap').getBoundingClientRect().height - document.querySelector('.landing').clientHeight")
+        bad = []
+        for p, sel in [(0.38, ".gap-brace:not(.gap-brace-2)"), (0.95, ".gap-brace-2")]:
+            scroll_to(pg, top + span * p); pg.wait_for_timeout(700)
+            m = pg.evaluate(label_js, sel)
+            if not (m["off"] <= 2 and m["under"] >= 2 and m["clear"] >= 0 and m["lines"] == 1):
+                bad.append(f"{sel} {m}")
+        check(f"{w}px: both cadence labels are centred under the timeline, on one line, clear of the ticks", not bad, "; ".join(bad))
+        pg.close()
+
+    # ── narrow phones: nothing sits on top of the hero buttons ──
+    for w, h in [(360, 640), (360, 740), (360, 800)]:
+        pg = page(b, L, w, h); ready(pg); pg.wait_for_timeout(1800)
+        hit = pg.evaluate("""() => ['hero-console', 'hero-research'].map((id) => {
+            const el = document.querySelector(`[data-testid=${id}]`), r = el.getBoundingClientRect();
+            const pts = [[.5, .5], [.12, .5], [.88, .5], [.5, .15], [.5, .85]];
+            const own = pts.every(([x, y]) => el.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)));
+            return { own, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, h: r.height, w: r.width, fits: el.scrollWidth <= el.clientWidth + 1 }; })""")
+        check(f"{w}x{h}: both hero buttons are fully visible, unobscured and touch-sized",
+              all(x["own"] and x["inside"] and x["h"] >= 44 and x["w"] >= 44 and x["fits"] for x in hit), str(hit))
+        for tid, sel in [("hero-console", "[data-testid=viewport]"), ("hero-research", "[data-testid=research] .rs-sec")]:
+            pg.locator(f"[data-testid={tid}]").click(); pg.wait_for_selector(sel)
+            check(f"{w}x{h}: tapping {tid} opens its view", pg.locator(sel).count() >= 1)
+            pg.go_back(); pg.wait_for_selector("[data-testid=landing]")
+        pg.close()
+
     # ── landing code is not loaded by the Console ──
     pg = page(b, BASE + "?source=demo&run=demo-holdout&f=5"); pg.wait_for_selector("[data-testid=viewport]"); pg.wait_for_timeout(1000)
     check("the Console does not download the landing page or three.js", not any(re.search(r"/(earth|Landing)-[\w-]+\.js", u) for u in pg._reqs))

@@ -10,5 +10,6 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 700 },
   server: { proxy: { "/api": process.env.SATTSR_API_URL ?? "http://localhost:8000" } },
   preview: { proxy: { "/api": process.env.SATTSR_API_URL ?? "http://localhost:8000" } },
-  test: { environment: "node", include: ["src/**/*.test.ts"] },
+  // css: the design-token tests read the stylesheets as raw text, which vitest blanks unless CSS is processed.
+  test: { environment: "node", include: ["src/**/*.test.ts"], css: { include: [/.+/] } },
 });

@@ -47,17 +47,17 @@ export function Monitor({ ctx }: { ctx: ResearchCtx }) {
   return (
     <>
       <SectionHead n="07" title="Experiment monitoring" lede="What the run has produced, what has been checked, and, on a live backend, the health of the service producing it. Every figure names the field it was read from; nothing is estimated." />
+      <ul className="board" data-testid="status-board" aria-label="Run status">
+        <li data-state="ok"><StatusMark state="ok">Inference</StatusMark><em>product written {iso(m.created_at)}</em></li>
+        <li data-state={ctx.validation.state === "ready" ? "ok" : "missing"}><StatusMark state={ctx.validation.state === "ready" ? "ok" : "missing"}>Validation</StatusMark><em>{ctx.validation.state === "ready" ? `${truth} frames` : "none"}</em></li>
+        <li data-state={ctx.report.state === "ready" ? "ok" : "missing"}><StatusMark state={ctx.report.state === "ready" ? "ok" : "missing"}>Evaluation</StatusMark><em>{ctx.report.state === "ready" ? `${ctx.report.value.summary.n_samples} samples` : "no report.json"}</em></li>
+        <li data-state={m.has_variance ? "ok" : "missing"}><StatusMark state={m.has_variance ? "ok" : "missing"}>Uncertainty</StatusMark><em>{m.has_variance ? (ctx.demo ? "demo stand-in" : "variance head") : "not produced"}</em></li>
+      </ul>
       <div className="mon-grid">
         <section className="block" data-testid="processing">
           <div className="block-head"><h2>Processing</h2><p>From the run manifest and validation file.</p></div>
           <Meter label="Frames in the product" value={m.frames.length} total={m.n_original + m.n_synthetic} note={`${m.n_original} observed + ${m.n_synthetic} synthetic, ×${m.factor} factor`} />
           <Meter label="Synthetic frames scored against truth" value={truth} total={m.n_synthetic} note={ctx.validation.state === "ready" ? "holdout validation" : m.holdout ? "validation loading or missing" : "not a holdout run: nothing to score"} />
-          <ul className="evidence">
-            <li><StatusMark state="ok">Inference</StatusMark><em>product written {iso(m.created_at)}</em></li>
-            <li><StatusMark state={ctx.validation.state === "ready" ? "ok" : "missing"}>Validation</StatusMark><em>{ctx.validation.state === "ready" ? `${truth} frames` : "none"}</em></li>
-            <li><StatusMark state={ctx.report.state === "ready" ? "ok" : "missing"}>Evaluation</StatusMark><em>{ctx.report.state === "ready" ? `${ctx.report.value.summary.n_samples} samples` : "no report.json"}</em></li>
-            <li><StatusMark state={m.has_variance ? "ok" : "missing"}>Uncertainty</StatusMark><em>{m.has_variance ? (ctx.demo ? "demo stand-in" : "variance head") : "not produced"}</em></li>
-          </ul>
         </section>
 
         <section className="block" data-testid="events">

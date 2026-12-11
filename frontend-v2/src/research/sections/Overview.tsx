@@ -79,6 +79,30 @@ export function Overview({ ctx }: { ctx: ResearchCtx }) {
         <div><dt>Held-out truth</dt><dd>{vState === "ready" ? truthIdx.size : vState === "loading" ? "…" : "none"}</dd><span>{m.holdout ? "holdout run" : "not a holdout run"}</span></div>
       </dl>
 
+      <div className="two">
+        <section className="block finding">
+          <div className="block-head"><h2>Headline error</h2><p>Mean of per-frame MAE against held-out truth.</p></div>
+          {vState === "ready" && maeM.n > 0 ? (
+            <div className="headline">
+              <div><span className="lbl"><Swatch role="model" />{ctx.source.modelName}</span><b className="num">{fmt(maeM.mean, "mae", false)}<small>K</small></b></div>
+              <div><span className="lbl"><Swatch role="baseline" />{ctx.source.baselineName}</span><b className="num">{fmt(maeB.mean, "mae", false)}<small>K</small></b></div>
+              <p className="fine">Lower is better · {maeM.n} frames{ctx.demo ? " · demo values, not SatTSR performance" : ""}. One number per run hides where each method fails; see Error analysis.</p>
+            </div>
+          ) : (
+            <p className="fine">{vState === "loading" ? "Loading validation…" : "No held-out truth for this run, so there is no error to report. Choose a holdout run."}</p>
+          )}
+        </section>
+        <section className="block">
+          <div className="block-head"><h2>Evidence on record</h2><p>What this run carries, and the endpoint each item comes from.</p></div>
+          <ul className="evidence" data-testid="evidence-list">
+            <li><StatusMark state="ok">Run manifest</StatusMark><span className="mono">/runs/{"{id}"}</span><em>{m.frames.length} frames, created {new Date(m.created_at).toISOString().slice(0, 16).replace("T", " ")}Z</em></li>
+            <li><StatusMark state={vState === "ready" ? "ok" : vState === "loading" ? "loading" : "missing"}>Holdout validation</StatusMark><span className="mono">/validation</span><em>{vState === "ready" ? `${truthIdx.size} frames scored against truth` : vState === "loading" ? "loading…" : m.holdout ? "holdout run, but no validation file" : "run did not withhold observations"}</em></li>
+            <li><StatusMark state={rState === "ready" ? "ok" : rState === "loading" ? "loading" : "missing"}>Evaluation report</StatusMark><span className="mono">/report</span><em>{rState === "ready" ? `${ctx.report.state === "ready" ? ctx.report.value.summary.n_samples : 0} samples, ${ctx.demo ? "demo stand-in" : "sattsr evaluate"}` : rState === "loading" ? "loading…" : "not produced for this run"}</em></li>
+            <li><StatusMark state={m.has_variance ? "ok" : "missing"}>Uncertainty (σ)</StatusMark><span className="mono">/field/variance</span><em>{m.has_variance ? (ctx.demo ? "demo stand-in σ, not a model's claim" : "variance head output") : "run made without the variance head"}</em></li>
+          </ul>
+        </section>
+      </div>
+
       <section className="block">
         <div className="block-head">
           <h2>Frame composition</h2>
@@ -92,30 +116,6 @@ export function Overview({ ctx }: { ctx: ResearchCtx }) {
           <span><Swatch role="truth" />Held-out truth exists</span>
         </div>
       </section>
-
-      <div className="two">
-        <section className="block">
-          <div className="block-head"><h2>Evidence on record</h2><p>What this run carries, and the endpoint each item comes from.</p></div>
-          <ul className="evidence" data-testid="evidence-list">
-            <li><StatusMark state="ok">Run manifest</StatusMark><span className="mono">/runs/{"{id}"}</span><em>{m.frames.length} frames, created {new Date(m.created_at).toISOString().slice(0, 16).replace("T", " ")}Z</em></li>
-            <li><StatusMark state={vState === "ready" ? "ok" : vState === "loading" ? "loading" : "missing"}>Holdout validation</StatusMark><span className="mono">/validation</span><em>{vState === "ready" ? `${truthIdx.size} frames scored against truth` : vState === "loading" ? "loading…" : m.holdout ? "holdout run, but no validation file" : "run did not withhold observations"}</em></li>
-            <li><StatusMark state={rState === "ready" ? "ok" : rState === "loading" ? "loading" : "missing"}>Evaluation report</StatusMark><span className="mono">/report</span><em>{rState === "ready" ? `${ctx.report.state === "ready" ? ctx.report.value.summary.n_samples : 0} samples, ${ctx.demo ? "demo stand-in" : "sattsr evaluate"}` : rState === "loading" ? "loading…" : "not produced for this run"}</em></li>
-            <li><StatusMark state={m.has_variance ? "ok" : "missing"}>Uncertainty (σ)</StatusMark><span className="mono">/field/variance</span><em>{m.has_variance ? (ctx.demo ? "demo stand-in σ, not a model's claim" : "variance head output") : "run made without the variance head"}</em></li>
-          </ul>
-        </section>
-        <section className="block">
-          <div className="block-head"><h2>Headline error</h2><p>Mean of per-frame MAE against held-out truth.</p></div>
-          {vState === "ready" && maeM.n > 0 ? (
-            <div className="headline">
-              <div><span className="lbl"><Swatch role="model" />{ctx.source.modelName}</span><b className="num">{fmt(maeM.mean, "mae", false)}<small>K</small></b></div>
-              <div><span className="lbl"><Swatch role="baseline" />{ctx.source.baselineName}</span><b className="num">{fmt(maeB.mean, "mae", false)}<small>K</small></b></div>
-              <p className="fine">Lower is better · {maeM.n} frames{ctx.demo ? " · demo values, not SatTSR performance" : ""}. One number per run hides where each method fails; see Error analysis.</p>
-            </div>
-          ) : (
-            <p className="fine">{vState === "loading" ? "Loading validation…" : "No held-out truth for this run, so there is no error to report. Choose a holdout run."}</p>
-          )}
-        </section>
-      </div>
     </>
   );
 }

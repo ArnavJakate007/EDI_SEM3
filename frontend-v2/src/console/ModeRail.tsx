@@ -12,9 +12,14 @@ export function ModeRail({ mode, blocks, onMode, onDetails, detailsOpen }: {
         const blocked = !blocks[m.id].ok;
         return (
           <button key={m.id} aria-pressed={mode === m.id} aria-disabled={blocked || undefined} data-testid={`mode-${m.id}`}
-            title={blocked ? `${m.label}: ${(blocks[m.id] as { reason: string }).reason}` : m.label} onClick={() => onMode(m.id)}>
+            aria-label={m.label} aria-describedby={`tip-${m.id}`} onClick={() => onMode(m.id)}>
             {Icon[ICON[m.id]]}
             <span className="lbl">{m.label.length > 8 ? m.short : m.label}</span>
+            {blocked && <i className="off" aria-hidden="true" />}
+            <span className="tip" role="tooltip" id={`tip-${m.id}`}>
+              <b>{m.label}</b>
+              {blocked ? `Unavailable here. ${(blocks[m.id] as { reason: string }).reason}` : ""}
+            </span>
           </button>
         );
       })}

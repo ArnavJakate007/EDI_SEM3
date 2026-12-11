@@ -12,7 +12,8 @@ export const MODES: ReadonlyArray<{ id: Mode; label: string; short: string }> = 
   { id: "export", label: "Export", short: "Out" },
 ];
 
-export type Block = { ok: true } | { ok: false; reason: string };
+/** `short` fits the caption bar without being cut off; `reason` is the whole explanation. */
+export type Block = { ok: true } | { ok: false; reason: string; short: string };
 
 export type Context = {
   holdout: boolean;
@@ -24,23 +25,23 @@ export type Context = {
 };
 
 export function modeBlock(mode: Mode, c: Context): Block {
-  const no = (reason: string): Block => ({ ok: false, reason });
+  const no = (short: string, reason: string): Block => ({ ok: false, short, reason });
   switch (mode) {
     case "observe":
     case "export":
       return { ok: true };
     case "compare":
     case "error": {
-      if (!c.holdout) return no("This is not a holdout run, so no withheld observation exists to compare against. Re-run inference with --holdout.");
-      if (!c.frameSynthetic) return no("This frame is an observation, not a model output. Pick a synthetic frame to compare it with its held-out truth.");
-      if (c.truthIndexes && !c.truthIndexes.has(c.frameIndex)) return no("No held-out observation matches this synthetic frame.");
+      if (!c.holdout) return no("not a holdout run", "This is not a holdout run, so no withheld observation exists to compare against. Re-run inference with --holdout.");
+      if (!c.frameSynthetic) return no("pick a synthetic frame", "This frame is an observation, not a model output. Pick a synthetic frame to compare it with its held-out truth.");
+      if (c.truthIndexes && !c.truthIndexes.has(c.frameIndex)) return no("no held-out truth", "No held-out observation matches this synthetic frame.");
       return { ok: true };
     }
     case "sigma":
-      if (!c.hasVariance) return no("This run was made without the variance head, so there is no predicted σ to show.");
-      if (!c.frameSynthetic) return no("Observed frames carry no model uncertainty; σ exists only for synthetic frames.");
+      if (!c.hasVariance) return no("run has no variance", "This run was made without the variance head, so there is no predicted σ to show.");
+      if (!c.frameSynthetic) return no("pick a synthetic frame", "Observed frames carry no model uncertainty; σ exists only for synthetic frames.");
       return { ok: true };
     case "winds":
-      return no("Not built yet. Derived winds are scored against NOAA ABI-L2-DMWF files, which the server must be pointed at; this build does not display them.");
+      return no("not built yet", "Not built yet. Derived winds are scored against NOAA ABI-L2-DMWF files, which the server must be pointed at; this build does not display them.");
   }
 }

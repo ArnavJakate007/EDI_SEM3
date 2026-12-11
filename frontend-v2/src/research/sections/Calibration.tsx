@@ -87,7 +87,7 @@ export function Calibration({ ctx }: { ctx: ResearchCtx }) {
           source={ctx.demo ? "Source: demo validation (stand-in σ, every 7th pixel)." : "Source: /api/runs/{id}/validation · reliability."}
           table={<table className="dt"><thead><tr><th className="r">Predicted σ (K)</th><th className="r">Observed RMS (K)</th><th className="r">Ratio</th><th className="r">Pixels</th></tr></thead><tbody>{bins.map((b, i) => <tr key={i}><td className="r mono">{b.predicted.toFixed(2)}</td><td className="r mono">{b.observed.toFixed(2)}</td><td className="r mono">{(b.observed / b.predicted).toFixed(2)}</td><td className="r mono">{b.n.toLocaleString()}</td></tr>)}</tbody></table>}>
           <ReliabilityChart label="Reliability diagram: predicted sigma against observed RMS error" role="model" points={pts}
-            xTitle={`${σName} (K)`} yTitle="Observed RMS error (K)" height={380}
+            xTitle={`${σName} (K)`} yTitle="Observed RMS error (K)" height={500}
             tip={(i) => (<>
               <div className="tip-h">Bin {i + 1} of {bins.length}</div>
               <TipRow label="Predicted σ" value={`${bins[i].predicted.toFixed(2)} K`} />
@@ -123,7 +123,7 @@ export function Calibration({ ctx }: { ctx: ResearchCtx }) {
           <div className="progress-line"><span>Reading variance fields… {fs?.done ?? 0}/{fs?.total ?? ctx.rows.length}</span><i style={{ transform: `scaleX(${fs && fs.total ? fs.done / fs.total : 0})` }} /></div>
         ) : (
           <>
-            <ReliabilityChart label="Per-frame mean sigma against RMSE" role="model" connect={false} showCounts={false} zones={false} height={340}
+            <ReliabilityChart label="Per-frame mean sigma against RMSE" role="model" connect={false} showCounts={false} zones={false} height={440}
               points={fs.rows.map((r) => ({ x: r.sigma, y: r.rmse, n: 1, key: r.index }))}
               xTitle={`Mean ${σName} (K)`} yTitle="Frame RMSE (K)"
               onSelect={(i) => ctx.select(fs.rows[i].index)}

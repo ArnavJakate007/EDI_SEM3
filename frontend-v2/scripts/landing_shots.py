@@ -18,7 +18,7 @@ URL = BASE + "?view=home&source=demo"
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(os.environ.get("SHOTS_OUT") or ROOT / "screenshots" / "landing")
 OUT.mkdir(parents=True, exist_ok=True)
-SIZES = {"1440x900": (1440, 900), "1280x800": (1280, 800), "820x1180": (820, 1180), "390x844": (390, 844)}
+SIZES = {"1440x900": (1440, 900), "1920x1080": (1920, 1080), "1280x800": (1280, 800), "820x1180": (820, 1180), "768x1024": (768, 1024), "390x844": (390, 844)}
 ARGS = ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-webgl"]
 
 # name, how to reach it
@@ -106,7 +106,7 @@ if __name__ == "__main__":
                 print(" ", label, v)
             if os.environ.get("POSTER") == "1" and label in ("1440x900", "390x844"):
                 goto_view(pg, "hero")
-                pg.add_style_tag(content=".lnav,.l-hero-copy,.hud,.cue,.skip{visibility:hidden!important}.stage3d::after{display:none!important}")
+                pg.add_style_tag(content=".lnav,.l-hero-copy,.hud,.cue,.skip{visibility:hidden!important}.stage3d::after,.l-hero::after{display:none!important}")
                 pg.wait_for_timeout(300)
                 dest = ROOT / "public" / "earth" / ("hero-poster-wide.jpg" if label == "1440x900" else "hero-poster-tall.jpg")
                 pg.screenshot(path=str(dest), type="jpeg", quality=82)

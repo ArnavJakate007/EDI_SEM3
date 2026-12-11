@@ -4,7 +4,7 @@ import { errorStats, type Field } from "../../domain/field";
 import { finite, fmt, histogram, hotspots, margin, outcome, quantile, summarise, type Tile } from "../../domain/metrics";
 import { pixelToLatLon } from "../../domain/view";
 import { utcLabel } from "../../domain/time";
-import { DistChart, Swatch, TimeChart, TipRow } from "../charts";
+import { DistChart, SeriesLegend, Swatch, TimeChart, TipRow } from "../charts";
 import type { ResearchCtx } from "../useResearch";
 import { ConsoleLink, Figure, SectionHead, Seg, Skeleton } from "../ui";
 import { noValidation } from "./Metrics";
@@ -108,6 +108,7 @@ export function Errors({ ctx }: { ctx: ResearchCtx }) {
               <TipRow role="baseline" label={ctx.source.baselineName} value={fmt(r.base.mae, "mae")} />
               {flags.has(k) && <div className="tip-foot o-baseline">Baseline better on this frame</div>}
             </>); }} />
+          <SeriesLegend items={[{ role: "model", label: ctx.source.modelName }, { role: "baseline", label: ctx.source.baselineName }]} />
         </Figure>
         <section className="block problems" data-testid="problem-frames">
           <div className="block-head"><h2>Frames to inspect</h2><p>The three highest-MAE frames and every frame the baseline won.</p></div>

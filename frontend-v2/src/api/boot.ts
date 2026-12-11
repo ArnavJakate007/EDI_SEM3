@@ -17,7 +17,8 @@ export function bootSource(): Promise<Boot> {
   bootedFor = forced;
   booting = (async () => {
     if (forced === "demo") return { source: demoSource(), note: "" };
-    if (forced === "live" || (await backendReachable())) {
+    // A second, more patient look before settling on the demo: one slow answer is not an absent backend.
+    if (forced === "live" || (await backendReachable()) || (await backendReachable(4000))) {
       const s = liveSource();
       try {
         const r = await s.runs();

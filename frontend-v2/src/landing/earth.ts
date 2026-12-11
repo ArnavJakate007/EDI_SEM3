@@ -40,6 +40,15 @@ type Frame = { fov: number; dist: number; target: [number, number, number]; elev
 function frames(aspect: number): { hero: Frame; mid: Frame; end: Frame } {
   // Placement worked out by projecting the Earth, the orbit ring and the satellite through this camera (see the
   // notes in the Phase 4 hand-off): the globe low and large, the orbit arcing across it, the satellite at the limb.
+  // Phones are narrower than tablets: the whole globe has to fit the width, in the band between the buttons and the
+  // caption at the foot of the hero.
+  if (aspect < 0.6) {
+    return {
+      hero: { fov: 30, dist: 10.4, target: [0, 1.64, 0], elev: -0.3, yaw: 0.1, roll: -0.04 },
+      mid: { fov: 30, dist: 5.4, target: [0.3, 1.2, 0], elev: -0.1, yaw: 0.5, roll: -0.1 },
+      end: { fov: 30, dist: 5.2, target: [0, 1.62, 0], elev: 0.12, yaw: 0.0, roll: 0 },
+    };
+  }
   if (aspect < 0.85) {
     return {
       hero: { fov: 30, dist: 7.4, target: [0, 1.55, 0], elev: -0.3, yaw: 0.1, roll: -0.04 },
@@ -47,8 +56,12 @@ function frames(aspect: number): { hero: Frame; mid: Frame; end: Frame } {
       end: { fov: 30, dist: 5.2, target: [0, 1.62, 0], elev: 0.12, yaw: 0.0, roll: 0 },
     };
   }
+  // Wide screens: the globe's centre sits a fixed fraction (a little over half) of the view width to the right of the copy,
+  // so the satellite clears the headline at 1440 and at 1920 alike (a fixed world-space offset drifts towards the
+  // text as the aspect ratio grows).
+  const heroX = -0.62 * 4.6 * Math.tan((30 * Math.PI) / 360) * Math.min(Math.max(aspect, 1.2), 2.2);
   return {
-    hero: { fov: 30, dist: 4.6, target: [-0.9, 0.1, 0], elev: 0.28, yaw: 0.12, roll: -0.05 },
+    hero: { fov: 30, dist: 4.6, target: [heroX, 0.1, 0], elev: 0.28, yaw: 0.12, roll: -0.05 },
     mid: { fov: 30, dist: 3.3, target: [-0.2, 0.2, 0], elev: 0.45, yaw: 0.55, roll: -0.1 },
     end: { fov: 30, dist: 3.6, target: [0, 1.39, 0], elev: 0.1, yaw: 0.0, roll: 0 },
   };
@@ -325,6 +338,8 @@ export async function createEarth(opts: SceneOptions): Promise<SceneHandle> {
     }
     trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.color.needsUpdate = true;
 
+    // On a phone the whole scene is small, so the (schematic, already oversized) satellite is drawn a little larger.
+    sat.group.scale.setScalar(SAT_SCALE * (state.aspect < 0.6 ? 1.4 : 1));
     // Camera from scroll.
     const F = frames(state.aspect);
     const intro = easeOutCubic(state.intro);

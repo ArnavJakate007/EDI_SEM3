@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { canvasOpacity, type ScrollState } from "./math";
 import type { SceneHandle } from "./earth";
+import { PHONE_QUERY } from "../styles/breakpoints";
 
 // The 3D layer behind the whole landing page. Three.js is loaded lazily, and only when WebGL works;
 // otherwise (or if anything throws) the static poster stays and the page carries on.
@@ -42,7 +43,7 @@ export function HeroScene({ textureBase = "/earth" }: { textureBase?: string }) 
     const onLost = (e: Event) => { e.preventDefault(); fail("WebGL context lost"); handle?.setRunning(false); };
     el.addEventListener("webglcontextlost", onLost);
 
-    const lowPower = window.matchMedia("(max-width: 699px)").matches || (navigator.hardwareConcurrency ?? 8) <= 2;
+    const lowPower = window.matchMedia(PHONE_QUERY).matches || (navigator.hardwareConcurrency ?? 8) <= 2;
     import("./earth")
       .then(({ createEarth }) => createEarth({ canvas: el, context: gl, lowPower, reducedMotion: reduced, textureBase }))
       .then((h) => {

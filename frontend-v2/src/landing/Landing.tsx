@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Capabilities } from "./Capabilities";
 import { Evidence } from "./Evidence";
 import { Finale } from "./Finale";
 import { Gap } from "./Gap";
 import { HeroScene, publishScroll } from "./HeroScene";
 import { Method } from "./Method";
-import { Arrow, AppLink } from "./shared";
+import { Arrow, AppLink, ProvTag } from "./shared";
 import { clamp, gapPhase, progress, scrollState, stickyProgress } from "./math";
 import { hrefFor } from "../shell/router";
 import "../styles/landing.css";
@@ -22,6 +22,7 @@ export default function Landing() {
   const root = useRef<HTMLDivElement>(null);
   const gap = useRef<HTMLElement>(null);
   const method = useRef<HTMLElement>(null);
+  const [active, setActive] = useState("");
 
   const goTo = useCallback((id: string) => {
     const el = root.current?.querySelector<HTMLElement>(`#${id}`);
@@ -41,6 +42,14 @@ export default function Landing() {
       const vh = el.clientHeight, st = el.scrollTop, top = el.getBoundingClientRect().top;
       publishScroll(scrollState(st, vh, el.scrollHeight));
       el.dataset.scrolled = st > 24 ? "1" : "0";
+      // Reading progress (always on: it is information, not motion) and the section the reader is in.
+      el.style.setProperty("--sp", clamp(st / Math.max(1, el.scrollHeight - vh)).toFixed(4));
+      let cur = "";
+      for (const a of ANCHORS) {
+        const n = el.querySelector<HTMLElement>(`#${a.id}`);
+        if (n && n.getBoundingClientRect().top - top <= vh * 0.4) cur = a.id;
+      }
+      setActive((p) => (p === cur ? p : cur));
       if (reduced) return;
       el.style.setProperty("--hero", clamp(st / (vh * 0.9)).toFixed(4));
       if (gap.current) {
@@ -83,25 +92,31 @@ export default function Landing() {
           <b>Sat<i>TSR</i></b>
         </a>
         <nav className="lnav-links" aria-label="Page sections">
-          {ANCHORS.map((a) => <a key={a.id} href={`#${a.id}`} onClick={(e) => { e.preventDefault(); goTo(a.id); }}>{a.label}</a>)}
+          {ANCHORS.map((a) => <a key={a.id} href={`#${a.id}`} aria-current={active === a.id ? "location" : undefined} onClick={(e) => { e.preventDefault(); goTo(a.id); }}>{a.label}</a>)}
         </nav>
         <span className="lnav-cta">
           <AppLink view="research" className="lnav-link" testId="nav-research">Research</AppLink>
           <AppLink view="console" className="btn-pri sm" testId="nav-console">Open Console</AppLink>
         </span>
+        <i className="lnav-prog" aria-hidden="true" />
       </header>
 
       <main id="top" tabIndex={-1}>
         <section className="l-hero" data-testid="hero" aria-labelledby="hero-h">
           <div className="wrap l-hero-grid">
             <div className="l-hero-copy">
-              <p className="hero-eyebrow">Temporal super-resolution · geostationary thermal infrared</p>
-              <h1 id="hero-h">Between two scans, the clouds keep moving.</h1>
+              <p className="hero-eyebrow"><i className="eb-dot" aria-hidden="true" />Temporal super-resolution · geostationary thermal infrared</p>
+              <h1 id="hero-h">Between two scans, the clouds <em>keep moving.</em></h1>
               <p className="hero-lede">SatTSR synthesises the thermal-infrared frames a geostationary imager never recorded, so a thirty-minute record reads at fifteen. Every synthetic frame stays labelled as synthetic.</p>
               <div className="l-actions">
                 <AppLink view="console" className="btn-pri xl" testId="hero-console">Open Console<Arrow /></AppLink>
                 <AppLink view="research" className="btn-sec xl" testId="hero-research">Explore research</AppLink>
               </div>
+              <ul className="hero-legend" aria-label="How every frame is labelled">
+                <li><ProvTag prov="observed">Observed</ProvTag></li>
+                <li><ProvTag prov="synthetic">Synthetic</ProvTag></li>
+                <li><ProvTag prov="truth">Held-out truth</ProvTag></li>
+              </ul>
             </div>
           </div>
           <div className="hud" aria-hidden="true">

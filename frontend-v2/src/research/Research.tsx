@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { bootSource, type Boot } from "../api/boot";
+import { useBackendHealth } from "../shell/useBackendHealth";
 import type { RunSummary } from "../api/types";
 import { ProductNav } from "../shell/ProductNav";
 import { hrefFor, setParams } from "../shell/router";
@@ -32,7 +33,7 @@ const readSection = (): SectionId => {
 };
 const readFrame = () => { const f = new URLSearchParams(window.location.search).get("f"); return f === null ? null : Number(f); };
 
-/** Vertical (desktop) or horizontal (phone) section list with one sliding indicator. */
+/** Top section tabs with one sliding indicator; the row scrolls sideways when it does not fit. */
 function SectionNav({ active, onPick, ready }: { active: SectionId; onPick: (s: SectionId) => void; ready: Partial<Record<SectionId, "ok" | "none">> }) {
   const list = useRef<HTMLDivElement>(null);
   const [ind, setInd] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
@@ -52,10 +53,10 @@ function SectionNav({ active, onPick, ready }: { active: SectionId; onPick: (s: 
   }, [measure]);
   return (
     <nav className="snav" aria-label="Research sections">
-      <div className="snav-list" ref={list} role="tablist" aria-orientation="vertical">
+      <div className="snav-list" ref={list} role="tablist" aria-orientation="horizontal">
         {ind && <i className="snav-ind" style={{ transform: `translate(${ind.x}px, ${ind.y}px)`, width: ind.w, height: ind.h }} aria-hidden="true" />}
         {SECTIONS.map((s) => (
-          <a key={s.id} role="tab" data-s={s.id} aria-selected={s.id === active} href={hrefFor("research", { s: s.id })} data-testid={`section-${s.id}`}
+          <a key={s.id} role="tab" data-s={s.id} aria-selected={s.id === active} href={hrefFor("research", { s: s.id })} data-testid={`section-${s.id}`} title={s.hint}
             onClick={(e) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); onPick(s.id); } }}>
             <span className="snav-n mono">{s.n}</span>
             <span className="snav-t">{s.label}{ready[s.id] === "none" && <i className="snav-dot" title="Not available for this run" aria-label="not available for this run" />}</span>
@@ -102,6 +103,11 @@ function Body({ boot, runs }: { boot: Boot; runs: RunSummary[] }) {
     calibration: manifest?.has_variance && data.validation.state === "ready" ? "ok" : "none",
   };
   const demo = boot.source.kind === "demo";
+  // The same monitor as the Console, so this header never keeps saying LIVE over a backend that stopped answering.
+  const { down, check } = useBackendHealth(boot.source.kind === "live");
+  const failed = data.manifest.state === "error";
+  useEffect(() => { if (failed) check(); }, [failed, check]); // a failed load is a reason to look at the backend sooner
+  const banner = down ? "Backend not responding" : `${boot.source.banner}${boot.note ? ` · ${boot.note}` : ""}`;
 
   return (
     <div className="rs" data-source={boot.source.kind} data-testid="research">
@@ -114,8 +120,8 @@ function Body({ boot, runs }: { boot: Boot; runs: RunSummary[] }) {
           </select>
         </div>
         <span className="grow" />
-        <span className="banner" data-kind={boot.source.kind} data-testid="banner" title={boot.source.banner}>
-          <span className="long">{boot.source.banner}{boot.note ? ` · ${boot.note}` : ""}</span>
+        <span className="banner" data-kind={down ? "down" : boot.source.kind} data-testid="banner" title={banner} role="status">
+          <span className="long">{banner}</span>
         </span>
       </header>
       <SectionNav active={section} onPick={pick} ready={ready} />
@@ -128,7 +134,7 @@ function Body({ boot, runs }: { boot: Boot; runs: RunSummary[] }) {
         )}
         {!ctx ? (
           data.manifest.state === "error"
-            ? <div className="veil err" role="alert">{data.manifest.message}</div>
+            ? <div className="veil err" role="alert" data-testid="run-error">Run {runId} could not be loaded ({data.manifest.message}).{boot.source.kind === "live" && !down && " The backend still passes its health check, so this is one failed request, not an outage."}</div>
             : <div className="rs-loading" role="status"><i className="spin" />Loading {runId}</div>
         ) : (
           <div className="rs-sec" key={`${section}/${runId}`} data-section={section}>
@@ -164,8 +170,8 @@ export function Research() {
     }).catch((e) => live && setFatal(e instanceof Error ? e.message : String(e)));
     return () => { live = false; };
   }, []);
-  if (fatal) return <div className="veil err" style={{ position: "fixed", inset: 0 }} role="alert">{fatal}</div>;
-  if (!boot || !runs) return <div className="veil" style={{ position: "fixed", inset: 0 }} role="status"><i className="spin" />connecting</div>;
+  if (fatal) return <div className="veil err rs-boot" role="alert">{fatal}</div>;
+  if (!boot || !runs) return <div className="veil rs-boot" role="status"><i className="spin" />connecting</div>;
   return <Body boot={boot} runs={runs} />;
 }
 

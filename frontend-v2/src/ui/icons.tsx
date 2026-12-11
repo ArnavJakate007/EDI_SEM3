@@ -25,6 +25,8 @@ export const Icon = {
   region: wrap(<rect x="5" y="5" width="14" height="14" rx="1" strokeDasharray="3 3" />),
   details: wrap(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M15 4v16" /></>),
   swap: wrap(<path d="M9 7l-5 5 5 5M15 7l5 5-5 5" />),
+  collapsePanel: wrap(<path d="M7 6l6 6-6 6M17 5v14" />),
+  expandPanel: wrap(<path d="M17 6l-6 6 6 6M7 5v14" />),
   close: wrap(<path d="M6 6l12 12M18 6L6 18" />),
 };
 
@@ -32,9 +34,12 @@ export type Role = "observed" | "synthetic" | "model" | "truth" | "baseline" | "
 
 /** Shape + colour, so provenance never relies on colour alone. */
 export function Glyph({ role }: { role: Role }) {
-  const c = { observed: "var(--obs)", synthetic: "var(--syn)", model: "var(--syn)", truth: "var(--truth)", baseline: "var(--mute)", error: "var(--err)", sigma: "var(--err)" }[role];
+  // The --glyph-* variables are set by the Console; elsewhere the earlier colours apply.
+  const c = { observed: "var(--obs)", synthetic: "var(--syn)", model: "var(--syn)", truth: "var(--truth)", baseline: "var(--glyph-baseline, var(--mute))", error: "var(--err)", sigma: "var(--glyph-sigma, var(--err))" }[role];
   if (role === "observed") return <svg className="glyph" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill={c} /></svg>;
   if (role === "synthetic" || role === "model") return <svg className="glyph" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1l5 5-5 5-5-5z" fill="none" stroke={c} strokeWidth="1.5" /></svg>;
   if (role === "truth") return <svg className="glyph" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5l5 9H1z" fill={c} /></svg>;
+  if (role === "error") return <svg className="glyph" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" fill="none" stroke={c} strokeWidth="1.8" /></svg>;
+  if (role === "sigma") return <svg className="glyph" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v6M3 4h6M3 10.5h6" fill="none" stroke={c} strokeWidth="1.5" /></svg>;
   return <svg className="glyph" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" fill="none" stroke={c} strokeWidth="1.5" /></svg>;
 }

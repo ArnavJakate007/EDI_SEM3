@@ -51,18 +51,19 @@ function ExportJobs({ ctx }: { ctx: ResearchCtx }) {
     <section className="block" data-testid="export-jobs">
       <div className="block-head"><h2>Batch export</h2><p>Queued on the backend (<span className="mono">POST /api/runs/{"{id}"}/exports</span>); progress is the job's own count.</p></div>
       <div className="row-gap wrap">
-        <label className="fsel"><span>Format</span><select value={fmtSel} onChange={(e) => setFmt(e.target.value)}><option value="nc">NetCDF</option><option value="png">PNG</option></select></label>
+        <label className="fsel"><span>Format</span><select value={fmtSel} onChange={(e) => setFmt(e.target.value)}><option value="nc">NetCDF</option><option value="png" disabled>PNG · unavailable</option></select></label>
         <label className="fsel"><span>From frame</span><input type="number" min={0} max={range[1]} value={range[0]} onChange={(e) => setRange([Number(e.target.value), range[1]])} /></label>
         <label className="fsel"><span>To frame</span><input type="number" min={range[0]} max={n - 1} value={range[1]} onChange={(e) => setRange([range[0], Number(e.target.value)])} /></label>
         <button className="btn-pri" disabled={busy} onClick={start}>{busy ? "Queuing…" : "Queue export"}</button>
       </div>
+      <p className="fine" data-testid="png-blocked">PNG batches are off until the backend labels each frame: synthetic frames would not be marked inside the pictures. NetCDF carries a provenance flag per frame.</p>
       {error && <p className="fine err">Backend refused: {error}</p>}
       {jobs.length > 0 && (
         <table className="dt compact">
           <thead><tr><th>Job</th><th>Format</th><th>State</th><th className="r">Progress</th><th /></tr></thead>
           <tbody>{jobs.map((j) => (
             <tr key={j.job_id}><td className="mono">{j.job_id.slice(0, 8)}</td><td>{j.format}</td><td>{j.state}{j.error ? `: ${j.error}` : ""}</td><td className="r mono">{j.done}/{j.total}</td>
-              <td>{j.state === "done" && j.filename ? <a className="go" href={apiUrl(`/api/exports/${j.job_id}/download`)} download>Download</a> : null}</td></tr>
+              <td>{j.state !== "done" || !j.filename ? null : j.format === "png" ? <span className="dim">Unlabelled frames</span> : <a className="go" href={apiUrl(`/api/exports/${j.job_id}/download`)} download>Download</a>}</td></tr>
           ))}</tbody>
         </table>
       )}
@@ -108,7 +109,7 @@ export function Reports({ ctx }: { ctx: ResearchCtx }) {
                 <tbody>{keys.map((k) => {
                   const a = summarise(ctx.rows.map((r) => r.model[k])).mean, b = summarise(ctx.rows.map((r) => r.base[k])).mean;
                   const v = verdictWords(tally(ctx.rows, k), outcome(a, b, METRICS[k].better), "model", "baseline");
-                  return <tr key={k}><td className="nowrap">{METRICS[k].label} <span className="dim">{METRICS[k].better === "lower" ? "↓" : "↑"}</span></td><td className="r mono">{fmt(a, k)}</td><td className="r mono">{fmt(b, k)}</td><td>{v.text}</td></tr>;
+                  return <tr key={k}><td className="nowrap">{METRICS[k].label} <span className="dim">{METRICS[k].better === "lower" ? "↓" : "↑"}</span></td><td className="r mono" data-label={ctx.source.modelName}>{fmt(a, k)}</td><td className="r mono" data-label={ctx.source.baselineName}>{fmt(b, k)}</td><td>{v.text}</td></tr>;
                 })}</tbody>
               </table>
               <p className="fine">Means of per-frame values over {ctx.rows.length} held-out frames. No overall winner is declared.</p>

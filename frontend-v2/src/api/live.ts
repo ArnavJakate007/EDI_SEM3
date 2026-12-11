@@ -1,11 +1,13 @@
 import { apiUrl } from "./base";
+import { REQUEST_TIMEOUT_MS } from "./timeout";
 import { parseField, type Field } from "../domain/field";
 import { Cache, type Pic, type PicKind, type RunSource } from "./source";
 import type { AmvReport, ExportJob, WindComparison, FieldKind, FrameMetadata, HeadToHead, IngestStatus, Manifest, ModelHealth, Report, RunSummary, Validation } from "./types";
 import type { MotionData } from "./source";
 
+/** `timeout`: this request got no answer in time. `network`: no connection at all. `http`: the backend (or a proxy) answered. */
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public kind: "http" | "timeout" | "network" = "http") { super(message); }
 }
 
 /** JSON, or null on 404 (the backend's way of saying "this run has none"). */
@@ -16,22 +18,39 @@ async function maybeJson<T>(url: string, init?: RequestInit): Promise<T | null> 
   return r.json() as Promise<T>;
 }
 
-async function getJson<T>(url: string): Promise<T> {
-  const r = await fetch(url);
-  if (!r.ok) throw new ApiError(r.status, `${url} → ${r.status}`);
-  return r.json() as Promise<T>;
+const timedOut = (url: string) => new ApiError(0, `${url} → timed out: no answer within ${REQUEST_TIMEOUT_MS / 1000} s`, "timeout");
+
+/**
+ * One request that cannot hang forever. The limit covers the body as well as the headers, the request is cancelled
+ * when it is reached, and the error says whether it was the wait or the network that failed.
+ */
+async function timed<T>(url: string, read: (r: Response) => Promise<T>): Promise<T> {
+  const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  try {
+    return await read(await fetch(url, { signal }));
+  } catch (e) {
+    if (signal.aborted) throw timedOut(url);
+    if (e instanceof TypeError) throw new ApiError(0, `${url} → no connection`, "network");
+    throw e;
+  }
 }
+
+const getJson = <T,>(url: string): Promise<T> =>
+  timed(url, async (r) => {
+    if (!r.ok) throw new ApiError(r.status, `${url} → ${r.status}`);
+    return r.json() as Promise<T>;
+  });
 
 /** True when a backend answers /api/health through the dev proxy. */
 export async function backendReachable(timeoutMs = 1500): Promise<boolean> {
   try {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), timeoutMs);
-    const r = await fetch(apiUrl("/api/health"), { signal: ctl.signal });
-    clearTimeout(timer);
-    if (!r.ok) return false;
-    const body = await r.json();
-    return body?.status === "ok";
+    try {
+      const r = await fetch(apiUrl("/api/health"), { signal: ctl.signal });
+      if (!r.ok) return false;
+      return (await r.json())?.status === "ok";
+    } finally { clearTimeout(timer); }
   } catch { return false; }
 }
 
@@ -45,14 +64,15 @@ export function liveSource(): RunSource {
   const loadImage = (url: string) =>
     new Promise<Pic>((resolve, reject) => {
       const img = new Image();
-      img.onload = () => img.decode().catch(() => undefined).then(() => resolve({ source: img, width: img.naturalWidth, height: img.naturalHeight }));
-      img.onerror = () => reject(new ApiError(404, `${url} unavailable`));
+      const timer = setTimeout(() => { img.onload = img.onerror = null; img.src = ""; reject(timedOut(url)); }, REQUEST_TIMEOUT_MS);
+      img.onload = () => { clearTimeout(timer); img.decode().catch(() => undefined).then(() => resolve({ source: img, width: img.naturalWidth, height: img.naturalHeight })); };
+      img.onerror = () => { clearTimeout(timer); reject(new ApiError(404, `${url} unavailable`)); };
       img.src = url;
     });
 
   return {
     kind: "live",
-    banner: "LIVE · SatTSR backend",
+    banner: "LIVE · SatTSR backend reachable", // the health check only: each request can still fail
     modelName: "SatTSR model",
     baselineName: "Farnebäck flow",
     runs: () => getJson<RunSummary[]>(apiUrl("/api/runs")),
@@ -62,18 +82,18 @@ export function liveSource(): RunSource {
       pics.get(`${id}/${i}/${kind}`, () =>
         loadImage(kind === "model" ? apiUrl(`/api/runs/${enc(id)}/frames/${i}.png`) : apiUrl(`/api/runs/${enc(id)}/frames/${i}/${kind}.png`))),
     field: (id, i, kind: FieldKind) =>
-      fields.get(`${id}/${i}/${kind}`, async () => {
-        const r = await fetch(apiUrl(`/api/runs/${enc(id)}/frames/${i}/field/${kind}`));
+      fields.get(`${id}/${i}/${kind}`, () =>
+        timed(apiUrl(`/api/runs/${enc(id)}/frames/${i}/field/${kind}`), async (r) => {
+          if (r.status === 404) return null;
+          if (!r.ok) throw new ApiError(r.status, `field ${kind} → ${r.status}`);
+          return parseField(await r.arrayBuffer(), r.headers.get("X-Field-Shape"));
+        })),
+    validation: (id) =>
+      timed(apiUrl(`/api/runs/${enc(id)}/validation`), async (r) => {
         if (r.status === 404) return null;
-        if (!r.ok) throw new ApiError(r.status, `field ${kind} → ${r.status}`);
-        return parseField(await r.arrayBuffer(), r.headers.get("X-Field-Shape"));
+        if (!r.ok) throw new ApiError(r.status, `validation → ${r.status}`);
+        return r.json() as Promise<Validation>;
       }),
-    validation: async (id) => {
-      const r = await fetch(apiUrl(`/api/runs/${enc(id)}/validation`));
-      if (r.status === 404) return null;
-      if (!r.ok) throw new ApiError(r.status, `validation → ${r.status}`);
-      return r.json() as Promise<Validation>;
-    },
     report: (id) => maybeJson<Report>(apiUrl(`/api/runs/${enc(id)}/report`)),
     headToHead: (id) => maybeJson<HeadToHead>(apiUrl(`/api/runs/${enc(id)}/head-to-head`)),
     motion: async (id, i) => {
