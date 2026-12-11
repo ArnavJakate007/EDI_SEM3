@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { BrutalButton, cx } from "./brutal";
 
+import { Icon } from "./Icon";
 type Props = {
   open: boolean;
   onClose: () => void;
@@ -59,7 +60,7 @@ export function Overlay({ open, onClose, title, variant, children }: Props) {
       >
         <div className="overlay__head">
           <h2 id={titleId} className="brutal-panel__title">{title}</h2>
-          <BrutalButton size="sm" onClick={onClose} aria-label={`Close ${title}`}>✕</BrutalButton>
+          <BrutalButton size="sm" onClick={onClose} aria-label={`Close ${title}`}><Icon name="close" /></BrutalButton>
         </div>
         {children}
       </div>

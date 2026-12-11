@@ -19,6 +19,7 @@ import { drawStamp } from "../lib/stamp";
 import { SPEEDS, formatClock, formatTimestamp } from "../lib/playback";
 import { useFrameCache } from "../hooks/useFrameCache";
 
+import { Icon } from "./Icon";
 export type Series = "interpolated" | "original";
 export type HoverPoint = { lat: number; lon: number; x: number; y: number; width: number; height: number };
 
@@ -294,12 +295,12 @@ export function FramePlayer(props: Props) {
             tone={shownFrame?.synthetic ? "synthetic" : "default"}
           >
             {shownFrame?.synthetic
-              ? "SYNTHETIC · MODEL-GENERATED"
-              : held ? `OBSERVED · held from ${formatClock(shownFrame?.timestamp)}Z` : "OBSERVED"}
+              ? "Synthetic, model-generated"
+              : held ? `Observed, held from ${formatClock(shownFrame?.timestamp)}Z` : "Observed"}
           </BrutalBadge>
           {hasTruth && (
             <BrutalBadge className="player__badge player__badge--bc" tone="truth">
-              ◆ TRUTH (HELD OUT) AVAILABLE
+              <Icon name="diamond" />Truth (held out) available
             </BrutalBadge>
           )}
           {overlayNote && (
@@ -319,8 +320,8 @@ export function FramePlayer(props: Props) {
 
       <div className="player__controls">
         <div className="pill-group" role="group" aria-label="Transport">
-          <BrutalButton size="sm" onClick={() => onSeek("first")} aria-label="First frame (Home)">⏮</BrutalButton>
-          <BrutalButton size="sm" onClick={() => onStep(-1)} aria-label="Previous frame (Left arrow)">◀</BrutalButton>
+          <BrutalButton size="sm" onClick={() => onSeek("first")} aria-label="First frame (Home)"><Icon name="first" /></BrutalButton>
+          <BrutalButton size="sm" onClick={() => onStep(-1)} aria-label="Previous frame (Left arrow)"><Icon name="prev" /></BrutalButton>
           <BrutalButton
             id="play-toggle"
             tone="model"
@@ -328,10 +329,10 @@ export function FramePlayer(props: Props) {
             aria-label={playing ? "Pause (Space)" : "Play (Space)"}
             className="player__play"
           >
-            {playing ? "❚❚ Pause" : "▶ Play"}
+            <Icon name={playing ? "pause" : "play"} />{playing ? "Pause" : "Play"}
           </BrutalButton>
-          <BrutalButton size="sm" onClick={() => onStep(1)} aria-label="Next frame (Right arrow)">▶</BrutalButton>
-          <BrutalButton size="sm" onClick={() => onSeek("last")} aria-label="Last frame (End)">⏭</BrutalButton>
+          <BrutalButton size="sm" onClick={() => onStep(1)} aria-label="Next frame (Right arrow)"><Icon name="next" /></BrutalButton>
+          <BrutalButton size="sm" onClick={() => onSeek("last")} aria-label="Last frame (End)"><Icon name="last" /></BrutalButton>
         </div>
 
         <label className="player__speed">
@@ -376,7 +377,7 @@ export function FramePlayer(props: Props) {
       {overlay.kind === "flow" && winds && (
         <p className="small muted">
           {winds.length} wind vectors tracked from this frame, drawn at 1.5 px per m/s.
-          Compare them with NOAA's own in the Motion tab.
+          Compare them with NOAA’s own in the Motion tab.
         </p>
       )}
       {layer && (

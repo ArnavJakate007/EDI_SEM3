@@ -53,6 +53,7 @@ function CropCanvas({ source, region, hover, onHover }: {
       width={cw}
       height={ch}
       className="crop__canvas"
+      aria-label="Region crop; hover a pixel to read its values"
       onPointerMove={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         const x = region.x0 + Math.floor(((e.clientX - r.left) / r.width) * w);
@@ -80,11 +81,17 @@ export function CropModal({ region, onClose, crops, fields, bbox, width, height 
 
   return (
     <Overlay open onClose={onClose} title="Region inspector" variant="dialog">
-      <p className="mono small">
-        rows {region.y0}–{region.y1 - 1} · cols {region.x0}–{region.x1 - 1} ·{" "}
-        {region.x1 - region.x0}×{region.y1 - region.y0} px
-        {bbox && <> · {corner(region.x0, region.y0)} → {corner(region.x1 - 1, region.y1 - 1)}</>}
-      </p>
+      <dl className="crop__facts">
+        <div><dt>Rows</dt><dd className="num">{region.y0} to {region.y1 - 1}</dd></div>
+        <div><dt>Cols</dt><dd className="num">{region.x0} to {region.x1 - 1}</dd></div>
+        <div><dt>Size</dt><dd className="num">{region.x1 - region.x0}×{region.y1 - region.y0} px</dd></div>
+        {bbox && (
+          <div>
+            <dt>Corners</dt>
+            <dd className="num">{corner(region.x0, region.y0)} to {corner(region.x1 - 1, region.y1 - 1)}</dd>
+          </div>
+        )}
+      </dl>
 
       <div className="crop__grid">
         {crops.map((c) => (
@@ -97,9 +104,9 @@ export function CropModal({ region, onClose, crops, fields, bbox, width, height 
 
       <p className="mono small crop__hover" aria-live="off">
         {hover
-          ? `row ${hover.y} · col ${hover.x} — ` + series
+          ? `Row ${hover.y}, col ${hover.x}: ` + series
               .map(([name, f]) => `${name} ${f ? formatK(valueAt(f, hover.x, hover.y)) : "n/a"}`)
-              .join(" · ")
+              .join("; ")
           : "Hover a crop to read all three values at one pixel."}
       </p>
 

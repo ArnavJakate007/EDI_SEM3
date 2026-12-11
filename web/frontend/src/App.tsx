@@ -32,6 +32,7 @@ import {
   type PlayerAction,
 } from "./lib/playback";
 
+import { Icon } from "./components/Icon";
 /** Keys typed into these targets belong to the control, not the player. */
 function ownsKeys(target: EventTarget | null, key: string): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -352,7 +353,7 @@ export function App() {
           size="sm" className="analysis__toggle" aria-expanded={drawerOpen} aria-controls={`panel-${tab}`}
           onClick={() => setDrawerOpen((o) => !o)}
         >
-          {drawerOpen ? "▾ Collapse" : "▴ Expand"}
+          <Icon name={drawerOpen ? "collapse" : "expand"} />{drawerOpen ? "Collapse" : "Expand"}
         </BrutalButton>
       </div>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="analysis__panel" hidden={!drawerOpen}>
@@ -384,24 +385,24 @@ export function App() {
         {layout !== "mobile" && !focus && (
           <nav className="rail" aria-label="Workspace tools">
             <BrutalButton size="sm" className="rail__btn" onClick={() => setRunsOpen(true)} aria-haspopup="dialog" title="Runs, sensor filter and run statistics">
-              <span aria-hidden="true">☰</span><span className="rail__label">Runs</span>
+              <Icon name="runs" /><span className="rail__label">Runs</span>
             </BrutalButton>
             <BrutalButton size="sm" className="rail__btn" pressed={inspectorOpen} onClick={() => setInspectorOpen((o) => !o)} title="Frame inspector, map and run details">
-              <span aria-hidden="true">◧</span><span className="rail__label">Frame</span>
+              <Icon name="frame" /><span className="rail__label">Frame</span>
             </BrutalButton>
             <BrutalButton size="sm" className="rail__btn" onClick={() => setExportOpen(true)} aria-haspopup="dialog" disabled={!manifest} title="Export frames, run and animations">
-              <span aria-hidden="true">⤓</span><span className="rail__label">Export</span>
+              <Icon name="download" /><span className="rail__label">Export</span>
             </BrutalButton>
             <BrutalButton size="sm" className="rail__btn" onClick={() => { setTab("monitor"); setDrawerOpen(true); }} title="System monitor">
-              <span aria-hidden="true">◉</span><span className="rail__label">Monitor</span>
+              <Icon name="monitor" /><span className="rail__label">Monitor</span>
             </BrutalButton>
             <BrutalButton size="sm" className="rail__btn" onClick={() => setFocus(true)} title="Focus mode (F): stage and ribbon only">
-              <span aria-hidden="true">⛶</span><span className="rail__label">Focus</span>
+              <Icon name="focus" /><span className="rail__label">Focus</span>
             </BrutalButton>
           </nav>
         )}
         {focus && (
-          <BrutalButton size="sm" className="focus-exit" onClick={() => setFocus(false)}>✕ Exit focus (F)</BrutalButton>
+          <BrutalButton size="sm" className="focus-exit" onClick={() => setFocus(false)}><Icon name="close" />Exit focus (F)</BrutalButton>
         )}
 
         <main id="main" className="shell__main">

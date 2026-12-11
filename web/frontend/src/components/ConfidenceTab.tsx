@@ -73,8 +73,8 @@ export function ConfidenceTab({ manifest, shown, validation, runs, onRun }: Prop
             </dl>
             <p className="small muted">
               Turn on the σ overlay in the player to see where the model is unsure. The
-              uncertainty should concentrate where the solution is genuinely ambiguous —
-              growing or shearing convection — not spread evenly over the scene.
+              uncertainty should concentrate where the solution is genuinely ambiguous
+              (growing or shearing convection), not spread evenly over the scene.
             </p>
           </>
         ) : (

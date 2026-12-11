@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BrutalBadge, BrutalButton, BrutalCard, BrutalSelect } from "./brutal";
 import { api, type ExportJob, type Manifest } from "../lib/api";
 
+import { Icon } from "./Icon";
 type Props = {
   manifest: Manifest;
   shown: number;
@@ -59,18 +60,18 @@ export function ExportPanel({ manifest, shown, recording, canRecord, onRecord }:
       <p className="label">This frame</p>
       <div className="pill-group">
         <BrutalButton size="sm" href={api.frameDownloadUrl(manifest.run_id, shown)} download>
-          ⤓ .nc
+          <Icon name="download" />.nc
         </BrutalButton>
         <BrutalButton size="sm" href={api.frameUrl(manifest.run_id, shown)} download>
-          ⤓ .png
+          <Icon name="download" />.png
         </BrutalButton>
       </div>
 
       <p className="label">Whole run</p>
       <div className="pill-group">
-        <BrutalButton size="sm" href={api.downloadUrl(manifest.run_id)} download>⤓ .nc</BrutalButton>
+        <BrutalButton size="sm" href={api.downloadUrl(manifest.run_id)} download><Icon name="download" />.nc</BrutalButton>
         <BrutalButton size="sm" href={api.animationUrl(manifest.run_id, "interpolated", "webp")} download>
-          ⤓ .webp
+          <Icon name="download" />.webp
         </BrutalButton>
         <BrutalButton
           size="sm"
@@ -79,7 +80,7 @@ export function ExportPanel({ manifest, shown, recording, canRecord, onRecord }:
           disabled={!canRecord && !recording}
           title="Records the player canvas to WebM while it plays through the run"
         >
-          {recording ? "■ Recording…" : "● Record .webm"}
+          <Icon name={recording ? "stop" : "record"} />{recording ? "Recording…" : "Record .webm"}
         </BrutalButton>
       </div>
 
@@ -93,7 +94,7 @@ export function ExportPanel({ manifest, shown, recording, canRecord, onRecord }:
             onChange={(e) => setStart(Math.min(Number(e.target.value), end))}
           />
         </label>
-        <span aria-hidden="true">→</span>
+        <span className="muted">to</span>
         <label>
           <span className="sr-only">Last frame</span>
           <input
@@ -126,7 +127,7 @@ export function ExportPanel({ manifest, shown, recording, canRecord, onRecord }:
           </p>
           {job.state === "done" && (
             <BrutalButton size="sm" tone="success" href={api.exportDownloadUrl(job.job_id)} download>
-              ⤓ {job.filename}
+              <Icon name="download" />{job.filename}
             </BrutalButton>
           )}
           {job.state === "failed" && <BrutalBadge tone="critical">failed</BrutalBadge>}

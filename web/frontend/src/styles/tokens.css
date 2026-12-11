@@ -1,21 +1,24 @@
 /*
- * Isotherm design tokens (built on the Phase 1A Midnight Atmosphere token architecture).
+ * Midnight tokens: a space-at-night instrument. Deep midnight blue to every edge,
+ * cool white ink, one azure signal, square-cut surfaces in lightness steps.
+ * Values are Hallmark's Midnight theme (OKLCH), stored as hex because
+ * accessibility.test.ts reads this file and measures every pairing.
  *
  * Two layers, deliberately kept apart:
  *
  *  1. INTERFACE tokens (--bg, --surface, --text, --accent ...): chrome only. The
- *     accent is neutral ice-white (dark) / deep steel-blue (light). It never marks
+ *     accent is azure moonlight (dark) / deep midnight blue (light). It never marks
  *     a scientific state.
  *  2. SEMANTIC DATA tokens (--c-*): each one has exactly one scientific meaning.
  *     Synthetic frame, held-out truth, model advantage, Farneback advantage,
  *     "about equal", critical error. Nothing else may borrow them; pair them with
- *     text, a dash pattern or an icon -- never colour alone.
+ *     text, a dash pattern or an icon, never colour alone.
  *
- * Theme structure (unchanged from the previous system, so useTheme keeps working):
- * :root is the light set; the dark set is declared twice, because
- * `:root[data-theme="dark"], @media (...) {}` is not valid CSS -- once for an
- * explicit dark choice, once for the system preference when no explicit light
- * choice was made. accessibility.test.ts asserts the two copies stay identical.
+ * Theme structure: :root is the light set (moonlit paper); the dark set is
+ * declared twice, because `:root[data-theme="dark"], @media (...) {}` is not valid
+ * CSS: once for an explicit dark choice, once for the system preference when no
+ * explicit light choice was made. accessibility.test.ts asserts the two copies
+ * stay identical. Dark is the default (useTheme) and the landing page forces it.
  *
  * Contrast contract (checked against this very file by accessibility.test.ts):
  *   - text, muted text, text on accent / semantic fills: WCAG AA 4.5:1
@@ -23,76 +26,81 @@
  *   - --divider (decorative panel separators):            exempt, intentionally soft
  *   - semantic data colours:                              4.5:1 on --surface, and
  *     pairwise distinguishable under protan/deutan/tritan simulation.
- *
- * Retired: the old --model / --baseline / --header-bg accents. --model meant three
- * unrelated things (UI accent, the model's data series, "synthetic frame"); each
- * consumer was migrated to the token for the meaning it actually had. The landing
- * page defines its own --model locally (landing.css) and is unaffected.
  */
 
 :root {
-  /* surfaces: layered blue-grey */
-  --bg: #F3F1EB;
-  --surface: #FFFFFF;
-  --surface-2: #F8F7F3;
+  /* surfaces: moonlit paper, tinted toward the midnight hue */
+  --bg: #EBEFF4;
+  --surface: #F8FAFD;
+  --surface-2: #E1E7EE;
   /* the thermal stage stays dark in both themes: image readability is a scientific
      requirement, not a theming choice */
-  --stage-bg: #05080F;
+  --stage-bg: #01020B;
   --header-bg: var(--surface-2);
 
   /* structure */
-  --divider: #DCD8CE;                      /* decorative separators between panels */
-  --border: #857F72;                       /* controls and indicators: >= 3:1 */
+  --divider: #CBD2DC;
+  --border: #6A7586;
   --border-width: 1px;
   --border-width-heavy: 2px;
   --focus-width: 2px;
-  --radius-sm: 8px;
-  --radius-control: 10px;
-  --radius-md: 12px;
-  --radius-pill: 999px;                    /* the landing page still uses it */
-  --shadow: 0 1px 2px rgba(20, 26, 38, 0.08), 0 4px 14px rgba(20, 26, 38, 0.07);
-  --shadow-sm: 0 1px 2px rgba(15, 37, 54, 0.10);
-  --shadow-lg: 0 2px 4px rgba(15, 37, 54, 0.08), 0 12px 28px rgba(15, 37, 54, 0.10);
+  --radius-sm: 0;
+  --radius-control: 0;
+  --radius-md: 0;
+  --radius-pill: 0;
+  --shadow: 0 1px 2px rgba(11, 21, 42, 0.08), 0 8px 20px -8px rgba(11, 21, 42, 0.14);
+  --shadow-sm: 0 1px 2px rgba(11, 21, 42, 0.08);
+  --shadow-lg: 0 2px 4px rgba(11, 21, 42, 0.08), 0 24px 48px -24px rgba(11, 21, 42, 0.30);
 
   /* text */
-  --text: #141A26;
-  --text-muted: #525B69;
+  --text: #0B152A;
+  --text-muted: #4A5669;
   --header-text: var(--text);
 
   /* interface accent -- neutral, never a data state */
-  --accent: #1F3A5A;                       /* primary fills, selected state */
-  --on-accent: #FFFFFF;
-  --accent-steel: #3C5E8C;                 /* non-text accent: range fill, progress, bars */
-  --accent-soft: #E3E8F0;                  /* highlighted table cell, hover wash */
+  --accent: #182C53;
+  --on-accent: #F1F6FA;
+  --accent-steel: #236292;
+  --accent-soft: #CEE1F1;
+  --focus: #182C53;
 
   /* UI status (not scientific state) */
   --success: #2F7D32;
   --warning: #A8501F;
-  --on-status: #FFFFFF;
+  --on-status: #F8FAFD;
 
   /* semantic data colours -- one meaning each */
-  --c-synthetic: #1F7B97;                  /* synthetic (model-generated) frame */
-  --c-truth: #896F24;                      /* held-out truth */
-  --c-model-advantage: #1E654D;            /* model has the lower error */
-  --c-baseline-advantage: #8242C2;         /* Farneback has the lower error */
-  --c-neutral: #5E6670;                    /* approximately equal / missing */
-  --c-critical: #AC302B;                   /* critical error / alert */
-  --c-reference: var(--text);              /* NOAA operational reference winds */
-  --on-c: #FFFFFF;                         /* text on a semantic fill */
-  --critical: var(--c-critical);           /* compatibility alias */
+  --c-synthetic: #1F7B97;
+  --c-truth: #896F24;
+  --c-model-advantage: #1E654D;
+  --c-baseline-advantage: #8242C2;
+  --c-neutral: #5E6670;
+  --c-critical: #AC302B;
+  --c-reference: var(--text);
+  --on-c: #F8FAFD;
+  --critical: var(--c-critical);
 
   /* map (Natural Earth vector basemap) */
-  --map-ocean: #CFE3EE;
-  --map-land: #F4F8FA;
-  --map-line: #5B7589;
+  --map-ocean: #C9DAE7;
+  --map-land: #EFF2F6;
+  --map-line: #586B80;
 
-  /* type */
-  --font-display: "Space Grotesk", "Archivo", "Arial Black", system-ui, sans-serif;
-  --font-heading: "Inter Tight", "Inter", system-ui, sans-serif;
-  --font-body: "Inter", "Work Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* overlays, scrims, and the moonlight duotone (photographs run from --bg to
+     --moon-ink, so their shadows are the night and their highlights the moon) */
+  --scrim: rgba(1, 2, 11, 0.72);
+  --hairline-on-photo: rgba(231, 240, 249, 0.08);
+  --moon-ink: #BDDCF7;
+
+  /* type: one family at two widths, plus mono for code and measured figures */
+  --font-display: "Mona Sans Variable", "Mona Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-display);
+  --font-body: var(--font-display);
   --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --display-weight: 300;
+  --display-stretch: 125%;
+  --tracking-display: -0.015em;
 
-  /* spacing: 8px base */
+  /* spacing: 8px base (the app's names) */
   --space-1: 8px;
   --space-2: 16px;
   --space-3: 24px;
@@ -103,70 +111,126 @@
   color-scheme: light;
 }
 
+/* Hallmark's shared scale: sizes, motion, the page container, z levels */
+:root {
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem);
+  --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem);
+  --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem);
+  --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+  --container: 1440px;
+  --page-gutter: 64px;
+  --gap-columns: 32px;
+  --section-gap-s: 120px;
+  --section-gap: 144px;
+  --section-gap-l: 176px;
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+}
+
 @media (min-width: 640px) {
   :root { --gutter: 24px; }
+}
+
+@media (max-width: 60rem) {
+  :root { --page-gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; }
+}
+
+@media (max-width: 40rem) {
+  :root { --page-gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; }
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0B1020;
-    --surface: #121A2B;
-    --surface-2: #1A2438;
-    --divider: #24314A;
-    --border: #6B7DA0;
-    --shadow: 0 1px 2px rgba(2, 8, 14, 0.45), 0 6px 18px rgba(2, 8, 14, 0.30);
-    --shadow-sm: 0 1px 2px rgba(2, 8, 14, 0.45);
-    --shadow-lg: 0 2px 4px rgba(2, 8, 14, 0.40), 0 14px 32px rgba(2, 8, 14, 0.38);
-    --text: #E8EDF4;
-    --text-muted: #9AA8BD;
-    --accent: #CFE0EE;
-    --on-accent: #0B1020;
-    --accent-steel: #8FA6C8;
-    --accent-soft: #263553;
+    --surface: #09142B;
+    --surface-2: #121E39;
+    --stage-bg: #01020B;
+    --divider: #202E4C;
+    --border: #6A82A4;
+    --shadow: 0 1px 2px rgba(1, 2, 11, 0.5), 0 12px 28px -12px rgba(1, 2, 11, 0.7);
+    --shadow-sm: 0 1px 2px rgba(1, 2, 11, 0.5);
+    --shadow-lg: 0 2px 4px rgba(1, 2, 11, 0.45), 0 24px 48px -24px rgba(1, 2, 11, 0.7);
+    --text: #E7F0F9;
+    --text-muted: #9EB0C8;
+    --accent: #6BCBF7;
+    --on-accent: #040C22;
+    --accent-steel: #428FBA;
+    --accent-soft: #153758;
+    --focus: #6BDAFF;
     --success: #9ED882;
     --warning: #E58A5A;
-    --on-status: #0B1020;
+    --on-status: #040C22;
     --c-synthetic: #6EDEE8;
     --c-truth: #DBB26D;
     --c-model-advantage: #70C89C;
     --c-baseline-advantage: #B38BD6;
     --c-neutral: #808E9F;
     --c-critical: #CE7669;
-    --on-c: #0B1020;
-    --map-ocean: #0C1B30;
-    --map-land: #1C2B45;
-    --map-line: #8FA6C8;
+    --on-c: #040C22;
+    --map-ocean: #040E25;
+    --map-land: #1F2E44;
+    --map-line: #7695B6;
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
   --bg: #0B1020;
-  --surface: #121A2B;
-  --surface-2: #1A2438;
-  --divider: #24314A;
-  --border: #6B7DA0;
-  --shadow: 0 1px 2px rgba(2, 8, 14, 0.45), 0 6px 18px rgba(2, 8, 14, 0.30);
-  --shadow-sm: 0 1px 2px rgba(2, 8, 14, 0.45);
-  --shadow-lg: 0 2px 4px rgba(2, 8, 14, 0.40), 0 14px 32px rgba(2, 8, 14, 0.38);
-  --text: #E8EDF4;
-  --text-muted: #9AA8BD;
-  --accent: #CFE0EE;
-  --on-accent: #0B1020;
-  --accent-steel: #8FA6C8;
-  --accent-soft: #263553;
+  --surface: #09142B;
+  --surface-2: #121E39;
+  --stage-bg: #01020B;
+  --divider: #202E4C;
+  --border: #6A82A4;
+  --shadow: 0 1px 2px rgba(1, 2, 11, 0.5), 0 12px 28px -12px rgba(1, 2, 11, 0.7);
+  --shadow-sm: 0 1px 2px rgba(1, 2, 11, 0.5);
+  --shadow-lg: 0 2px 4px rgba(1, 2, 11, 0.45), 0 24px 48px -24px rgba(1, 2, 11, 0.7);
+  --text: #E7F0F9;
+  --text-muted: #9EB0C8;
+  --accent: #6BCBF7;
+  --on-accent: #040C22;
+  --accent-steel: #428FBA;
+  --accent-soft: #153758;
+  --focus: #6BDAFF;
   --success: #9ED882;
   --warning: #E58A5A;
-  --on-status: #0B1020;
+  --on-status: #040C22;
   --c-synthetic: #6EDEE8;
   --c-truth: #DBB26D;
   --c-model-advantage: #70C89C;
   --c-baseline-advantage: #B38BD6;
   --c-neutral: #808E9F;
   --c-critical: #CE7669;
-  --on-c: #0B1020;
-  --map-ocean: #0C1B30;
-  --map-land: #1C2B45;
-  --map-line: #8FA6C8;
+  --on-c: #040C22;
+  --map-ocean: #040E25;
+  --map-land: #1F2E44;
+  --map-line: #7695B6;
   color-scheme: dark;
 }

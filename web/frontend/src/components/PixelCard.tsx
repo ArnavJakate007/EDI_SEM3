@@ -3,6 +3,7 @@ import type { FieldSet } from "../hooks/useFields";
 import { formatK, valueAt } from "../lib/fields";
 import { formatLatLon } from "../lib/geo";
 
+import { Icon } from "./Icon";
 type Props = {
   x: number;
   y: number;
@@ -29,7 +30,7 @@ export function PixelCard({ x, y, lat, lon, fields, left, top, onClose }: Props)
     <div className="pixel-card brutal-card" style={{ left, top }} role="dialog" aria-label="Pixel values">
       <div className="pixel-card__head">
         <span className="mono small">row {y} · col {x}</span>
-        <BrutalButton size="sm" onClick={onClose} aria-label="Close pixel readout">✕</BrutalButton>
+        <BrutalButton size="sm" onClick={onClose} aria-label="Close pixel readout"><Icon name="close" /></BrutalButton>
       </div>
       {lat !== null && lon !== null && <p className="mono small">{formatLatLon(lat, lon)}</p>}
       <dl className="kv kv--tight">

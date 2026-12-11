@@ -14,6 +14,7 @@ import { ERROR_MAX_K } from "../lib/overlay";
 import { formatClock } from "../lib/playback";
 import { fitView, zoomAt, type View } from "../lib/view";
 
+import { Icon } from "./Icon";
 type Props = {
   manifest: Manifest;
   shown: number;
@@ -120,9 +121,9 @@ export function ErrorTab({ manifest, shown, validation, validationLoaded, runs, 
   const navigator = (
     <div className="pill-group" role="group" aria-label="Frames with ground truth">
       <BrutalButton size="sm" disabled={prevTruth === undefined}
-        onClick={() => prevTruth !== undefined && onSeek(prevTruth)}>◀ Prev truth</BrutalButton>
+        onClick={() => prevTruth !== undefined && onSeek(prevTruth)}><Icon name="prev" />Prev truth</BrutalButton>
       <BrutalButton size="sm" disabled={nextTruth === undefined}
-        onClick={() => nextTruth !== undefined && onSeek(nextTruth)}>Next truth ▶</BrutalButton>
+        onClick={() => nextTruth !== undefined && onSeek(nextTruth)}>Next truth<Icon name="next" /></BrutalButton>
       <span className="mono small">{truthFrames.length} frames with truth</span>
     </div>
   );
@@ -176,9 +177,9 @@ export function ErrorTab({ manifest, shown, validation, validationLoaded, runs, 
             </BrutalButton>
           </div>
           <div className="pill-group" role="group" aria-label="Tool">
-            <BrutalButton size="sm" pressed={tool === "pan"} onClick={() => setTool("pan")}>✥ Pan</BrutalButton>
-            <BrutalButton size="sm" pressed={tool === "select"} onClick={() => setTool("select")}>⬚ Select region</BrutalButton>
-            <BrutalButton size="sm" pressed={tool === "inspect"} onClick={() => setTool("inspect")}>⌖ Inspect pixel</BrutalButton>
+            <BrutalButton size="sm" pressed={tool === "pan"} onClick={() => setTool("pan")}><Icon name="pan" />Pan</BrutalButton>
+            <BrutalButton size="sm" pressed={tool === "select"} onClick={() => setTool("select")}><Icon name="select" />Select region</BrutalButton>
+            <BrutalButton size="sm" pressed={tool === "inspect"} onClick={() => setTool("inspect")}><Icon name="inspect" />Inspect pixel</BrutalButton>
           </div>
           <div className="pill-group" role="group" aria-label="Zoom">
             <BrutalButton size="sm" aria-label="Zoom out"

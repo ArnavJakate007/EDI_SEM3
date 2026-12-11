@@ -151,7 +151,7 @@ export function MotionTab({ manifest, shown, bbox, theme, onSeek }: Props) {
         <p className="small muted">
           All three are tracked the same way, on the regridded 4 km field with no height
           assignment, so each is slower than the operational product. The comparison between
-          them is the result: it says how much of a real observation's wind information the
+          them is the result: it says how much of a real observation’s wind information the
           synthetic frame carries.
         </p>
       </BrutalPanel>

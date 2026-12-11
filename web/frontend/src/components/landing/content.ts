@@ -1,5 +1,4 @@
 export interface StoryCopy {
-  eyebrow: string;
   headline: string;
   body: string;
 }
@@ -35,12 +34,11 @@ export const HERO_STATS: HeroStat[] = [
 // live uncertainty heatmap, both pulling real data from this project's own
 // runs. Mixing the two categories on the hero would misrepresent a stock
 // photo as model evidence.
-export const HERO_IMAGE_CREDIT = "Earth from Apollo 17, NASA (1972, public domain) — illustrative, not a SATTSR observation";
+export const HERO_IMAGE_CREDIT = "Earth from Apollo 17 (1972), turning on NASA's Blue Marble cloud map (2002), both NASA, public domain — illustrative, not a SATTSR observation";
 export const HERO_CTA_LABEL = "Explore the reconstruction";
 
 // ---------------------------------------------------------- featured research
 export const FEATURED_RESEARCH_INTRO = {
-  eyebrow: "Featured research",
   headline: "When the next observation arrives, the event may have already changed.",
 };
 
@@ -81,7 +79,6 @@ export const GROUND_PHOTO_DISCLAIMER =
 // reconstruction experience (scrubbing, playback, original/interpolated
 // switching) lives in the dashboard, not as a second video player here.
 export const OBSERVATION_GAP: StoryCopy = {
-  eyebrow: "The observation gap",
   headline: "Between these two real frames, ten minutes of weather went unseen.",
   body: "Geostationary sensors observe on a fixed schedule. Whatever happens between passes isn't directly observed.",
 };
@@ -99,7 +96,6 @@ export interface ArchNode {
 }
 
 export const ARCHITECTURE_INTRO: StoryCopy = {
-  eyebrow: "Inside the model",
   headline: "Not just interpolation. A measured reconstruction pipeline.",
   body: "Click a stage to see what it actually does.",
 };
@@ -131,7 +127,6 @@ export const ARCHITECTURE_STATS: HeroStat[] = [
 
 // ------------------------------------------------------------------ evidence
 export const EVIDENCE_INTRO: StoryCopy = {
-  eyebrow: "The evidence",
   headline: "An impressive image isn't proof.",
   body: "Four chapters: reconstruction performance, model efficiency, uncertainty, and independent validation.",
 };
@@ -194,7 +189,6 @@ export interface ResearchFinding {
 }
 
 export const RESEARCH_INTRO: StoryCopy = {
-  eyebrow: "Beyond the numbers",
   headline: "Science is also knowing what didn't work.",
   body: "Select a finding.",
 };
@@ -267,7 +261,6 @@ export interface Limitation {
 }
 
 export const LIMITATIONS_INTRO: StoryCopy = {
-  eyebrow: "Mission boundary",
   headline: "What we know. What remains unknown.",
   body: "A research-status matrix, not a footnote disclaimer.",
 };

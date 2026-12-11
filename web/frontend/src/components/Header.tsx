@@ -2,6 +2,7 @@ import { BrutalButton, BrutalSelect } from "./brutal";
 import type { RunSummary } from "../lib/api";
 import type { ThemeChoice } from "../hooks/useTheme";
 
+import { Icon } from "./Icon";
 export type Mode = "research" | "ops";
 
 type Props = {
@@ -31,7 +32,7 @@ export function Header(props: Props) {
       <div className="app-header__controls">
         {compact && (
           <BrutalButton size="sm" onClick={onOpenRuns} aria-haspopup="dialog">
-            ☰ Runs
+            <Icon name="runs" />Runs
           </BrutalButton>
         )}
         <label className="app-header__run">
@@ -68,7 +69,7 @@ export function Header(props: Props) {
         )}
 
         <BrutalButton size="sm" onClick={onCycleTheme} aria-label={`Theme: ${THEME_LABEL[theme]}. Change theme`}>
-          ◐ {THEME_LABEL[theme]}
+          <Icon name="theme" />{THEME_LABEL[theme]}
         </BrutalButton>
       </div>
     </header>

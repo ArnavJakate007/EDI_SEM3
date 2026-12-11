@@ -1,51 +1,48 @@
 /*
- * Shared UI primitives (Midnight Atmosphere). Every card, panel, button and badge
- * in the app is one of these classes; nothing else sets its own border or shadow.
+ * Shared UI primitives in the Midnight system. Every card, panel, button and badge
+ * in the app is one of these classes; nothing else sets its own surface.
  *
- * The `brutal-*` class names are kept on purpose -- they are the components'
- * public styling hooks -- but the look is now soft: 1px outlines, restrained
- * radii, low-contrast shadows. Two border colours, used deliberately:
- *   --divider  decorative panel edges (cards, panels): intentionally quiet
+ * The `brutal-*` class names are kept on purpose (they are the components' public
+ * styling hooks and the tests read them), but the look is Midnight's: square cuts,
+ * depth by a step of lightness rather than an outline, one azure signal.
+ *   --divider  quiet seams
  *   --border   anything that identifies a control or state: held to 3:1
  *
- * Press feedback: hover brightens and lifts the shadow slightly; active settles
- * 1px down. Only filter, transform and box-shadow change, none of which triggers
- * layout.
+ * Press feedback: hover steps the surface one lightness up; active settles 1px
+ * down. Only colour and transform change, neither of which triggers layout.
  */
 
-.brutal-card,
-.brutal-panel,
-.brutal-button,
-.brutal-badge {
-  border: var(--border-width) solid var(--divider);
+/* ------------------------------------------------------------------ card / panel */
+
+.brutal-panel {
+  min-width: 0;
+  padding: var(--space-md);
+  border: 0;
   background: var(--surface);
   color: var(--text);
 }
 
-/* ------------------------------------------------------------------ card / panel */
-
 .brutal-card {
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  padding: var(--space-2);
   min-width: 0;
+  padding: var(--space-md);
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text);
 }
 
-.brutal-panel {
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow);
-  padding: var(--space-2);
-  min-width: 0;
-}
+/* A card set straight on the page ground (not inside a panel) steps up from it. */
+.overlay__dialog > .brutal-card,
+.shell__inspector > .brutal-card { background: var(--surface); color: var(--text); }
 
 .brutal-card__title,
 .brutal-panel__title {
-  margin: 0 0 var(--space-1);
+  margin: 0 0 var(--space-xs);
   font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: 17px;
+  font-weight: 500;
+  font-size: 18px;
   line-height: 1.2;
   letter-spacing: 0;
+  text-wrap: balance;
 }
 
 .brutal-panel__head {
@@ -53,8 +50,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-1);
-  margin-bottom: var(--space-2);
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
 }
 
 .brutal-panel__head .brutal-panel__title { margin: 0; }
@@ -66,43 +63,43 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  border-radius: var(--radius-control);
+  gap: var(--space-xs);
+  border: var(--border-width) solid var(--border);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
   font-family: var(--font-body);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
 }
 
-/* Controls carry the 3:1 outline; badges are labels, so they keep the soft one. */
 .brutal-button {
-  min-height: 40px;
-  padding: 8px 16px;
-  font-size: 14px;
+  min-height: 36px;
+  padding: var(--space-xs) var(--space-md);
+  font-size: var(--text-sm);
   cursor: pointer;
   user-select: none;
-  border-color: var(--border);
-  box-shadow: var(--shadow-sm);
 }
 
 .brutal-button--sm {
   min-height: 32px;
-  padding: 6px 12px;
-  font-size: 13px;
+  padding: var(--space-2xs) var(--space-sm);
+  font-size: var(--text-sm);
 }
 
+/* Badges are labels, so they keep the soft seam. */
 .brutal-badge {
-  padding: 5px 10px;
+  padding: var(--space-2xs) var(--space-xs);
+  border-color: var(--divider);
   font-size: 12px;
-  letter-spacing: 0.03em;
-  border-radius: var(--radius-sm);
 }
 
 /* Fills. Every fill carries a text colour checked for AA against it. The semantic
    (--c-*) fills mean exactly one scientific thing each. */
 .brutal--inverted { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.brutal--header   { background: var(--surface-2); color: var(--text); }
+.brutal--header   { background: var(--surface); color: var(--text); }
 
 /* Legacy tone names, kept so component call sites need no change:
    "model" is the interface's primary action fill (it was never a data colour). */
@@ -122,41 +119,42 @@
 /* ------------------------------------------------------------ press interaction */
 
 .brutal-press {
-  transition: filter 120ms ease-out, transform 90ms ease-out, box-shadow 120ms ease-out;
+  transition: background-color var(--dur-micro) var(--ease-out), filter var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
 }
 
-.brutal-press:hover {
-  filter: brightness(1.08);
-  box-shadow: var(--shadow);
-}
+.brutal-press:hover { background-color: var(--surface-2); }
+.brutal-press.brutal--inverted:hover,
+.brutal-press.brutal--model:hover,
+.brutal-press.brutal--critical:hover,
+.brutal-press.brutal--success:hover,
+.brutal-press.brutal--baseline:hover { background-color: var(--focus); filter: none; }
+.brutal-press.brutal--critical:hover { background-color: var(--c-critical); filter: brightness(1.1); }
 
 .brutal-press:active,
-.brutal-press[data-pressing="true"] {
-  transform: translateY(1px);
-  box-shadow: none;
-}
+.brutal-press[data-pressing="true"] { transform: translateY(1px); }
 
 .brutal-press:disabled,
 .brutal-press[aria-disabled="true"] {
   cursor: not-allowed;
-  opacity: 1;
+  opacity: 0.55;
   background: var(--surface);
   color: var(--text-muted);
   border-color: var(--divider);
   filter: none;
   transform: none;
-  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .brutal-press { transition: none; }
+  .brutal-press:active,
+  .brutal-press[data-pressing="true"] { transform: none; }
 }
 
-/* Focus: a clear ring offset from the control -- visible without relying on colour. */
+/* Focus: a clear ring offset from the control, visible without relying on colour. */
 .brutal-button:focus-visible,
 .brutal-badge:focus-visible,
 .brutal-focus:focus-visible {
-  outline: var(--focus-width) solid var(--accent);
+  outline: var(--focus-width) solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -168,16 +166,16 @@
   max-width: 100%;
 }
 
-/* Chevron drawn with two borders -- no gradient, no image. */
+/* Chevron drawn with two borders: no gradient, no image. */
 .brutal-select-wrap::after {
   content: "";
   position: absolute;
-  right: 16px;
+  right: var(--space-md);
   top: 50%;
   width: 7px;
   height: 7px;
-  border-right: 2px solid var(--text);
-  border-bottom: 2px solid var(--text);
+  border-right: 1.5px solid var(--text);
+  border-bottom: 1.5px solid var(--text);
   transform: translateY(-70%) rotate(45deg);
   pointer-events: none;
 }
@@ -185,20 +183,21 @@
 .brutal-select {
   appearance: none;
   -webkit-appearance: none;
-  min-height: 40px;
+  min-height: 36px;
   width: 100%;
-  padding: 8px 40px 8px 14px;
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--radius-control);
-  box-shadow: var(--shadow-sm);
-  background: var(--surface);
+  padding: var(--space-xs) var(--space-xl) var(--space-xs) var(--space-sm);
+  border: var(--border-width) solid var(--text-muted);
+  border-radius: 0;
+  background: var(--bg);
   color: var(--text);
-  font: 600 14px/1 var(--font-body);
+  font: 500 var(--text-sm)/1 var(--font-body);
   text-overflow: ellipsis;
   cursor: pointer;
 }
 
 .brutal-select:focus-visible {
-  outline: var(--focus-width) solid var(--accent);
+  outline: var(--focus-width) solid var(--focus);
   outline-offset: 2px;
 }
+
+.brutal-select:disabled { opacity: 0.55; cursor: not-allowed; }

@@ -30,14 +30,13 @@ export function RegionComposition({
       data-region={region.place.toLowerCase()}
     >
       <div className="region-composition__meta">
-        <span className="region-composition__number mono">{region.number}</span>
         <h3>{region.place}</h3>
         <p className="region-composition__label">{region.label}</p>
-        <p className="region-composition__description muted">{region.description}</p>
+        <p className="region-composition__description">{region.description}</p>
       </div>
 
       <div className="region-composition__images">
-        <div className="region-composition__dominant">
+        <div className="region-composition__dominant moonlight">
           <AnimatePresence>
             <motion.img
               key={images[selected].src}
@@ -55,7 +54,7 @@ export function RegionComposition({
             <button
               key={images[i].src}
               type="button"
-              className="region-composition__thumb"
+              className="region-composition__thumb moonlight"
               onClick={() => setSelected(i)}
               aria-label={`Show photo: ${images[i].alt}`}
             >

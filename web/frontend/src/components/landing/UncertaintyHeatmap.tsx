@@ -19,6 +19,7 @@ type Status = "loading" | "ready" | "unavailable";
 export function UncertaintyHeatmap() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [status, setStatus] = useState<Status>("loading");
+  const [frameLoaded, setFrameLoaded] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,17 +61,25 @@ export function UncertaintyHeatmap() {
   return (
     <div className="evidence__uncertainty" data-status={status}>
       <div className="evidence__uncertainty-frame" style={{ aspectRatio: `${FRAME_W} / ${FRAME_H}` }}>
-        <img src={api.frameUrl(RUN_ID, FRAME_INDEX)} alt="Real GOES-19 synthetic frame, 2025-01-05 00:10 UTC" />
+        {frameLoaded && (
+          <img
+            src={api.frameUrl(RUN_ID, FRAME_INDEX)}
+            alt="Real GOES-19 synthetic frame, 2025-01-05 00:10 UTC"
+            width={FRAME_W}
+            height={FRAME_H}
+            onError={() => setFrameLoaded(false)}
+          />
+        )}
         <canvas ref={canvasRef} aria-hidden="true" />
         {status !== "ready" && (
-          <p className="evidence__uncertainty-status small">
+          <p className="evidence__uncertainty-status">
             {status === "loading"
               ? "Loading the model's real per-pixel σ field…"
-              : "Live σ field unavailable (backend unreachable) — figures below are still real."}
+              : "Live σ field unavailable (backend unreachable). The figures beside it are still real."}
           </p>
         )}
       </div>
-      <div className="evidence__uncertainty-legend mono small">
+      <div className="evidence__uncertainty-legend num">
         <span>0 K</span>
         <span className="evidence__uncertainty-legend-bar" style={{ background: `linear-gradient(90deg, ${legendStops})` }} />
         <span>{MAX_SIGMA_K} K σ</span>

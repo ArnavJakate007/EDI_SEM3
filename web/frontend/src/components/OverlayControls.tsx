@@ -3,6 +3,7 @@ import { BrutalButton, BrutalSelect } from "./brutal";
 import { COLORMAPS, type ColormapName } from "../lib/colormaps";
 import type { OverlayKind, OverlayState } from "../lib/overlay";
 
+import { Icon } from "./Icon";
 type Option = { id: OverlayKind; label: string; unavailable?: string };
 
 type Props = {
@@ -106,7 +107,7 @@ export function OverlayControls({
       </label>
 
       <BrutalButton size="sm" pressed={inspecting} onClick={() => onInspect(!inspecting)}>
-        ⌖ Pixel inspector
+        <Icon name="inspect" />Pixel inspector
       </BrutalButton>
     </div>
   );

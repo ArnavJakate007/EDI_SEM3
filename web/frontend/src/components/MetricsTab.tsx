@@ -243,7 +243,7 @@ export function MetricsTab({ summary, validation, runId, theme }: Props) {
               </BrutalButton>
             }
           >
-            <div className="chart-box"><canvas id="chart-overall" ref={overallChart.canvas} /></div>
+            <div className="chart-box"><canvas id="chart-overall" ref={overallChart.canvas} aria-hidden="true" /></div>
             <ChartData
               caption="Model versus baselines, overall"
               columns={METRIC_ORDER.filter((m) => m in (overall[methods[0]] ?? {}))}
@@ -273,7 +273,7 @@ export function MetricsTab({ summary, validation, runId, theme }: Props) {
           >
             <div className="chart-box">
               {categories.length ? (
-                <canvas id="chart-category" ref={categoryChart.canvas} />
+                <canvas id="chart-category" ref={categoryChart.canvas} aria-hidden="true" />
               ) : (
                 <p className="muted">No per-category breakdown in this report.</p>
               )}

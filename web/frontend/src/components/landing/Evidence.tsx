@@ -1,6 +1,4 @@
-import { motion } from "framer-motion";
 import frameA from "../../assets/landing/frame-a.jpg";
-import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
 import {
   EFFICIENCY_RESULT, EVIDENCE_INTRO, H1PRIME_NOTE, H1PRIME_RESULTS, UNCERTAINTY_RESULT,
   WIND_VALIDATION_NOTE, WIND_VALIDATION_STEPS,
@@ -60,7 +58,7 @@ function EfficiencyGauge() {
       <div className="evidence__gauge-track">
         <div className="evidence__gauge-fill" style={{ width: `${deltaPct}%` }} />
       </div>
-      <div className="evidence__gauge-labels mono">
+      <div className="evidence__gauge-labels num">
         <span>{EFFICIENCY_RESULT.measuredDeltaLabel} measured</span>
         <span>{EFFICIENCY_RESULT.nonInferiorityMarginLabel} margin</span>
       </div>
@@ -81,7 +79,7 @@ function ZSpreadScale() {
         <span className="evidence__scale-mark evidence__scale-mark--ideal" style={{ left: `${toPct(UNCERTAINTY_RESULT.zSpreadIdeal)}%` }} />
         <span className="evidence__scale-mark evidence__scale-mark--measured" style={{ left: `${toPct(UNCERTAINTY_RESULT.zSpreadValue)}%` }} />
       </div>
-      <div className="evidence__scale-labels mono small">
+      <div className="evidence__scale-labels num">
         <span>ideal {UNCERTAINTY_RESULT.zSpreadIdeal.toFixed(1)}</span>
         <span>measured {UNCERTAINTY_RESULT.zSpread}</span>
       </div>
@@ -90,64 +88,55 @@ function ZSpreadScale() {
 }
 
 export function Evidence() {
-  const reducedMotion = usePrefersReducedMotion();
-  const reveal = {
-    initial: reducedMotion ? false : { opacity: 0, y: 24 },
-    whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true, amount: 0.3 },
-  } as const;
-
   return (
     <section className="evidence">
-      <motion.div {...reveal}>
-        <p className="label">{EVIDENCE_INTRO.eyebrow}</p>
-        <h2>{EVIDENCE_INTRO.headline}</h2>
-        <p className="evidence__intro-body muted">{EVIDENCE_INTRO.body}</p>
-      </motion.div>
-
-      <div className="evidence__grid">
-        <motion.div className="evidence__module evidence__module--dominant" {...reveal}>
-          <img className="evidence__module-bg" src={frameA} alt="" aria-hidden="true" />
-          <h3>A. Reconstruction performance</h3>
-          <H1PrimeChart />
-          <p className="muted small">{H1PRIME_NOTE}</p>
-        </motion.div>
-
-        <div className="evidence__grid-pair">
-          <motion.div className="evidence__module" {...reveal}>
-            <h3>B. Model efficiency</h3>
-            <span className="evidence__module-headline">{EFFICIENCY_RESULT.headline}</span>
-            <span className="evidence__module-sub muted small">{EFFICIENCY_RESULT.sub}</span>
-            <EfficiencyGauge />
-            <p className="muted small">{EFFICIENCY_RESULT.ablation}</p>
-          </motion.div>
-
-          <motion.div className="evidence__module" {...reveal}>
-            <h3>D. Independent validation</h3>
-            <ol className="evidence__wind-steps">
-              {WIND_VALIDATION_STEPS.map((step, i) => (
-                <li key={step}>
-                  <span className="evidence__wind-step-chip">{step}</span>
-                  {i < WIND_VALIDATION_STEPS.length - 1 && <i className="evidence__wind-step-connector" aria-hidden="true" />}
-                </li>
-              ))}
-            </ol>
-            <p className="muted small">{WIND_VALIDATION_NOTE}</p>
-          </motion.div>
+      <div className="container">
+        <div className="section-head section-head--split">
+          <h2>{EVIDENCE_INTRO.headline}</h2>
+          <p className="lead muted">{EVIDENCE_INTRO.body}</p>
         </div>
 
-        <motion.div className="evidence__module evidence__module--dominant" {...reveal}>
-          <h3>C. Uncertainty estimation</h3>
-          <div className="evidence__uncertainty-layout">
-            <UncertaintyHeatmap />
-            <div>
-              <span className="evidence__module-headline">{UNCERTAINTY_RESULT.calibrationError}</span>
-              <span className="evidence__module-sub muted small">Calibration error</span>
-              <ZSpreadScale />
-              <p className="muted small">{UNCERTAINTY_RESULT.pixelCount}. {UNCERTAINTY_RESULT.note}</p>
+        <div className="evidence__grid">
+          <article className="evidence__module evidence__module--lead">
+            <h3>A. Reconstruction performance</h3>
+            <div className="evidence__lead-body">
+              <H1PrimeChart />
+              <img className="evidence__module-frame" src={frameA} alt="" aria-hidden="true" width={640} height={497} />
             </div>
-          </div>
-        </motion.div>
+            <p className="evidence__note">{H1PRIME_NOTE}</p>
+          </article>
+
+          <article className="evidence__module">
+            <h3>B. Model efficiency</h3>
+            <span className="evidence__module-headline figure">{EFFICIENCY_RESULT.headline}</span>
+            <span className="evidence__module-sub">{EFFICIENCY_RESULT.sub}</span>
+            <EfficiencyGauge />
+            <p className="evidence__note">{EFFICIENCY_RESULT.ablation}</p>
+          </article>
+
+          <article className="evidence__module">
+            <h3>D. Independent validation</h3>
+            <ol className="evidence__wind-steps">
+              {WIND_VALIDATION_STEPS.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            <p className="evidence__note">{WIND_VALIDATION_NOTE}</p>
+          </article>
+
+          <article className="evidence__module evidence__module--wide">
+            <h3>C. Uncertainty estimation</h3>
+            <div className="evidence__uncertainty-layout">
+              <UncertaintyHeatmap />
+              <div className="evidence__uncertainty-figures">
+                <span className="evidence__module-headline figure">{UNCERTAINTY_RESULT.calibrationError}</span>
+                <span className="evidence__module-sub">Calibration error</span>
+                <ZSpreadScale />
+                <p className="evidence__note">{UNCERTAINTY_RESULT.pixelCount}. {UNCERTAINTY_RESULT.note}</p>
+              </div>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
   );
