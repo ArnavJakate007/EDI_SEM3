@@ -17,6 +17,8 @@ type Props = {
   flowUnavailable: string | null;
   inspecting: boolean;
   onInspect: (on: boolean) => void;
+  /** The run's storm best track, drawn over whichever overlay is on. Absent: no storm. */
+  track?: { on: boolean; onToggle: (on: boolean) => void };
 };
 
 /**
@@ -26,7 +28,7 @@ type Props = {
  * the reason on the control itself.
  */
 export function OverlayControls({
-  state, onChange, errorUnavailable, varianceUnavailable, flowUnavailable, inspecting, onInspect,
+  state, onChange, errorUnavailable, varianceUnavailable, flowUnavailable, inspecting, onInspect, track,
 }: Props) {
   const options: Option[] = [
     { id: "none", label: "None" },
@@ -105,6 +107,12 @@ export function OverlayControls({
           ))}
         </BrutalSelect>
       </label>
+
+      {track && (
+        <BrutalButton size="sm" pressed={track.on} onClick={() => track.onToggle(!track.on)}>
+          Storm track
+        </BrutalButton>
+      )}
 
       <BrutalButton size="sm" pressed={inspecting} onClick={() => onInspect(!inspecting)}>
         <Icon name="inspect" />Pixel inspector

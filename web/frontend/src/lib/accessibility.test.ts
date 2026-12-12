@@ -71,6 +71,14 @@ describe("token contrast (WCAG 2.1 AA)", () => {
     }
   });
 
+  it.each(themes)("%s: the figure units (min, kt, hPa) on every surface", (_name, t) => {
+    // The ledger and storm brief set units in their own ink; it was the photo
+    // duotone's pale moon in both themes, unreadable on the light ground.
+    for (const ground of ["--bg", "--surface", "--surface-2"]) {
+      expect(ratio(t, "--text-unit", ground), `unit on ${ground}`).toBeGreaterThanOrEqual(AA_NORMAL);
+    }
+  });
+
   it.each(themes)("%s: header text on the header surface", (_name, t) => {
     // Was "header text on the lavender header"; the header is now an elevated
     // surface, and its text must still clear AA.
@@ -137,6 +145,13 @@ describe("non-text contrast (WCAG 1.4.11, 3:1)", () => {
     // accent fill, held to the same 4.5:1.
     for (const [, t] of themes) {
       expect(ratio(t, "--on-accent", "--accent")).toBeGreaterThanOrEqual(AA_NORMAL);
+    }
+  });
+
+  it.each(themes)("%s: a chosen toggle (tinted, azure edge) is legible and its edge visible", (_name, t) => {
+    expect(ratio(t, "--text", "--accent-soft")).toBeGreaterThanOrEqual(AA_NORMAL);
+    for (const ground of ["--accent-soft", "--surface", "--surface-2"]) {
+      expect(ratio(t, "--accent", ground), `edge on ${ground}`).toBeGreaterThanOrEqual(NON_TEXT);
     }
   });
 });
@@ -222,7 +237,7 @@ describe("contrast maths", () => {
 
   it("reads the real token blocks", () => {
     expect(LIGHT_OWN["--c-synthetic"]).toBe("#1F7B97");
-    expect(DARK["--bg"]).toBe("#0B1020");
+    expect(DARK["--bg"]).toBe("#05070C");
     expect(DARK["--c-truth"]).toBe("#DBB26D");
   });
 

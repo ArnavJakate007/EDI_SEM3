@@ -34,13 +34,24 @@
 .overlay__dialog > .brutal-card,
 .shell__inspector > .brutal-card { background: var(--surface); color: var(--text); }
 
-.brutal-card__title,
+/* Panel titles are heads, in the wide cut; card titles are item titles, at the
+   normal width and 500, as Midnight sets them. */
 .brutal-panel__title {
   margin: 0 0 var(--space-xs);
   font-family: var(--font-heading);
-  font-weight: 500;
-  font-size: 18px;
+  font-weight: 400;
+  font-stretch: var(--display-stretch);
+  font-size: var(--text-lg);
   line-height: 1.2;
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+.brutal-card__title {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: var(--text-md);
+  line-height: 1.25;
   letter-spacing: 0;
   text-wrap: balance;
 }
@@ -98,7 +109,9 @@
 
 /* Fills. Every fill carries a text colour checked for AA against it. The semantic
    (--c-*) fills mean exactly one scientific thing each. */
-.brutal--inverted { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+/* Inverted is the chosen segment: filled ink, as Midnight draws a segmented choice.
+   Azure is kept for the one primary action (the "model" tone below). */
+.brutal--inverted { background: var(--text); color: var(--bg); border-color: var(--text); }
 .brutal--header   { background: var(--surface); color: var(--text); }
 
 /* Legacy tone names, kept so component call sites need no change:
@@ -123,7 +136,22 @@
 }
 
 .brutal-press:hover { background-color: var(--surface-2); }
-.brutal-press.brutal--inverted:hover,
+.brutal-press.brutal--inverted:hover { background-color: var(--moon-ink); filter: none; }
+
+/* A chosen toggle or radio segment is tinted, not filled: a row of solid white
+   pills shouted louder than the one primary action, Play. The tint and the azure
+   edge carry the state; aria-pressed / aria-checked carry it for assistive tech.
+   :where() keeps this at the plain class's weight, so the tab bar and the rail,
+   which draw their own selected state, still win. */
+.brutal--inverted:where([aria-pressed="true"], [aria-checked="true"]) {
+  background: var(--accent-soft);
+  color: var(--text);
+  border-color: var(--accent);
+}
+.brutal-press.brutal--inverted:where([aria-pressed="true"], [aria-checked="true"]):hover {
+  background-color: var(--accent-soft);
+  border-color: var(--text);
+}
 .brutal-press.brutal--model:hover,
 .brutal-press.brutal--critical:hover,
 .brutal-press.brutal--success:hover,

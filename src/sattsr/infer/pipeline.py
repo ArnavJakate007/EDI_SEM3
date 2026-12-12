@@ -56,6 +56,9 @@ class RunManifest:
     validation_nc: str | None = None
     #: True when the model predicted a per-pixel variance alongside each frame.
     has_variance: bool = False
+    #: The named event the run covers (a cyclone's best track), attached after the
+    #: run by scripts/attach_storm_event.py; None for an ordinary run.
+    event: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-ready representation."""

@@ -4,6 +4,7 @@ import { UncertaintyCaveat } from "./StageNotes";
 import { useFields } from "../hooks/useFields";
 import type { Manifest, RunSummary, Validation } from "../lib/api";
 import { summariseConfidence, CONFIDENT_SIGMA_K } from "../lib/uncertainty";
+import { TableScroll } from "./TableScroll";
 
 type Props = {
   manifest: Manifest;
@@ -104,7 +105,7 @@ export function ConfidenceTab({ manifest, shown, validation, runs, onRun }: Prop
                 {" "}{Math.abs(calibration).toFixed(2)} K of it across {bins.length} bins.</>
             )}
           </p>
-          <div className="table-scroll">
+          <TableScroll label="Calibration bins">
             <table className="brutal-table">
               <thead>
                 <tr><th scope="col">Predicted σ</th><th scope="col">Observed RMS error</th>
@@ -120,7 +121,7 @@ export function ConfidenceTab({ manifest, shown, validation, runs, onRun }: Prop
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           <p className="small muted">
             Observed error is the RMS within each bin, which equals σ for a calibrated
             Gaussian; mean absolute error would sit below the diagonal even for a perfect model.

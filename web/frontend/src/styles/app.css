@@ -1,8 +1,10 @@
 /* Hallmark · shape: app screen · genre: atmospheric · theme: Midnight (by request) · redesign: full
- * screen: frame player over the provenance timeline, analysis tabs below · states: loading, empty, error, full (the app's own) · signature: the provenance-framed stage, solid for observed, dashed for synthetic
+ * screen: the run's results ledger over the provenance-framed stage, the timeline under it, analysis as one band below · states: loading (a skeleton ledger), empty, error, full (the app's own) · signature: the provenance-framed stage, solid for observed, dashed for synthetic
  * axes: dark/grotesk-sans/cool · posture: committed · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V3 · weakest: V, the shell is the project's own and stays; the system around it changed, not its layout */
+/* Hallmark · pre-emit critique: P4 H5 E4 S5 R4 V4 · weakest: E, the ledger can only say what the run's files say; a run with no report and no holdout shows two quiet blanks */
 /* Hallmark · waive 24b · margin-top -6px on .brutal-range::-webkit-slider-thumb · it centres the 14px thumb on its 2px track; the opacity control's own geometry under the timeline, not spacing */
+/* Hallmark · reworded "Interpolated · 30 min" to "Interpolated 30 min", the cadence in a lighter span, and the same for Original · 63 names the joined meta */
+/* Hallmark · reworded the dashboard's middle-dot joins (23 strings in 13 components) to commas, semicolons or brackets, every word kept; listed in the handoff · 63 names the joined meta */
 /* Hallmark · dismissed 28a · Timeline.tsx:150 lazy-loads ribbon thumbnails that are aria-hidden and sit near y=1400 at 1440; the largest paint is the stage frame above them */
 
 /* Layout and component styles. Chrome surfaces and controls come from brutal.css;
@@ -67,6 +69,9 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
   border: var(--border-width) solid var(--border);
 }
 .skip-link:focus { top: var(--space-xs); }
+/* Where a skip or in-page link lands: it takes focus so the keyboard continues
+   from there, but it is a region, not a control, so it draws no ring. */
+:is(main, section, .hero__body)[tabindex="-1"]:focus { outline: none; }
 
 /* ------------------------------------------------------------------ app frame */
 
@@ -87,13 +92,16 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
 
 /* ---------------------------------------------------------------------- header */
 
-.app-header {
+/* The header sits on the ground, parted from the work by one hairline. */
+.app-header.brutal-panel {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
-  padding: var(--space-sm) var(--space-lg);
+  padding: 0 0 var(--space-md);
+  background: transparent;
+  border-bottom: var(--border-width) solid var(--divider);
 }
 
 .app-header__brand { min-width: 0; }
@@ -101,7 +109,7 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
 .app-header__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--text-lg);
   font-weight: 500;
   font-stretch: var(--display-stretch);
   line-height: 1;
@@ -116,7 +124,172 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
   gap: var(--space-xs) var(--space-md);
 }
 
-.app-header__run { min-width: 0; max-width: 320px; }
+.app-header__run { min-width: 0; max-width: min(30rem, 100%); }   /* wide enough for "run (sensor), Cyclone name" */
+
+/* Phone: one row (the name, the run picker, More); the rest of the header waits
+   behind More, so the player starts a screen-third higher. */
+.app-header--compact.brutal-panel { flex-wrap: wrap; gap: var(--space-sm); }
+.app-header--compact .app-header__controls { flex: 1 1 0; min-width: 0; width: auto; flex-wrap: nowrap; gap: var(--space-xs); }
+.app-header--compact .app-header__run { flex: 1 1 auto; max-width: none; }
+.app-header--compact .app-header__run .brutal-select-wrap { width: 100%; }
+.app-header__more { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+.app-header__more[hidden] { display: none; }
+.app-header--compact [aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
+
+/* -------------------------------------------------------------- results ledger */
+
+/* The answer leads: the run named in the wide cut, then its four figures, each a
+   number in the wide light cut over its label, parted by hairlines. */
+.impact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: var(--space-md) var(--gap-columns);
+  align-items: start;
+  padding-bottom: var(--space-lg);
+  border-bottom: var(--border-width) solid var(--divider);
+}
+.impact__title { min-width: 0; }
+.impact__run {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 400;
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.impact__sensor { margin: var(--space-2xs) 0 0; font-size: var(--text-sm); color: var(--text-muted); }
+
+.impact__figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+.impact__figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding-inline: var(--space-lg);
+  border-left: var(--border-width) solid var(--divider);
+}
+.impact__figure dd { margin: 0; }
+.impact__figure dt { order: 2; font-size: var(--text-sm); font-weight: 500; color: var(--text-muted); }
+.impact__value {
+  order: 1;
+  font-size: var(--text-figure);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.impact__unit {
+  margin-left: var(--space-2xs);
+  font-size: var(--text-md);
+  font-weight: 400;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  color: var(--text-unit);
+}
+.impact__value--won { color: var(--c-model-advantage); }
+.impact__value--lost { color: var(--c-baseline-advantage); }
+.impact__note { order: 3; font-size: var(--text-xs); color: var(--text-muted); }
+.impact__none { order: 1; max-width: 28ch; font-size: var(--text-sm); color: var(--text-muted); }
+.impact__strip { display: block; max-width: 100%; height: auto; margin-top: var(--space-2xs); }
+.impact__strip-axis { stroke: var(--border); stroke-width: 1; }
+.impact__bar--won { fill: var(--c-model-advantage); }
+.impact__bar--lost { fill: var(--c-baseline-advantage); }
+
+/* The event a run covers, read at the frame on screen: the ledger's grid and
+   hairlines at one step down, so the results still lead and the storm frames them. */
+.storm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: var(--space-md) var(--gap-columns);
+  align-items: start;
+  padding-bottom: var(--space-lg);
+  border-bottom: var(--border-width) solid var(--divider);
+}
+.storm__title { min-width: 0; }
+.storm__name {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 400;
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.1;
+}
+.storm__grade { margin: var(--space-2xs) 0 0; font-size: var(--text-sm); color: var(--text-muted); }
+
+.storm__figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+.storm__figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding-inline: var(--space-lg);
+  border-left: var(--border-width) solid var(--divider);
+}
+.storm__figure dt { order: 2; font-size: var(--text-sm); font-weight: 500; color: var(--text-muted); }
+.storm__value {
+  order: 1;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.storm__unit { font-size: var(--text-sm); font-weight: 400; font-stretch: 100%; letter-spacing: 0; color: var(--text-unit); }
+
+.storm__aside {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-lg);
+  padding-left: var(--space-lg);
+}
+.storm__source { max-width: 72ch; margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
+.storm__source a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.storm__source a:hover { color: var(--text); }
+
+@media (max-width: 75rem) {
+  .storm { grid-template-columns: minmax(0, 1fr); }
+  .storm__figure:first-child { padding-left: 0; border-left: 0; }
+  .storm__aside { grid-column: auto; padding-left: 0; }
+}
+@media (max-width: 48rem) {
+  .storm__figures { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-lg); }
+  .storm__figure { padding-inline: var(--space-md); }
+  .storm__figure:nth-child(odd) { padding-left: 0; border-left: 0; }
+}
+
+/* Loading: the ledger's and the brief's own shapes in flat blocks, still. Each
+   block is the height of the line it stands in for, so nothing moves on arrival. */
+.skeleton { display: block; background: var(--surface-2); }
+.skeleton--title { width: 14ch; height: calc(var(--text-xl) * 1.1); }
+.skeleton--figure { width: 6ch; height: var(--text-figure); }
+.skeleton--label { width: 10ch; height: calc(var(--text-sm) * 1.5); }
+.skeleton--note { width: 12ch; height: 44px; }             /* the margin strip: 40px + its offset */
+.skeleton--value { width: 8ch; height: calc(var(--text-lg) * 1.1); }
+.skeleton--line { width: min(100%, 40ch); height: 1em; margin-block: 0.25em; }
+.skeleton--line + .skeleton--line { width: min(70%, 28ch); }
+
+/* The player's slot while its run loads: about the stage's height, so the panels
+   below are off screen before the frames arrive rather than shoved there after. */
+.player-pending { min-height: min(80svh, 760px); }
+
+@media (max-width: 75rem) {
+  .impact { grid-template-columns: minmax(0, 1fr); }
+  .impact__figure:first-child { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 48rem) {
+  .impact__figures { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-lg); }
+  .impact__figure { padding-inline: var(--space-md); }
+  .impact__value { font-size: var(--text-xl); }
+  .skeleton--figure { height: var(--text-xl); }
+  .impact__figure:nth-child(odd) { padding-left: 0; border-left: 0; }
+}
 
 /* ----------------------------------------------------------------------- shell */
 
@@ -193,9 +366,17 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
 /* ---------------------------------------------------------------------- player */
 
 .player { display: flex; flex-direction: column; gap: var(--space-md); }
+/* The player stands on the ground; only the stage well is cut darker. */
+.shell__main > .player.brutal-panel { padding: 0; background: transparent; }
+.player__series-cadence { margin-left: var(--space-2xs); font-weight: 400; }  /* + the word space: "Interpolated 30 min" */
 
+/* The stage hugs the frame: its shape comes from the picture (--frame-ratio, set
+   as each frame draws), capped in height so a square disk still fits the screen. */
 .player__stage {
   position: relative;
+  width: 100%;
+  max-width: min(100%, calc(84svh * var(--frame-ratio, 1.2857)));
+  margin-inline: auto;
   border: var(--border-width-heavy) solid var(--divider);
   overflow: hidden;
   background: var(--stage-bg);
@@ -205,7 +386,7 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1125 / 875;       /* the product's real shape, landscape */
+  aspect-ratio: var(--frame-ratio, 1125 / 875);   /* the frame's own shape */
   cursor: crosshair;
   touch-action: none;
 }
@@ -365,8 +546,8 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
 
 .accordion { padding: var(--space-xs); }
 .accordion__heading { margin: 0; font-size: inherit; }
-.accordion__head { width: 100%; justify-content: space-between; }
-.accordion__chevron { font-size: var(--text-md); }
+.accordion__head { width: 100%; min-height: 40px; justify-content: space-between; }
+.accordion__chevron { font-size: var(--text-md); line-height: 1; }
 .accordion__body { padding: var(--space-sm) var(--space-xs) var(--space-2xs); }
 .accordion__body .basis { margin-top: var(--space-sm); }
 
@@ -408,16 +589,42 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
 
 /* -------------------------------------------------------------------- analysis */
 
-.analysis { display: flex; flex-direction: column; gap: var(--space-md); }
+/* Analysis is the one band: a step lighter than the ground, its tabs drawn as an
+   underline row, the panels inside it open on the band and parted by hairlines. */
+.analysis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-sm) var(--space-lg) var(--space-lg);
+  background: var(--surface);
+}
+.analysis--collapsed { padding-bottom: var(--space-sm); }
+.analysis__panel .brutal-panel {
+  padding: var(--space-md) 0 0;
+  background: transparent;
+  border-top: var(--border-width) solid var(--divider);
+}
 
 .tabbar {
   display: flex;
-  gap: var(--space-xs);
+  gap: var(--space-lg);
   overflow-x: auto;
-  padding: var(--space-2xs) var(--space-2xs) var(--space-xs);  /* room for the focus ring inside the scroller */
+  padding: var(--space-2xs);                 /* room for the focus ring inside the scroller */
   scrollbar-width: thin;
 }
 .tabbar__tab { flex: none; }
+.tabbar .tabbar__tab,
+.tabbar .tabbar__tab.brutal--inverted {
+  min-height: 40px;
+  padding: var(--space-xs) 0;
+  border: 0;
+  border-bottom: var(--border-width-heavy) solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--text-md);
+}
+.tabbar .tabbar__tab:hover { background: transparent; color: var(--text); }
+.tabbar .tabbar__tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
 
 .analysis__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); flex-wrap: wrap; }
 .analysis--collapsed .analysis__bar { margin-bottom: 0; }
@@ -432,7 +639,6 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
 
 .chart-panel { margin: 0; }
 .chart-panel--wide { grid-column: 1 / -1; }
-.chart-panel--wide .margin-chart { max-width: 680px; }   /* the SVG's own width: its 12px labels read at 1:1 */
 .chart-box { position: relative; height: 260px; }
 .chart-panel figcaption { margin-top: var(--space-xs); }
 
@@ -440,6 +646,7 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
    absolutely-positioned .sr-only labels inside cells; without it they escape the
    scroll clip and widen the whole page on narrow screens. */
 .table-scroll { position: relative; overflow-x: auto; max-width: 100%; }
+.table-scroll:focus-visible { outline-offset: -2px; }   /* inset: the scroller's parent would clip it */
 
 /* Tables: horizontal rules only, sentence-case heads, tabular figures. */
 .brutal-table {
@@ -468,14 +675,17 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
 
 /* ---------------------------------------------------------------------- footer */
 
-.app-footer { display: flex; flex-direction: column; gap: var(--space-sm); }
+.app-footer.brutal-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md) 0 0;
+  background: transparent;
+  border-top: var(--border-width) solid var(--divider);
+}
 .app-footer__disclaimer { margin: 0; }
 .app-footer__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-lg); }
 .app-footer__row .brutal-button { margin-left: auto; }
-.app-footer__facts { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin: 0; font-size: var(--text-sm); }
-.app-footer__facts > div { display: flex; gap: var(--space-xs); }
-.app-footer__facts dt { color: var(--text-muted); }
-.app-footer__facts dd { margin: 0; }
 
 /* --------------------------------------------------------------------- overlay */
 
@@ -628,7 +838,11 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
 
 /* --------------------------------------------------------- charts (phase 3) */
 
-.margin-chart { display: block; width: 100%; height: auto; }
+/* The SVG is drawn at the width its box measures (MarginChart), one unit to one
+   pixel, so it is never scaled: the labels keep their size on a phone. Below the
+   chart's minimum the box scrolls rather than squeezing the bars. */
+.margin-chart__box { overflow-x: auto; }
+.margin-chart { display: block; max-width: none; }
 .margin-chart__row { cursor: pointer; }
 .margin-chart__row:hover rect:first-child { fill: var(--accent-soft); }
 
@@ -731,6 +945,10 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
   align-self: start;
 }
 .rail__btn { flex-direction: column; gap: var(--space-2xs); width: 100%; min-height: 56px; padding: var(--space-xs) var(--space-2xs); }
+/* Tools, not actions: quiet until hovered; the open one steps up with an azure edge. */
+.rail .rail__btn { border-color: transparent; background: transparent; color: var(--text-muted); }
+.rail .rail__btn:hover { background: var(--surface); color: var(--text); }
+.rail .rail__btn.brutal--inverted { background: var(--surface-2); color: var(--text); border-color: transparent; box-shadow: inset 2px 0 0 var(--accent); }
 .rail__label { font-size: 12px; }
 
 .focus-exit { position: fixed; top: var(--space-sm); right: var(--space-sm); z-index: var(--z-sticky-nav); }
@@ -739,8 +957,12 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
 .app--focus .shell { grid-template-columns: minmax(0, 1fr); }
 .app--focus .player > .brutal-panel__head { display: none; }
 
-/* Swipe comparison */
+/* Swipe comparison. The compared image lays over the frame, so everything that
+   describes the frame sits above it: the storm track on its own layer, then the
+   badges (frame, time, regime, provenance, legend), which must read on both sides. */
 .swipe { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.player__track { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+.player__badges { z-index: 5; }
 .swipe__img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .swipe__line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); box-shadow: 0 0 0 1px var(--stage-bg); }
 .swipe__tag {
@@ -786,7 +1008,8 @@ code { font-family: var(--font-mono); font-weight: 400; font-size: 0.92em; }
 
 @media (max-width: 639px) {
   .app { gap: var(--space-md); }
-  .app-header { padding: var(--space-md); }
+  .app-header.brutal-panel { padding: 0 0 var(--space-md); }
+  .analysis { padding-inline: var(--space-md); }
   .app-header__controls { width: 100%; }
   .app-header__run { flex: 1 1 100%; max-width: none; }
   .player__readout { margin-left: 0; width: 100%; }

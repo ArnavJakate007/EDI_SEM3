@@ -145,7 +145,7 @@ export function ErrorTab({ manifest, shown, validation, validationLoaded, runs, 
   const panels = mode === "images"
     ? [
       { key: "truth", title: "Truth", source: truthImg,
-        subtitle: <BrutalBadge>held out · {formatClock(record.truth_timestamp)}</BrutalBadge> },
+        subtitle: <BrutalBadge>held out, {formatClock(record.truth_timestamp)}</BrutalBadge> },
       { key: "model", title: "Model", source: modelImg,
         subtitle: <MetricBadges m={record.model} other={record.farneback} label="Model" /> },
       { key: "farneback", title: "Farnebäck", source: fbImg,
@@ -165,7 +165,7 @@ export function ErrorTab({ manifest, shown, validation, validationLoaded, runs, 
   return (
     <div className="error-tab">
       <BrutalPanel
-        title={`Frame ${shown + 1} · t = ${record.t.toFixed(2)}`}
+        title={`Frame ${shown + 1}, t = ${record.t.toFixed(2)}`}
         actions={navigator}
         className="error-tab__head"
       >
@@ -217,7 +217,7 @@ export function ErrorTab({ manifest, shown, validation, validationLoaded, runs, 
 
       {mode === "difference" && (
         <Colorbar colormap="RdBu" vmin={-ERROR_MAX_K} vmax={ERROR_MAX_K}
-          label="Signed difference · red = warmer than the reference" />
+          label="Signed difference (red = warmer than the reference)" />
       )}
 
       <div className="error-tab__grid">

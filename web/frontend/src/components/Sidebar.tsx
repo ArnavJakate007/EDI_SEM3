@@ -41,7 +41,8 @@ export function Sidebar({ runs, runId, onRun, sensorFilter, onSensorFilter, mani
                 >
                   <span className="run-list__id">{r.run_id}</span>
                   <span className="run-list__meta mono">
-                    {sensorName(r.sensor)} · {r.n_original + r.n_synthetic} fr
+                    {sensorName(r.sensor)}, {r.n_original + r.n_synthetic} fr
+                    {r.event ? `, Cyclone ${r.event.name}` : ""}
                   </span>
                 </BrutalButton>
               </li>

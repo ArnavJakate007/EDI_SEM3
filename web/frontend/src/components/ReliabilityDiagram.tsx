@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { axisBottom, axisLeft } from "d3-axis";
 import { scaleLinear } from "d3-scale";
 import { select } from "d3-selection";
-import { BrutalBadge, BrutalButton, BrutalPanel } from "./brutal";
+import { BrutalButton, BrutalPanel } from "./brutal";
 import { downloadSVG } from "../lib/exportChart";
 
 /** One confidence bin: predicted spread against the error actually observed. */
@@ -82,7 +82,7 @@ export function ReliabilityDiagram({ bins, unavailable, onHoverBin }: Props) {
       actions={
         bins?.length
           ? <BrutalButton size="sm" onClick={() => ref.current && downloadSVG(ref.current, "reliability.svg")}>SVG</BrutalButton>
-          : <BrutalBadge tone="warning">Phase 4</BrutalBadge>
+          : undefined
       }
     >
       {bins?.length ? (

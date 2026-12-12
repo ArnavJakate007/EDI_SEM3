@@ -3,6 +3,7 @@ import { Overlay } from "./Overlay";
 import type { FieldSet } from "../hooks/useFields";
 import { formatK, regionError, regionStats, valueAt, type Field, type Rect } from "../lib/fields";
 import { formatLatLon, pixelToLatLon, type BBox } from "../lib/geo";
+import { TableScroll } from "./TableScroll";
 
 type Crop = { key: string; title: string; source: CanvasImageSource | null };
 
@@ -110,7 +111,7 @@ export function CropModal({ region, onClose, crops, fields, bbox, width, height 
           : "Hover a crop to read all three values at one pixel."}
       </p>
 
-      <div className="table-scroll">
+      <TableScroll label="Crop statistics">
         <table className="brutal-table">
           <thead>
             <tr><th scope="col">Series</th><th scope="col">Mean</th><th scope="col">Min</th><th scope="col">Max</th>
@@ -134,7 +135,7 @@ export function CropModal({ region, onClose, crops, fields, bbox, width, height 
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </Overlay>
   );
 }

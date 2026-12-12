@@ -13,7 +13,8 @@ export const TABS: Array<{ id: TabId; label: string }> = [
 
 type Props = { active: TabId; onChange: (id: TabId) => void };
 
-/** Pill tab bar. Active tab is an inverted fill, not an underline. Arrow keys move. */
+/** Tab bar. The active tab keeps its inverted class (tests read it) and is drawn as
+ * an azure underline in app.css. Arrow keys move. */
 export function TabBar({ active, onChange }: Props) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 

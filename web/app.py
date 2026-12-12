@@ -82,6 +82,13 @@ def _read_field(run_dir: Path, manifest_nc: str, index: int, kind: str) -> np.nd
         return np.ascontiguousarray(ds[var].isel(time=index).values, dtype="<f4")
 
 
+def _event_summary(event: dict | None) -> dict[str, object] | None:
+    """What the run list says about a run's named event: enough to label it."""
+    if not event:
+        return None
+    return {"kind": event.get("kind"), "name": event.get("name"), "season": event.get("season")}
+
+
 def _require_file(path: Path, message: str) -> Path:
     if not path.is_file():
         raise HTTPException(status_code=404, detail=message)
@@ -170,6 +177,7 @@ def create_app(
                     "has_charts": (entry / "category_margin.svg").is_file(),
                     "has_validation": (entry / VALIDATION_JSON).is_file(),
                     "has_variance": bool(getattr(manifest, "has_variance", False)),
+                    "event": _event_summary(manifest.event),
                 }
             )
         summaries.sort(key=lambda s: str(s["created_at"]), reverse=True)

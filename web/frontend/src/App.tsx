@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { BrutalButton, BrutalPanel, cx } from "./components/brutal";
 import { ConfidenceTab } from "./components/ConfidenceTab";
 import { ErrorTab } from "./components/ErrorTab";
@@ -7,13 +8,16 @@ import { Footer } from "./components/Footer";
 import { FramePlayer, type HoverPoint, type Series } from "./components/FramePlayer";
 import { GeoMap } from "./components/GeoMap";
 import { Header, type Mode } from "./components/Header";
+import { ImpactLedger } from "./components/ImpactLedger";
+import { InPageLink } from "./components/InPageLink";
+import { StormBrief, StormBriefLoading } from "./components/StormBrief";
 import { Inspector } from "./components/Inspector";
 import { MetricsTab } from "./components/MetricsTab";
 import { MonitorTab } from "./components/MonitorTab";
 import { MotionTab } from "./components/MotionTab";
 import { Overlay } from "./components/Overlay";
 import { Sidebar } from "./components/Sidebar";
-import { TabBar, type TabId } from "./components/TabBar";
+import { TABS, TabBar, type TabId } from "./components/TabBar";
 import { Timeline } from "./components/Timeline";
 import { useAmv } from "./hooks/useAmv";
 import { useCanvasRecorder } from "./hooks/useCanvasRecorder";
@@ -50,7 +54,43 @@ export function App() {
 
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [runsLoaded, setRunsLoaded] = useState(false);
-  const [runId, setRunId] = useState<string | null>(null);
+  // The run on screen lives in the URL (#/dashboard?run=insat-cyclone-fani): a link
+  // opens it, a reload keeps it, and the address bar always names what is shown.
+  // With no run named, or one that does not exist, the newest opens.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedRun = searchParams.get("run");
+  // Every write goes through updateParams, which edits the latest params rather than
+  // the ones this render saw, so two writes in one tick (the run and the frame) do
+  // not drop each other. Replaced, never pushed: Back leaves the dashboard instead of
+  // stepping back through frames and tabs.
+  const latestParams = useRef(searchParams);
+  useEffect(() => {
+    latestParams.current = searchParams;
+  }, [searchParams]);
+  const updateParams = useCallback((edit: (params: URLSearchParams) => void) => {
+    const next = new URLSearchParams(latestParams.current);
+    edit(next);
+    if (next.toString() === latestParams.current.toString()) return;
+    latestParams.current = next;
+    setSearchParams(next, { replace: true });
+  }, [setSearchParams]);
+  // The open tab is in the URL too (?tab=motion), so a shared link opens on it.
+  // Metrics, the default, is left out.
+  const tabParam = searchParams.get("tab");
+  const tab: TabId = TABS.some((t) => t.id === tabParam) ? (tabParam as TabId) : "metrics";
+  const setTab = useCallback((next: TabId) => updateParams((params) => {
+    if (next === "metrics") params.delete("tab");
+    else params.set("tab", next);
+  }), [updateParams]);
+  // And the frame (?frame=12, counted from 1), applied once the run's manifest says
+  // how many frames there are.
+  const pendingFrame = useRef<number | null>(null);
+  const runSummary = runs.find((r) => r.run_id === linkedRun) ?? runs[0] ?? null;
+  const runId = runSummary?.run_id ?? null;
+  // Fetch only what the run has: the summary says which files exist, so a run
+  // without a report or a holdout never asks for one (each miss is a console 404).
+  const hasReport = runSummary?.has_report ?? true;
+  const hasValidation = runSummary?.has_validation ?? true;
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const [summary, setSummary] = useState<ReportSummary | null>(null);
   const [headToHead, setHeadToHead] = useState<HeadToHead | null>(null);
@@ -68,15 +108,18 @@ export function App() {
   const recorder = useCanvasRecorder();
   const [inspecting, setInspecting] = useState(false);
 
-  const [mode, setMode] = useState<Mode>("research");
-  const [tab, setTab] = useState<TabId>("metrics");
+  const [mode, setMode] = useState<Mode>(() => (tab === "monitor" ? "ops" : "research"));
   const [sensorFilter, setSensorFilter] = useState<string | null>(null);
   const [runsOpen, setRunsOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
-  const [inspectorOpen, setInspectorOpen] = useState(layout === "desktop");
+  // The inspector follows the layout (open on a desktop, closed on a tablet) until
+  // the rail button says otherwise; from then on that choice holds.
+  const [inspectorPref, setInspectorPref] = useState<boolean | null>(null);
+  const inspectorOpen = inspectorPref ?? layout === "desktop";
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [focus, setFocus] = useState(false);
+  const [showTrack, setShowTrack] = useState(true);
 
   const count = manifest?.frames.length ?? 0;
   const synthetic = useMemo(() => manifest?.frames.map((f) => f.synthetic) ?? [], [manifest]);
@@ -125,16 +168,23 @@ export function App() {
   useEffect(() => {
     api.health().then((h) => setVersion(h?.version ?? null));
     api.runs().then((list) => {
-      const r = list ?? [];
-      setRuns(r);
+      setRuns(list ?? []);
       setRunsLoaded(true);
-      if (r.length) setRunId(r[0].run_id);
     });
   }, []);
+
+  // Keep the address bar naming the run on screen, including when the link named
+  // none or one that no longer exists. Replaced, not pushed: Back leaves the page.
+  useEffect(() => {
+    if (!runId || linkedRun === runId) return;
+    updateParams((params) => params.set("run", runId));
+  }, [runId, linkedRun, updateParams]);
 
   useEffect(() => {
     if (!runId) return;
     let live = true;
+    const linked = Number(latestParams.current.get("frame"));
+    pendingFrame.current = Number.isInteger(linked) && linked >= 1 ? linked : null;
     setPlaying(false);
     setCursor(0);
     setHover(null);
@@ -143,20 +193,46 @@ export function App() {
     setHeadToHead(null);
     setValidation(null);
     setValidationLoaded(false);
-    api.manifest(runId).then((m) => live && setManifest(m));
-    api.validation(runId).then((v) => {
+    api.manifest(runId).then((m) => {
+      if (!live) return;
+      setManifest(m);
+      const want = pendingFrame.current;
+      pendingFrame.current = null;
+      if (m && want !== null) setCursor(clamp(want - 1, 0, m.frames.length - 1));
+    });
+    const onValidation = (v: Validation | null) => {
       if (!live) return;
       setValidation(v);
       setValidationLoaded(true);
       // The error overlay means nothing on a run without truth.
       if (!v) setOverlay((o) => (o.kind === "error" || o.kind === "advantage" ? { ...o, kind: "none" } : o));
-    });
-    api.report(runId).then((r) => live && setSummary(r?.summary ?? null));
-    api.headToHead(runId).then((h) => live && setHeadToHead(h));
+    };
+    if (hasValidation) api.validation(runId).then(onValidation);
+    else onValidation(null);
+    if (hasReport) {
+      // An older report has no head-to-head breakdown; ask for it only if it does.
+      api.report(runId).then((r) => {
+        if (!live) return;
+        setSummary(r?.summary ?? null);
+        if (r?.head_to_head) api.headToHead(runId).then((h) => live && setHeadToHead(h));
+      });
+    }
     return () => {
       live = false;
     };
-  }, [runId]);
+  }, [runId, hasReport, hasValidation]);
+
+  // Write the frame back once it settles: never during playback, and after a short
+  // pause while scrubbing, because browsers throttle a page that replaces its URL
+  // dozens of times a second.
+  useEffect(() => {
+    if (!manifest || playing) return;
+    const timer = window.setTimeout(() => updateParams((params) => {
+      if (cursor === 0) params.delete("frame");
+      else params.set("frame", String(cursor + 1));
+    }), 250);
+    return () => window.clearTimeout(timer);
+  }, [manifest, playing, cursor, updateParams]);
 
   // --------------------------------------------------------------------- playback
 
@@ -200,6 +276,13 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       if (runsOpen || detailsOpen || exportOpen) return;
+      if (e.key === "Escape") {                       // Escape leaves focus mode too
+        if (focus) {
+          e.preventDefault();
+          setFocus(false);
+        }
+        return;
+      }
       if (ownsKeys(e.target, e.key)) return;
       if (e.key === "f" || e.key === "F") {          // focus mode: stage + ribbon only
         e.preventDefault();
@@ -213,7 +296,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [act, runsOpen, detailsOpen, exportOpen]);
+  }, [act, runsOpen, detailsOpen, exportOpen, focus]);
 
   // Recording plays the run through once and stops at the end, so the WebM holds
   // exactly one pass rather than however long the user waited before clicking stop.
@@ -246,7 +329,10 @@ export function App() {
   };
 
   const chooseRun = (id: string) => {
-    setRunId(id);
+    updateParams((params) => {
+      params.set("run", id);
+      if (id !== runId) params.delete("frame");      // a new run opens at its first frame
+    });
     setRunsOpen(false);
   };
 
@@ -364,9 +450,32 @@ export function App() {
 
   const showInspector = layout !== "mobile" && !focus && inspectorOpen && manifest;
 
+  // The results and the storm brief lead on a wide screen; on a phone the frames
+  // come first and the figures follow them. Each block holds its loaded shape
+  // while data arrives, and nothing below the first block renders until the run
+  // list says what this run has, so nothing on screen is pushed down later.
+  const stacked = layout === "mobile";
+  const ledger = !focus && (!runsLoaded || runId) && (
+    <ImpactLedger
+      manifest={manifest}
+      headToHead={headToHead}
+      validation={validation}
+      validationLoaded={validationLoaded}
+      status={runsLoaded ? "Loading run…" : "Loading runs…"}
+    />
+  );
+  const storm = focus ? null : manifest?.event ? (
+    <StormBrief
+      event={manifest.event}
+      timestamp={manifest.frames[shown]?.timestamp}
+    />
+  ) : !manifest && runSummary?.event ? (
+    <StormBriefLoading name={runSummary.event.name} />
+  ) : null;
+
   return (
     <div className={cx("app", focus && "app--focus")}>
-      <a className="skip-link" href="#main">Skip to player</a>
+      <InPageLink className="skip-link" targetId="main">Skip to player</InPageLink>
 
       <Header
         runs={runs}
@@ -381,13 +490,17 @@ export function App() {
         onOpenDetails={() => setDetailsOpen(true)}
       />
 
+      {!stacked && ledger}
+      {!stacked && runsLoaded && storm}
+
+      {(runsLoaded || stacked) && (
       <div className={cx(`shell shell--${layout}`, !showInspector && "shell--no-inspector")}>
         {layout !== "mobile" && !focus && (
           <nav className="rail" aria-label="Workspace tools">
             <BrutalButton size="sm" className="rail__btn" onClick={() => setRunsOpen(true)} aria-haspopup="dialog" title="Runs, sensor filter and run statistics">
               <Icon name="runs" /><span className="rail__label">Runs</span>
             </BrutalButton>
-            <BrutalButton size="sm" className="rail__btn" pressed={inspectorOpen} onClick={() => setInspectorOpen((o) => !o)} title="Frame inspector, map and run details">
+            <BrutalButton size="sm" className="rail__btn" pressed={inspectorOpen} onClick={() => setInspectorPref(!inspectorOpen)} title="Frame inspector, map and run details">
               <Icon name="frame" /><span className="rail__label">Frame</span>
             </BrutalButton>
             <BrutalButton size="sm" className="rail__btn" onClick={() => setExportOpen(true)} aria-haspopup="dialog" disabled={!manifest} title="Export frames, run and animations">
@@ -425,6 +538,9 @@ export function App() {
               varianceUnavailable={varianceUnavailable}
               flowUnavailable={flowUnavailable}
               winds={flowWinds}
+              storm={manifest.event ?? null}
+              showTrack={showTrack}
+              onShowTrack={setShowTrack}
               hasTruth={hasTruth}
               fields={playerFields.fields}
               fieldsLoading={playerFields.status === "loading"}
@@ -452,7 +568,7 @@ export function App() {
               />
             </FramePlayer>
           ) : (
-            <BrutalPanel title="Frame player">
+            <BrutalPanel title="Frame player" className={cx(runs.length > 0 || !runsLoaded ? "player-pending" : undefined)}>
               <p className="muted">
                 {!runsLoaded ? "Loading runs…" : runs.length === 0
                   ? "No runs found. Run sattsr infer first."
@@ -469,10 +585,14 @@ export function App() {
           </aside>
         )}
       </div>
+      )}
 
-      {!focus && analysis}
+      {stacked && runsLoaded && ledger}
+      {stacked && runsLoaded && storm}
 
-      {!focus && <Footer version={version} manifest={manifest} />}
+      {runsLoaded && !focus && analysis}
+
+      {runsLoaded && !focus && <Footer version={version} manifest={manifest} />}
 
       <Overlay open={runsOpen} onClose={() => setRunsOpen(false)} title="Runs & filters" variant="drawer">
         {sidebar}

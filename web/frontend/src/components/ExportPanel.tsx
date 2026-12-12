@@ -122,8 +122,8 @@ export function ExportPanel({ manifest, shown, recording, canRecord, onRecord }:
             <span className="export-progress__fill" style={{ width: `${progress}%` }} />
           </div>
           <p className="small mono">
-            {job.state} · {job.done}/{job.total}
-            {job.error && <> · {job.error}</>}
+            {job.state}, {job.done}/{job.total}
+            {job.error && <>: {job.error}</>}
           </p>
           {job.state === "done" && (
             <BrutalButton size="sm" tone="success" href={api.exportDownloadUrl(job.job_id)} download>

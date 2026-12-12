@@ -22,11 +22,11 @@ export function AdvantageLegend({ map }: { map: AdvantageMap | null }) {
     <div className="adv-legend" role="group" aria-label="Advantage map legend">
       <ul className="adv-legend__list">
         <li><span className="adv-swatch adv-swatch--model" aria-hidden="true" />
-          Model lower error{map ? ` · ${pct(map.shares.model)} of tiles` : ""}</li>
+          Model lower error{map ? `, ${pct(map.shares.model)} of tiles` : ""}</li>
         <li><span className="adv-swatch adv-swatch--baseline" aria-hidden="true" />
-          Farnebäck lower error{map ? ` · ${pct(map.shares.baseline)}` : ""}</li>
+          Farnebäck lower error{map ? `, ${pct(map.shares.baseline)}` : ""}</li>
         <li><span className="adv-swatch adv-swatch--equal" aria-hidden="true" />
-          Approximately equal (within ±{map ? map.tau : 0.05} K){map ? ` · ${pct(map.shares.equal)}` : ""}</li>
+          Approximately equal (within ±{map ? map.tau : 0.05} K){map ? `, ${pct(map.shares.equal)}` : ""}</li>
       </ul>
       <p className="small muted">
         {map ? `${map.tile}-px tiles, mean absolute error per tile. ${map.validTiles} of ${map.tiles.length} tiles have valid data. ` : ""}

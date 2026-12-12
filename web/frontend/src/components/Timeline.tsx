@@ -171,7 +171,7 @@ export function Timeline({ manifest, cursor, compact, truthIndices, onSeek, onAc
             <div className="mono tooltip__time">{formatTimestamp(hoverFrame.timestamp)}</div>
             <dl className="kv kv--tight">
               <dt>Frame</dt>
-              <dd className="mono">{hoverIndex + 1} · {hoverFrame.synthetic ? "synthetic" : "observed"}</dd>
+              <dd className="mono">{hoverIndex + 1}, {hoverFrame.synthetic ? "synthetic" : "observed"}</dd>
               <dt>Sensor</dt>
               <dd>{manifest.sensor}</dd>
               <dt>Coverage</dt>

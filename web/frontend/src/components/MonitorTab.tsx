@@ -3,6 +3,7 @@ import { BrutalBadge, BrutalCard, BrutalPanel, cx } from "./brutal";
 import { Sparkline } from "./Sparkline";
 import { api, type Health, type IngestStatus } from "../lib/api";
 import { formatTimestamp } from "../lib/playback";
+import { TableScroll } from "./TableScroll";
 
 /** Poll intervals, as agreed: health is the faster-moving of the two. */
 const HEALTH_MS = 10_000;
@@ -99,7 +100,7 @@ export function MonitorTab() {
           <Metric
             label="API latency p95"
             value={h.latency_ms?.p95 != null ? `${h.latency_ms.p95} ms` : "—"}
-            detail={`p50 ${h.latency_ms?.p50 ?? "—"} ms · ${h.latency_ms?.samples ?? 0} samples`}
+            detail={`p50 ${h.latency_ms?.p50 ?? "—"} ms, ${h.latency_ms?.samples ?? 0} samples`}
             history={history.latency}
             critical={(h.latency_ms?.p95 ?? 0) > LIMITS.latencyMs}
             unit="ms"
@@ -123,7 +124,7 @@ export function MonitorTab() {
           <Metric
             label="GPU memory"
             value={gpu.available ? `${gpu.used_pct}%` : "n/a"}
-            detail={gpu.available ? `${gpu.used_mb} / ${gpu.total_mb} MB · ${gpu.name}` : gpu.reason}
+            detail={gpu.available ? `${gpu.used_mb} / ${gpu.total_mb} MB, ${gpu.name}` : gpu.reason}
             history={history.gpu}
             critical={gpu.available && (gpu.used_pct ?? 0) > LIMITS.gpuPct}
             unit="%"
@@ -158,13 +159,13 @@ export function MonitorTab() {
                   <p className="label">{s.sensor}</p>
                   <p className="health-card__value mono">{s.frames?.toLocaleString() ?? "—"}</p>
                   <p className="muted small">
-                    {s.days} days · {s.bytes != null ? `${(s.bytes / 1e9).toFixed(1)} GB` : "—"}
+                    {s.days} days, {s.bytes != null ? `${(s.bytes / 1e9).toFixed(1)} GB` : "—"}
                   </p>
                   <p className="muted small mono">last {formatTimestamp(s.last ?? undefined)}</p>
                 </BrutalCard>
               ))}
             </div>
-            <div className="table-scroll">
+            <TableScroll label="Frames by sensor">
               <table className="brutal-table">
                 <thead>
                   <tr><th scope="col">Sensor</th><th scope="col">Frame time</th>
@@ -185,7 +186,7 @@ export function MonitorTab() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </>
         )}
       </BrutalPanel>

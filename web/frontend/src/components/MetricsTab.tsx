@@ -6,11 +6,11 @@ import {
 import zoomPlugin from "chartjs-plugin-zoom";
 import { BrutalBadge, BrutalButton, BrutalPanel } from "./brutal";
 import { MarginChart } from "./MarginChart";
-import { ReliabilityDiagram } from "./ReliabilityDiagram";
 import type { ReportSummary, Validation } from "../lib/api";
 import { downloadCanvasPNG } from "../lib/exportChart";
 import { applyLegendClick } from "../lib/legend";
 import { categoryMargins, frameMargins, type MarginMetric } from "../lib/margins";
+import { TableScroll } from "./TableScroll";
 
 Chart.register(
   BarController, BarElement, CategoryScale, LinearScale, LogarithmicScale, Tooltip, Legend, zoomPlugin,
@@ -223,17 +223,15 @@ export function MetricsTab({ summary, validation, runId, theme }: Props) {
         unit={fromReport ? "category" : "frame"}
         className="chart-panel--wide"
         selected={selected}
-        onSelect={fromReport ? setSelected : () => undefined}
+        onSelect={fromReport && metrics.length > 0 ? setSelected : undefined}
         filename={`${runId}-margin-${metric}`}
       />
-
-      <ReliabilityDiagram bins={null} />
 
       {methods.length > 0 && (
         <>
           <BrutalPanel
             as="figure"
-            title="Model vs baselines · overall"
+            title="Model vs baselines, overall"
             className="chart-panel"
             actions={
               <BrutalButton size="sm"
@@ -304,7 +302,7 @@ export function MetricsTab({ summary, validation, runId, theme }: Props) {
             ) : undefined
           }
         >
-          <div className="table-scroll">
+          <TableScroll label="Comparison against ground truth">
             <table id="metrics-table" className="brutal-table">
               <thead>
                 <tr>
@@ -333,7 +331,7 @@ export function MetricsTab({ summary, validation, runId, theme }: Props) {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </BrutalPanel>
       )}
     </div>

@@ -5,6 +5,7 @@ import { useAmv } from "../hooks/useAmv";
 import type { Manifest, WindSet } from "../lib/api";
 import type { BBox } from "../lib/geo";
 import { formatTimestamp } from "../lib/playback";
+import { TableScroll } from "./TableScroll";
 
 type Props = {
   manifest: Manifest;
@@ -118,11 +119,11 @@ export function MotionTab({ manifest, shown, bbox, theme, onSeek }: Props) {
           <p className="muted">{data.reference.note}</p>
         ) : (
           <p className="small muted">
-            Reference: {data.reference.product} · <code>{data.reference.source}</code>
+            Reference: {data.reference.product}, <code>{data.reference.source}</code>
           </p>
         )}
 
-        <div className="table-scroll">
+        <TableScroll label="Wind comparison with the reference">
           <table className="brutal-table">
             <thead>
               <tr>
@@ -147,7 +148,7 @@ export function MotionTab({ manifest, shown, bbox, theme, onSeek }: Props) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className="small muted">
           All three are tracked the same way, on the regridded 4 km field with no height
           assignment, so each is slower than the operational product. The comparison between

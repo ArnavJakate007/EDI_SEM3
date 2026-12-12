@@ -7,7 +7,7 @@ import { OverlayControls } from "./OverlayControls";
 import { AdvantageLegend, SwipeControls, SwipeStage, UncertaintyCaveat, useSwipeCompare } from "./StageNotes";
 import { PixelCard } from "./PixelCard";
 import type { FieldSet } from "../hooks/useFields";
-import type { FrameMetadata, Manifest, Wind } from "../lib/api";
+import type { FrameMetadata, Manifest, StormEvent, Wind } from "../lib/api";
 import { colorize } from "../lib/colormaps";
 import { advantageMap, paintAdvantage, tileAt } from "../lib/advantage";
 import { formatK, valueAt } from "../lib/fields";
@@ -16,6 +16,7 @@ import { formatLatLon, pixelToLatLon } from "../lib/geo";
 import { errorLayer, varianceLayer, type OverlayState } from "../lib/overlay";
 import { drawQuiver } from "../lib/quiver";
 import { drawStamp } from "../lib/stamp";
+import { drawStormTrack, stormAt } from "../lib/storm";
 import { SPEEDS, formatClock, formatTimestamp } from "../lib/playback";
 import { useFrameCache } from "../hooks/useFrameCache";
 
@@ -48,6 +49,11 @@ type Props = {
   flowUnavailable: string | null;
   /** Winds to draw when the flow overlay is on. */
   winds: Wind[] | null;
+  /** The run's named storm, whose best track can be drawn on the frame. */
+  storm?: StormEvent | null;
+  showTrack?: boolean;
+  /** Turns the best track on or off; with it, the overlay controls carry the toggle. */
+  onShowTrack?: (on: boolean) => void;
   /** Whether the frame on screen has a held-out observation to compare with. */
   hasTruth: boolean;
   fields: FieldSet;
@@ -73,7 +79,7 @@ export function FramePlayer(props: Props) {
   const {
     manifest, cursor, shown, playing, speedIndex, series, meta, metaLoading, hover, canvasRef: sharedRef,
     overlay, onOverlay, errorUnavailable, varianceUnavailable, flowUnavailable, winds,
-    hasTruth, fields, fieldsLoading, inspecting, onInspect, recording = false,
+    storm = null, showTrack = false, onShowTrack, hasTruth, fields, fieldsLoading, inspecting, onInspect, recording = false,
     onTogglePlay, onStep, onSeek, onSpeed, onSeries, onHover, children,
   } = props;
 
@@ -82,6 +88,10 @@ export function FramePlayer(props: Props) {
   const canvasRef = sharedRef ?? ownRef;
   const bbox = meta?.bbox as BBox | undefined;
   const stageRef = useRef<HTMLDivElement>(null);
+  // While the swipe compare lays the truth over part of the stage, the storm
+  // track moves to its own layer above it, so the line reads across the divider.
+  const trackRef = useRef<HTMLCanvasElement>(null);
+  const swiping = Boolean(swipe.kind && hasTruth);
   const [pin, setPin] = useState<{ x: number; y: number; w: number; h: number; left: number; top: number } | null>(null);
   const frames = manifest.frames;
   const { request, warm } = useFrameCache(manifest.run_id, frames.length);
@@ -142,6 +152,9 @@ export function FramePlayer(props: Props) {
       if (!live || !canvas || img.naturalWidth === 0) return;
       if (canvas.width !== img.naturalWidth) canvas.width = img.naturalWidth;
       if (canvas.height !== img.naturalHeight) canvas.height = img.naturalHeight;
+      // The stage takes the frame's own shape: a 1000 px square disk or a scanned
+      // strip is never stretched into the GOES box.
+      stageRef.current?.style.setProperty("--frame-ratio", (img.naturalWidth / img.naturalHeight).toFixed(4));
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
       ctx.globalAlpha = 1;
@@ -165,6 +178,22 @@ export function FramePlayer(props: Props) {
         });
         ctx.globalAlpha = 1;
       }
+      // The agency's track, over the pixels and under the provenance stamp; on its
+      // own layer while swiping (resizing that layer also clears the last frame's).
+      const trackLayer = trackRef.current;
+      if (trackLayer) {
+        trackLayer.width = canvas.width;
+        trackLayer.height = canvas.height;
+      }
+      const trackCtx = trackLayer ? trackLayer.getContext("2d") : ctx;
+      if (storm && showTrack && bbox && trackCtx) {
+        const css = getComputedStyle(document.documentElement);
+        drawStormTrack(trackCtx, storm.track, stormAt(storm.track, shownFrame?.timestamp), shownFrame?.timestamp, {
+          bbox, width: canvas.width, height: canvas.height,
+          colour: css.getPropertyValue("--c-track").trim(),
+          halo: css.getPropertyValue("--c-track-halo").trim(),
+        });
+      }
       // Recording only: burn the provenance of THIS frame into the captured pixels.
       if (recording) {
         drawStamp(ctx, canvas.width, canvas.height, {
@@ -177,7 +206,7 @@ export function FramePlayer(props: Props) {
     return () => {
       live = false;
     };
-  }, [shown, cursor, request, warm, layer, advCanvas, overlay.kind, overlay.opacity, winds, bbox, recording, manifest.run_id, shownFrame]);
+  }, [shown, cursor, request, warm, layer, advCanvas, overlay.kind, overlay.opacity, winds, bbox, recording, manifest.run_id, shownFrame, storm, showTrack, swiping]);
 
   // A pinned readout belongs to one frame; drop it when the frame changes.
   useEffect(() => setPin(null), [shown]);
@@ -234,10 +263,10 @@ export function FramePlayer(props: Props) {
       actions={
         <div className="pill-group" role="group" aria-label="Series">
           <BrutalButton size="sm" pressed={series === "interpolated"} onClick={() => onSeries("interpolated")}>
-            Interpolated · {manifest.output_cadence_minutes} min
+            Interpolated{" "}<span className="player__series-cadence">{manifest.output_cadence_minutes} min</span>
           </BrutalButton>
           <BrutalButton size="sm" pressed={series === "original"} onClick={() => onSeries("original")}>
-            Original · {manifest.input_cadence_minutes} min
+            Original{" "}<span className="player__series-cadence">{manifest.input_cadence_minutes} min</span>
           </BrutalButton>
         </div>
       }
@@ -258,7 +287,8 @@ export function FramePlayer(props: Props) {
           aria-label={
             `${shownFrame?.synthetic ? "Synthetic" : "Observed"} frame ${shown + 1} of ${frames.length}, ` +
             formatTimestamp(shownFrame?.timestamp) +
-            (layer ? `, error overlay ${Math.round(overlay.opacity * 100)}%` : "")
+            (layer ? `, error overlay ${Math.round(overlay.opacity * 100)}%` : "") +
+            (storm && showTrack ? `, Cyclone ${storm.name}'s best track drawn on it` : "")
           }
           onPointerMove={handleMove}
           onPointerLeave={() => onHover(null)}
@@ -269,6 +299,9 @@ export function FramePlayer(props: Props) {
             runId={manifest.run_id} index={shown} kind={swipe.kind} split={swipe.split}
             baseLabel={shownFrame?.synthetic ? "SYNTHETIC (MODEL)" : "OBSERVED"}
           />
+        )}
+        {swiping && storm && showTrack && (
+          <canvas ref={trackRef} className="player__track" aria-hidden="true" />
         )}
         <div className="player__badges">
           <BrutalBadge className="player__badge player__badge--tl" tone="inverted">
@@ -349,13 +382,13 @@ export function FramePlayer(props: Props) {
           </BrutalSelect>
         </label>
 
-        <span className="player__readout mono" aria-live="off">
+        <span className={cx("player__readout", hover && "mono")} aria-live="off">
           {hover
             ? formatLatLon(hover.lat, hover.lon) +
-              (layer ? ` · ${layer.signed ? "error" : "|error|"} ${formatK(hoverValue)}` : "")
+              (layer ? `; ${layer.signed ? "error" : "|error|"} ${formatK(hoverValue)}` : "")
             : bbox ? "Hover the frame for coordinates" : ""}
           {hoverTile && hoverTile.state !== "invalid" &&
-            ` · tile: model ${formatK(hoverTile.modelMae)} vs Farnebäck ${formatK(hoverTile.baselineMae)} (n=${hoverTile.n})`}
+            `; tile: model ${formatK(hoverTile.modelMae)} vs Farnebäck ${formatK(hoverTile.baselineMae)} (n=${hoverTile.n})`}
         </span>
       </div>
 
@@ -367,6 +400,7 @@ export function FramePlayer(props: Props) {
         flowUnavailable={flowUnavailable}
         inspecting={inspecting}
         onInspect={onInspect}
+        track={storm && onShowTrack ? { on: showTrack, onToggle: onShowTrack } : undefined}
       />
       <SwipeControls
         kind={swipe.kind} split={swipe.split} onKind={swipe.setKind} onSplit={swipe.setSplit}

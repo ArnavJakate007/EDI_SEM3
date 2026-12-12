@@ -76,14 +76,14 @@ export function Inspector({ manifest, shown, meta, status, collapsedByDefault }:
       <Section id="time" label="Timestamp" open={open.has("time")} onToggle={toggle}>
         <p className="mono value">{frame?.timestamp ?? "—"}</p>
         <p className="muted small">
-          Frame {shown + 1} of {manifest.frames.length} ·{" "}
+          Frame {shown + 1} of {manifest.frames.length},{" "}
           {frame?.synthetic ? "synthetic (AI-generated)" : "observed"}
         </p>
       </Section>
 
       <Section id="sensor" label="Sensor" open={open.has("sensor")} onToggle={toggle}>
         <p className="value">{sensorName(manifest.sensor)}</p>
-        <p className="muted small">Thermal IR · model {manifest.model_version}</p>
+        <p className="muted small">Thermal IR, model {manifest.model_version}</p>
       </Section>
 
       <Section id="coverage" label="Coverage" open={open.has("coverage")} onToggle={toggle}>

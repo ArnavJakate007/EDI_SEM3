@@ -15,9 +15,41 @@ export type RunSummary = {
   has_charts: boolean;
   has_validation?: boolean;
   has_variance?: boolean;
+  /** The named event the run covers, if one was attached. */
+  event?: { kind: string; name: string; season: string } | null;
 };
 
 export type ManifestFrame = { index: number; timestamp: string; synthetic: boolean };
+
+/** One best-track fix, as IBTrACS carries it (IMD values for the North Indian basin). */
+export type StormFix = {
+  time: string;
+  lat: number;
+  lon: number;
+  wind_kt: number | null;
+  pressure_hpa: number | null;
+  /** IMD grade code, e.g. ESCS; `StormEvent.grades` names it. */
+  grade: string | null;
+  dist2land_km: number | null;
+};
+
+/** A cyclone's identity and whole track, attached by scripts/attach_storm_event.py. */
+export type StormEvent = {
+  kind: "cyclone";
+  name: string;
+  sid: string;
+  season: string;
+  basin: string;
+  agency: string;
+  peak_wind_kt: number | null;
+  peak_grade: string | null;
+  /** The first best-track fix over land after the run begins. */
+  over_land: { time: string; lat: number; lon: number } | null;
+  grades: Record<string, string>;
+  source: string;
+  source_url: string;
+  track: StormFix[];
+};
 
 export type Manifest = {
   run_id: string;
@@ -37,6 +69,8 @@ export type Manifest = {
   validation_nc?: string | null;
   /** The model predicted a per-pixel variance alongside each frame. */
   has_variance?: boolean;
+  /** A named event the run covers: a cyclone and its best track. */
+  event?: StormEvent | null;
 };
 
 export type FrameMetrics = {
@@ -208,7 +242,9 @@ export const api = {
   modelHealth: () => getJSON<Health>("/api/health/model"),
   runs: () => getJSON<RunSummary[]>("/api/runs"),
   manifest: (runId: string) => getJSON<Manifest>(`/api/runs/${enc(runId)}`),
-  report: (runId: string) => getJSON<{ summary?: ReportSummary }>(`/api/runs/${enc(runId)}/report`),
+  /** `head_to_head` is present only in reports made since the breakdown existed. */
+  report: (runId: string) =>
+    getJSON<{ summary?: ReportSummary; head_to_head?: unknown }>(`/api/runs/${enc(runId)}/report`),
   headToHead: (runId: string) => getJSON<HeadToHead>(`/api/runs/${enc(runId)}/head-to-head`),
   frameMetadata: (runId: string, index: number, signal?: AbortSignal) =>
     getJSON<FrameMetadata>(`/api/runs/${enc(runId)}/frames/${index}/metadata`, signal),
