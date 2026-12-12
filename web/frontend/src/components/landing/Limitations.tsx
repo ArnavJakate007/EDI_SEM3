@@ -3,11 +3,8 @@ import { LIMITATIONS, LIMITATIONS_INTRO } from "./content";
 export function Limitations() {
   return (
     <section className="limitations">
-      <div className="container limitations__layout">
-        <div className="section-head">
-          <h2>{LIMITATIONS_INTRO.headline}</h2>
-          <p className="lead muted">{LIMITATIONS_INTRO.body}</p>
-        </div>
+      <div className="container">
+        <h2 className="limitations__headline">{LIMITATIONS_INTRO.headline}</h2>
 
         <div className="limitations__matrix">
           {LIMITATIONS.map((item) => (

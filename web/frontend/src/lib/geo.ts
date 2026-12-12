@@ -28,6 +28,8 @@ export function latLonToPixel(
 
 const EARTH_RADIUS_KM = 6378.137;
 const GEO_ORBIT_RADIUS_KM = 42164.0;
+/** The geostationary orbit's radius in Earth radii: how far off its camera stands. */
+export const GEO_ORBIT_RADII = GEO_ORBIT_RADIUS_KM / EARTH_RADIUS_KM;
 
 /**
  * Earth-central angle (degrees) at which a geostationary satellite is seen at the

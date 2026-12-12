@@ -3,10 +3,48 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>sattsr · Temporal Super Resolution</title>
+  <title>sattsr: Temporal Super Resolution</title>
+  <meta name="description" content="sattsr fills the gaps between weather-satellite scans with model-generated frames, and shows how each one compares with the real scan and with optical flow." />
+  <meta name="theme-color" content="#05070C" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 </head>
 <body>
   <div id="root"></div>
+  <!-- The page without JavaScript: what sattsr does and the orbit section's three
+       stills, in the same classes. Copy follows components/landing/content.ts. -->
+  <noscript>
+    <main class="landing">
+      <section class="orbit">
+        <div class="container orbit__grid">
+          <h1 class="hero__wordmark">sattsr</h1>
+          <p class="hero__tagline">SATTSR reconstructs the missing moments between geostationary thermal satellite observations.</p>
+          <h2>Orbit to Fani</h2>
+          <ol class="orbit__frames">
+            <li class="orbit__frame">
+              <figure>
+                <div class="orbit__picture"><img src="/src/assets/landing/fani/observed-0415.jpg" width="360" height="320" alt="INSAT-3DR thermal infrared, the coldest cloud in magenta: Fani's cloud shield and eye over the western Bay of Bengal, a band of storms trailing to the south-east." /></div>
+                <figcaption><span>Observed</span> <time datetime="2019-05-02T04:15Z">04:15 UTC</time></figcaption>
+              </figure>
+            </li>
+            <li class="orbit__frame orbit__frame--synthetic">
+              <figure>
+                <div class="orbit__picture"><img src="/src/assets/landing/fani/reconstructed-0445.jpg" width="360" height="320" alt="The frame sattsr reconstructed for 04:45: the same cloud shield, eye and trailing band, with smoother edges than the scans either side of it." /></div>
+                <figcaption><span>Synthetic</span> <time datetime="2019-05-02T04:45Z">04:45 UTC</time></figcaption>
+              </figure>
+            </li>
+            <li class="orbit__frame">
+              <figure>
+                <div class="orbit__picture"><img src="/src/assets/landing/fani/observed-0515.jpg" width="360" height="320" alt="INSAT-3DR thermal infrared at 05:15: the same storm, its band still trailing to the south-east." /></div>
+                <figcaption><span>Observed</span> <time datetime="2019-05-02T05:15Z">05:15 UTC</time></figcaption>
+              </figure>
+            </li>
+          </ol>
+          <p>Cyclone Fani, 2 May 2019, seen by INSAT-3DR. The model got the outer two frames and reconstructed the middle one.</p>
+          <p class="muted">The dashboard needs JavaScript. <a href="https://github.com/ArnavJakate007/EDI_SEM3">The code and the results are on GitHub.</a></p>
+        </div>
+      </section>
+    </main>
+  </noscript>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

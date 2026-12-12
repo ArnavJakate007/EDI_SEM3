@@ -72,6 +72,60 @@ export const GROUND_PHOTO_DISCLAIMER =
   "Ground-level photographs, not satellite imagery or model output — they establish why " +
   "temporal resolution matters, not evidence of sattsr's performance.";
 
+// ------------------------------------------------------------- orbit to Fani
+// A real reconstruction, not an illustration: runs/insat-cyclone-fani, INSAT-3DR
+// thermal infrared, checkpoint insat_v4_s1337, whose frozen split keeps 2 May 2019
+// in test. The model was given 04:15 and 05:15; INSAT's own 04:45 scan was held
+// back and scores its 04:45 frame. Each step states a fact that holds without the
+// motion, because phones, reduced motion and no-JS read it as a still page.
+export interface OrbitStep {
+  id: string;
+  title: string;
+  text: string;
+}
+
+export const ORBIT_HEADLINE = "Orbit to Fani";
+export const ORBIT_STEPS: OrbitStep[] = [
+  { id: "bay", title: "The Bay of Bengal", text: "Cyclone Fani, 2 May 2019, a day before landfall in Odisha." },
+  { id: "satellite", title: "INSAT-3DR, over 74°E", text: "It scans this region every 30 minutes." },
+  { id: "frames", title: "04:15, 04:45, 05:15", text: "The model got the outer two and reconstructed the middle one." },
+  { id: "track", title: "Fani's track", text: "IMD's best track, 27 April to landfall on 3 May." },
+];
+export const ORBIT_FRAMES = [
+  {
+    key: "a", label: "Observed", time: "04:15 UTC", dateTime: "2019-05-02T04:15Z", synthetic: false,
+    alt: "INSAT-3DR thermal infrared, the coldest cloud in magenta: Fani's cloud shield and eye over the western Bay of Bengal, a band of storms trailing to the south-east.",
+  },
+  {
+    key: "b", label: "Synthetic", time: "04:45 UTC", dateTime: "2019-05-02T04:45Z", synthetic: true,
+    alt: "The frame sattsr reconstructed for 04:45: the same cloud shield, eye and trailing band, with smoother edges than the scans either side of it.",
+  },
+  {
+    key: "c", label: "Observed", time: "05:15 UTC", dateTime: "2019-05-02T05:15Z", synthetic: false,
+    alt: "INSAT-3DR thermal infrared at 05:15: the same storm, its band still trailing to the south-east.",
+  },
+];
+export const ORBIT_CREDIT = "Track: IBTrACS, NOAA NCEI. Globe: NASA Blue Marble, illustrative.";
+
+// The same run's frame 10 (04:45), full 560 x 320 grid, beside the scan INSAT made
+// at that minute. The errors are that frame's MAE in validation.json (model
+// 4.3198 K, Farnebäck 4.4261 K); "8 of 9" counts its held-out frames where the
+// model's error is the lower, by MAE and by PSNR alike.
+export const FANI_COMPARE = {
+  headline: "INSAT scanned at 04:45 too. The model never saw it.",
+  alt: "Cyclone Fani at 04:45 UTC on 2 May 2019. Left of the divider, sattsr's synthetic frame; right of it, INSAT-3DR's own scan.",
+  syntheticLabel: "Synthetic, sattsr",
+  observedLabel: "Observed, INSAT-3DR",
+  errorTitle: "Mean absolute error at 04:45",
+  errors: [
+    { label: "sattsr", value: "4.32 K" },
+    { label: "Farnebäck optical flow", value: "4.43 K" },
+  ],
+  note: "One storm, one day: sattsr was closer on 8 of 9 held-out frames.",
+  linkLabel: "Open this frame in the dashboard",
+  href: "/dashboard?run=insat-cyclone-fani&frame=10",
+};
+
 // ---------------------------------------------------------- the observation gap
 // A real pair from runs/demo-post (sensor goes19), both Observed, 10 minutes
 // apart. A synthetic frame exists between them (the model's actual output),
@@ -82,7 +136,7 @@ export const OBSERVATION_GAP: StoryCopy = {
   headline: "Between these two real frames, ten minutes of weather went unseen.",
   body: "Geostationary sensors observe on a fixed schedule. Whatever happens between passes isn't directly observed.",
 };
-export const OBSERVATION_GAP_LABEL = "10 min · not observed";
+export const OBSERVATION_GAP_LABEL = "10 minutes not observed";
 export const OBSERVATION_GAP_FRAMES = {
   a: { timestamp: "2025-01-05 00:00:20 UTC" },
   b: { timestamp: "2025-01-05 00:10:20 UTC" },
@@ -173,15 +227,14 @@ export const WIND_VALIDATION_STEPS = [
 ];
 
 export const WIND_VALIDATION_NOTE =
-  "A concept, not a displayed score: this compares winds tracked three ways against NOAA's independently " +
-  "derived operational product. The README documents the workflow; no validation numbers are invented here.";
+  "A concept, not a score: winds tracked three ways, set against NOAA's own operational product. " +
+  "The README documents the workflow.";
 
 // ----------------------------------------------------------- research findings
 export interface ResearchFinding {
   id: string;
   question: string;
   status: "accepted" | "rejected" | "incomplete" | "mixed";
-  hypothesis: string;
   setup: string;
   result: string;
   interpretation: string;
@@ -193,61 +246,53 @@ export const RESEARCH_INTRO: StoryCopy = {
   body: "Select a finding.",
 };
 
+// The five questions and the one open answer share a screen, so together they stay
+// under about 80 words. Each question is put the way its verdict was reached: the
+// second hypothesis accepted was that classical flow wins.
 export const RESEARCH_FINDINGS: ResearchFinding[] = [
   {
     id: "h1-split",
-    question: "Does the model beat Farnebäck on brightness-temperature error, out of sample?",
+    question: "Does the model beat Farnebäck?",
     status: "mixed",
-    hypothesis: "H1: yes, on the original 10-minute test split.",
-    setup: "Pre-registered decision rule, 3 seeds, paired by split.",
-    result: "H1 REJECTED on the 10-minute split (1 of 3 seeds met the rule). H1′, the confirmatory " +
-      "replication on 10 mesoscale test days spanning four seasons, was ACCEPTED 3 of 3.",
-    interpretation: "Both results stand in the record. The honest reading: the effect is real but small " +
-      "relative to the 10-minute split's noise, and the confirmatory test had more statistical power.",
+    setup: "Pre-registered rule, three seeds, paired by split.",
+    result: "H1 rejected on the 10-minute split, 1 of 3 seeds. H1′ accepted on ten mesoscale days, 3 of 3.",
+    interpretation: "Real, but small beside that split's noise.",
     doc: "docs/test-result.md, docs/h1prime-result.md",
   },
   {
     id: "flow-source",
-    question: "Does a learned optical-flow estimator (RAFT-lite) beat classical Farnebäck flow?",
+    question: "Does classical flow beat a learned estimator?",
     status: "accepted",
-    hypothesis: "A learned estimator should better capture atmospheric motion.",
-    setup: "Three seeds, paired comparison on both the 10-minute and mesoscale splits.",
-    result: "Classical Farnebäck won: +1.24 dB (10-minute split), +1.05 dB (mesoscale), all seeds positive.",
-    interpretation: "A replication, not a discovery — the classical-over-learned finding holds on a " +
-      "different sensor than the prior work it echoes.",
+    setup: "Farnebäck against RAFT-lite, three seeds, both splits.",
+    result: "Farnebäck led by 1.24 dB on the 10-minute split and 1.05 dB on mesoscale, every seed positive.",
+    interpretation: "A replication on a different sensor.",
     doc: "docs/test-result.md, docs/h1prime-result.md",
   },
   {
     id: "tvl1",
-    question: "Is TV-L1 flow (what WR-Net used) a better baseline than Farnebäck?",
+    question: "Is TV-L1 a better baseline than Farnebäck?",
     status: "rejected",
-    hypothesis: "TV-L1's smoothness prior should help on this data.",
-    setup: "Same paired design as the primary flow-source comparison.",
-    result: "Worse than both Farnebäck (0.95 K MAE) and linear interpolation (1.57 K), at 1.87 K MAE.",
-    interpretation: "A real negative result, kept rather than buried — interesting precisely because " +
-      "TV-L1 is what the closest prior work used.",
+    setup: "The same paired design.",
+    result: "Worse than both: 1.87 K MAE, against 0.95 K for Farnebäck and 1.57 K for linear interpolation.",
+    interpretation: "Kept because the closest prior work used it.",
     doc: "docs/tvl1-baseline-result.md",
   },
   {
     id: "physics-gates",
-    question: "Do simple physical models predict the brightness-temperature curvature between frames?",
+    question: "Does simple physics predict change between frames?",
     status: "rejected",
-    hypothesis: "G2/G2b/G3: a constant-rate or tropopause-relaxation model should fit the data.",
-    setup: "Three pre-registered physics gates, each with a decision rule fixed before scoring.",
-    result: "All rejected or inert: G2's source term is inert (determined by endpoints); G2b's curvature " +
-      "predictability r=0.487 against a 0.999 ceiling; G3's tropopause-relaxation r=0.311, worse than a " +
-      "naive rate difference.",
-    interpretation: "Negative results from a deliberate search for physical structure, not an afterthought.",
-    doc: "docs/g2-result.md, docs/g2-predictability.md, docs/g3-result.md",
+    setup: "Pre-registered gates, rules fixed before scoring.",
+    result: "Tropopause relaxation reached r=0.311, below a naive rate difference at 0.372. A small CNN reached 0.487 of a possible 0.999.",
+    interpretation: "Physics failed clearly; the CNN missed its 0.6 bar.",
+    doc: "docs/g3-result.md, docs/g2-predictability.md",
   },
   {
     id: "g4-multispectral",
-    question: "Does multi-spectral input improve curvature predictability?",
+    question: "Does multi-spectral input predict change better?",
     status: "incomplete",
-    hypothesis: "A CNN probe over multiple channels should beat a linear baseline.",
-    setup: "Linear arm plus a deciding CNN arm.",
-    result: "Incomplete: the linear arm ran (r 0.373→0.390); the deciding CNN arm never did.",
-    interpretation: "Open work, not a finding — listed honestly rather than implied as settled.",
+    setup: "A linear arm, then a deciding CNN arm.",
+    result: "The linear arm ran, r 0.373 to 0.390. The CNN arm never did.",
+    interpretation: "Open work, not a finding.",
     doc: "docs/g4-result.md",
   },
 ];
@@ -260,50 +305,40 @@ export interface Limitation {
   doc: string;
 }
 
-export const LIMITATIONS_INTRO: StoryCopy = {
+// One screen, so about 80 words in all, the closed explanations included: each row
+// is a claim, the one fact behind it, and where that is written down.
+export const LIMITATIONS_INTRO = {
   headline: "What we know. What remains unknown.",
-  body: "A research-status matrix, not a footnote disclaimer.",
 };
 
 export const LIMITATIONS: Limitation[] = [
   {
     number: "01",
-    title: "Synthetic frames are not actual observations.",
-    explanation:
-      "Every interpolated frame is written with an explicit synthetic=1 flag, enforced at the single " +
-      "file-writer every product passes through — there is no code path that emits an unmarked " +
-      "synthetic frame. It is decision-support augmentation, never a substitute for a measurement.",
-    status: "Enforced structurally",
-    doc: "src/sattsr/io/writer.py, docs/invention-disclosure.md",
+    title: "Synthetic frames are not observations.",
+    explanation: "Every one is written with synthetic=1.",
+    status: "Enforced in code",
+    doc: "src/sattsr/io/writer.py",
   },
   {
     number: "02",
-    title: "A denser output cadence does not, by itself, prove better reconstruction.",
-    explanation:
-      "A higher synthetic frame rate says nothing about whether the interpolated content is accurate. " +
-      "That claim rests on the H1′ MAE comparison and the calibration result, not on cadence alone.",
+    title: "More frames do not prove accuracy.",
+    explanation: "Held-out error does that, not cadence.",
     status: "Design principle",
-    doc: "context.md §8",
+    doc: "docs/h1prime-result.md",
   },
   {
     number: "03",
-    title: "INSAT/India validation is not complete.",
-    explanation:
-      "Real INSAT-3DR/3DS frames have not been ingested; the data order is blocked on MOSDAC access " +
-      "(0 frames to date). The India-coverage imagery shown elsewhere on this page is explicitly " +
-      "labelled illustrative for exactly this reason.",
-    status: "Blocked — external dependency",
-    doc: "context.md §6 (Open work)",
+    title: "INSAT tests span ten days per seed.",
+    explanation: "All three seeds beat Farnebäck; the intervals are indicative.",
+    status: "Small sample",
+    doc: "docs/insat-multiseed-result.md",
   },
   {
     number: "04",
-    title: "The original H1 result remains rejected.",
-    explanation:
-      "On the 10-minute test split, H1 was rejected (1 of 3 seeds met the pre-registered rule). The " +
-      "confirmatory H1′ replication on mesoscale data was separately accepted 3 of 3 — that does not " +
-      "erase the H1 rejection. Both results stand in the record.",
-    status: "H1 rejected · H1′ accepted (separate pre-registration)",
-    doc: "docs/test-result.md, docs/h1prime-result.md",
+    title: "The original H1 result stays rejected.",
+    explanation: "One of three seeds passed; H1′ stands separately.",
+    status: "H1 rejected, H1′ accepted",
+    doc: "docs/test-result.md",
   },
 ];
 
@@ -313,9 +348,8 @@ export const FOOTER_DESCRIPTION =
   "substitute for a real observation.";
 export const FOOTER_STATUS = "934 tests passing · updated 2026-11-06";
 export const FOOTER_ACKNOWLEDGEMENTS =
-  "Training data: NOAA GOES-19 (public). Every grayscale thermal-IR image on this page is a real " +
-  "observation or model output from this project's own runs. The full-colour Earth photography in the " +
-  "hero and closing section is illustrative NASA imagery (credited in place), not SATTSR data.";
+  "Trained on NOAA GOES-19 and INSAT-3DR (MOSDAC). Every thermal-infrared image here is a real observation " +
+  "or this project's own model output. The Earth photographs are NASA's, illustrative.";
 
 export const CTA_HEADLINE = "The best way to understand it is to examine the reconstruction.";
 export const CTA_BODY =

@@ -56,19 +56,42 @@ export function useSwipeCompare() {
 }
 
 export function SwipeStage({ runId, index, kind, split, baseLabel }: SwipeProps & { kind: "truth" | "farneback"; split: number }) {
-  const label = kind === "truth" ? "TRUTH (HELD OUT)" : "FARNEBÄCK BASELINE";
+  return (
+    <SwipeLayer
+      src={api.referenceUrl(runId, index, kind)}
+      kind={kind}
+      split={split}
+      baseLabel={baseLabel}
+      label={kind === "truth" ? "TRUTH (HELD OUT)" : "FARNEBÄCK BASELINE"}
+    />
+  );
+}
+
+/** The comparison itself, over whatever it is laid on: the dashboard's canvas, or
+ *  the landing page's still. The reference shows right of the divider. */
+export function SwipeLayer({ src, kind, split, baseLabel, label, lazy }: {
+  src: string; kind: "truth" | "farneback"; split: number; baseLabel: string; label: string; lazy?: boolean;
+}) {
   return (
     <div className="swipe" aria-hidden="true">
-      <img
-        className="swipe__img"
-        src={api.referenceUrl(runId, index, kind)}
-        alt=""
-        style={{ clipPath: `inset(0 0 0 ${split}%)` }}
-      />
+      <img className="swipe__img" src={src} alt="" loading={lazy ? "lazy" : undefined} style={{ clipPath: `inset(0 0 0 ${split}%)` }} />
       <span className="swipe__line" style={{ left: `${split}%` }} />
       <span className="swipe__tag swipe__tag--left">{baseLabel}</span>
       <span className={`swipe__tag swipe__tag--right swipe__tag--${kind}`}>{label}</span>
     </div>
+  );
+}
+
+/** The divider's control: a range input, so keyboard and touch work as they are. */
+export function SwipeDivider({ split, onSplit }: { split: number; onSplit: (n: number) => void }) {
+  return (
+    <input
+      className="brutal-range" type="range" min={0} max={100} step={1} value={split}
+      aria-label="Swipe divider position"
+      aria-valuetext={`${split}% of the frame`}
+      onChange={(e) => onSplit(Number(e.target.value))}
+      onKeyDown={(e) => e.stopPropagation()}
+    />
   );
 }
 
@@ -98,13 +121,7 @@ export function SwipeControls({
       {kind && (
         <label className="range-field">
           <span className="label">Divider</span>
-          <input
-            className="brutal-range" type="range" min={0} max={100} step={1} value={split}
-            aria-label="Swipe divider position"
-            aria-valuetext={`${split}% of the frame`}
-            onChange={(e) => onSplit(Number(e.target.value))}
-            onKeyDown={(e) => e.stopPropagation()}
-          />
+          <SwipeDivider split={split} onSplit={onSplit} />
           <BrutalButton size="sm" onClick={() => onKind(null)}>Close</BrutalButton>
         </label>
       )}

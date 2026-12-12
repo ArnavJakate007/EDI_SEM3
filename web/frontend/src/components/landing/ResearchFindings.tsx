@@ -9,12 +9,12 @@ export function ResearchFindings() {
   return (
     <section className="research-findings">
       <div className="container">
-        <div className="section-head section-head--split">
-          <h2>{RESEARCH_INTRO.headline}</h2>
-          <p className="lead muted">{RESEARCH_INTRO.body}</p>
-        </div>
+        <h2 className="research-findings__headline">{RESEARCH_INTRO.headline}</h2>
 
+        {/* An index read across, not down: the five questions stand side by side as
+            the columns of one register, and the chosen one opens beneath them. */}
         <div className="research-findings__explorer">
+          <p className="research-findings__hint">{RESEARCH_INTRO.body}</p>
           <ol className="research-findings__index">
             {RESEARCH_FINDINGS.map((finding) => (
               <li key={finding.id}>
@@ -33,8 +33,6 @@ export function ResearchFindings() {
           </ol>
 
           <dl className="research-findings__detail" key={selected.id} data-index={selectedIndex}>
-            <dt>Hypothesis</dt>
-            <dd>{selected.hypothesis}</dd>
             <dt>Setup</dt>
             <dd>{selected.setup}</dd>
             <dt>Result</dt>

@@ -12,7 +12,7 @@ export function LandingFooter() {
           <nav className="landing-footer__links" aria-label="Project">
             <a href="https://github.com/ArnavJakate007/EDI_SEM3">GitHub</a>
             <a href="https://github.com/ArnavJakate007/EDI_SEM3/tree/main/docs">Documentation</a>
-            <a href="https://github.com/ArnavJakate007/EDI_SEM3/blob/main/context.md">Methodology</a>
+            <a href="https://github.com/ArnavJakate007/EDI_SEM3/blob/main/README.md">Methodology</a>
           </nav>
         </div>
 

@@ -19,6 +19,8 @@ const ASSAM_IMAGES: RegionImage[] = [
   { src: assamWide, alt: "Aerial view of a riverside Assam town with extensive floodwater surrounding homes and trees across a wide area." },
 ];
 
+// What half an hour does on the ground: two places, photographed, toned as moonlight
+// with the rest of the page's pictures. The storm seen from orbit is OrbitToFani.
 export function DisasterStory() {
   return (
     <section className="disaster-story">
@@ -35,8 +37,10 @@ export function DisasterStory() {
           <span>{REVISIT_STRIP.b}</span>
         </div>
 
-        <RegionComposition region={REGION_EXAMPLES[0]} images={NEPAL_IMAGES} />
-        <RegionComposition region={REGION_EXAMPLES[1]} images={ASSAM_IMAGES} reverse />
+        <div className="disaster-story__regions">
+          <RegionComposition region={REGION_EXAMPLES[0]} images={NEPAL_IMAGES} />
+          <RegionComposition region={REGION_EXAMPLES[1]} images={ASSAM_IMAGES} />
+        </div>
 
         <p className="disaster-story__disclaimer">{GROUND_PHOTO_DISCLAIMER}</p>
       </div>

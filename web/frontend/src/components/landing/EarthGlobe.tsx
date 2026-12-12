@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import texture from "../../assets/landing/earth-texture-blue-marble.jpg";
 import { usePrefersReducedMotion } from "../../hooks/useMediaQuery";
+import { loadEarthMap, paletteFor, savesData } from "./earthMap";
 
 /**
  * The hero Earth, turning. A canvas laid exactly over the Apollo 17 photograph
@@ -23,31 +23,6 @@ const MAX_BACKING = 900;         // backing-store cap in device pixels
 const DISC_CX = 0.4968;          // of the width
 const DISC_CY = 0.4981;          // of the height
 const DISC_R = 0.4718;           // of the width
-
-type Rgb = [number, number, number];
-
-function readHex(el: Element, name: string, fallback: Rgb): Rgb {
-  const v = getComputedStyle(el).getPropertyValue(name).trim();
-  const m = /^#([0-9a-f]{6})$/i.exec(v);
-  if (!m) return fallback;
-  const n = parseInt(m[1], 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-/** The page's moonlight treatment (greyscale, contrast 1.12, brightness 0.94,
- * multiplied onto --moon-ink, lightened by --bg), as a 256-entry palette. */
-function moonlightPalette(ink: Rgb, bg: Rgb): Uint32Array {
-  const pal = new Uint32Array(256);
-  for (let g = 0; g < 256; g++) {
-    let v = (g / 255 - 0.5) * 1.12 + 0.5;
-    v = Math.min(1, Math.max(0, v * 0.94));
-    const r = Math.max(bg[0], Math.round(v * ink[0]));
-    const gg = Math.max(bg[1], Math.round(v * ink[1]));
-    const b = Math.max(bg[2], Math.round(v * ink[2]));
-    pal[g] = (255 << 24) | (b << 16) | (gg << 8) | r;   // RGBA bytes, little-endian
-  }
-  return pal;
-}
 
 interface Projection {
   idx: Int32Array;     // output pixel index
@@ -97,8 +72,7 @@ export function EarthGlobe() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || reducedMotion) return;
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (conn?.saveData || typeof IntersectionObserver !== "function" || typeof ResizeObserver !== "function") return;
+    if (savesData() || typeof IntersectionObserver !== "function" || typeof ResizeObserver !== "function") return;
 
     let cancelled = false;
     let raf = 0;
@@ -165,24 +139,13 @@ export function EarthGlobe() {
     const onVisibility = () => (document.hidden ? stop() : start());
 
     const load = async () => {
-      const img = new Image();
-      img.decoding = "async";
-      img.src = texture;
-      try { await img.decode(); } catch { return; }
+      let map;
+      try { map = await loadEarthMap(); } catch { return; }
       if (cancelled) return;
-      const scratch = document.createElement("canvas");
-      scratch.width = img.naturalWidth;
-      scratch.height = img.naturalHeight;
-      const sctx = scratch.getContext("2d", { willReadFrequently: true });
       ctx = canvas.getContext("2d", { alpha: false });
-      if (!sctx || !ctx) return;
-      sctx.drawImage(img, 0, 0);
-      const rgba = sctx.getImageData(0, 0, scratch.width, scratch.height).data;
-      texW = scratch.width;
-      texH = scratch.height;
-      tex = new Uint8Array(texW * texH);
-      for (let i = 0, j = 0; j < tex.length; i += 4, j++) tex[j] = rgba[i];   // already greyscale
-      pal = moonlightPalette(readHex(canvas, "--moon-ink", [189, 220, 247]), readHex(canvas, "--bg", [11, 16, 32]));
+      if (!ctx) return;
+      ({ tex, width: texW, height: texH } = map);
+      pal = paletteFor(canvas);
       layout();
       draw();
       setLive(true);

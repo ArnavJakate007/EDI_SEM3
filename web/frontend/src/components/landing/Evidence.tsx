@@ -87,53 +87,66 @@ function ZSpreadScale() {
   );
 }
 
+// The four chapters read in order down the right, each a sentence of context
+// beside its own figure, parted by hairlines; the claim they answer stays pinned
+// on the left while they pass. No boxes: the band is the one surface.
 export function Evidence() {
   return (
     <section className="evidence">
-      <div className="container">
-        <div className="section-head section-head--split">
+      <div className="container evidence__layout">
+        <div className="evidence__head">
           <h2>{EVIDENCE_INTRO.headline}</h2>
           <p className="lead muted">{EVIDENCE_INTRO.body}</p>
         </div>
 
-        <div className="evidence__grid">
-          <article className="evidence__module evidence__module--lead">
-            <h3>A. Reconstruction performance</h3>
-            <div className="evidence__lead-body">
+        <div className="evidence__chapters">
+          <article className="evidence__chapter">
+            <div className="evidence__chapter-text">
+              <h3>A. Reconstruction performance</h3>
+              <p className="evidence__note">{H1PRIME_NOTE}</p>
+            </div>
+            <div className="evidence__chapter-visual evidence__lead-body">
               <H1PrimeChart />
               <img className="evidence__module-frame" src={frameA} alt="" aria-hidden="true" width={640} height={497} />
             </div>
-            <p className="evidence__note">{H1PRIME_NOTE}</p>
           </article>
 
-          <article className="evidence__module">
-            <h3>B. Model efficiency</h3>
-            <span className="evidence__module-headline figure">{EFFICIENCY_RESULT.headline}</span>
-            <span className="evidence__module-sub">{EFFICIENCY_RESULT.sub}</span>
-            <EfficiencyGauge />
-            <p className="evidence__note">{EFFICIENCY_RESULT.ablation}</p>
+          <article className="evidence__chapter">
+            <div className="evidence__chapter-text">
+              <h3>B. Model efficiency</h3>
+              <p className="evidence__note">{EFFICIENCY_RESULT.ablation}</p>
+            </div>
+            <div className="evidence__chapter-visual">
+              <span className="evidence__module-headline figure">{EFFICIENCY_RESULT.headline}</span>
+              <span className="evidence__module-sub">{EFFICIENCY_RESULT.sub}</span>
+              <EfficiencyGauge />
+            </div>
           </article>
 
-          <article className="evidence__module">
-            <h3>D. Independent validation</h3>
-            <ol className="evidence__wind-steps">
-              {WIND_VALIDATION_STEPS.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
-            <p className="evidence__note">{WIND_VALIDATION_NOTE}</p>
-          </article>
-
-          <article className="evidence__module evidence__module--wide">
-            <h3>C. Uncertainty estimation</h3>
-            <div className="evidence__uncertainty-layout">
+          <article className="evidence__chapter">
+            <div className="evidence__chapter-text">
+              <h3>C. Uncertainty estimation</h3>
+              <span className="evidence__module-headline figure">{UNCERTAINTY_RESULT.calibrationError}</span>
+              <span className="evidence__module-sub">Calibration error</span>
+              <ZSpreadScale />
+              <p className="evidence__note">{UNCERTAINTY_RESULT.pixelCount}. {UNCERTAINTY_RESULT.note}</p>
+            </div>
+            <div className="evidence__chapter-visual">
               <UncertaintyHeatmap />
-              <div className="evidence__uncertainty-figures">
-                <span className="evidence__module-headline figure">{UNCERTAINTY_RESULT.calibrationError}</span>
-                <span className="evidence__module-sub">Calibration error</span>
-                <ZSpreadScale />
-                <p className="evidence__note">{UNCERTAINTY_RESULT.pixelCount}. {UNCERTAINTY_RESULT.note}</p>
-              </div>
+            </div>
+          </article>
+
+          <article className="evidence__chapter">
+            <div className="evidence__chapter-text">
+              <h3>D. Independent validation</h3>
+              <p className="evidence__note">{WIND_VALIDATION_NOTE}</p>
+            </div>
+            <div className="evidence__chapter-visual">
+              <ol className="evidence__wind-steps">
+                {WIND_VALIDATION_STEPS.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
             </div>
           </article>
         </div>
