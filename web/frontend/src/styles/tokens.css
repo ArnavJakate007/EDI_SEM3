@@ -1,0 +1,245 @@
+/*
+ * Midnight tokens: a space-at-night instrument. Deep midnight blue to every edge,
+ * cool white ink, one azure signal, square-cut surfaces in lightness steps.
+ * Values are Hallmark's Midnight theme (OKLCH), stored as hex because
+ * accessibility.test.ts reads this file and measures every pairing.
+ *
+ * Two layers, deliberately kept apart:
+ *
+ *  1. INTERFACE tokens (--bg, --surface, --text, --accent ...): chrome only. The
+ *     accent is azure moonlight (dark) / deep midnight blue (light). It never marks
+ *     a scientific state.
+ *  2. SEMANTIC DATA tokens (--c-*): each one has exactly one scientific meaning.
+ *     Synthetic frame, held-out truth, model advantage, Farneback advantage,
+ *     "about equal", critical error. Nothing else may borrow them; pair them with
+ *     text, a dash pattern or an icon, never colour alone.
+ *
+ * Theme structure: :root is the light set (moonlit paper); the dark set is
+ * declared twice, because `:root[data-theme="dark"], @media (...) {}` is not valid
+ * CSS: once for an explicit dark choice, once for the system preference when no
+ * explicit light choice was made. accessibility.test.ts asserts the two copies
+ * stay identical. Dark is the default (useTheme) and the landing page forces it.
+ *
+ * Contrast contract (checked against this very file by accessibility.test.ts):
+ *   - text, muted text, text on accent / semantic fills: WCAG AA 4.5:1
+ *   - --border (control and indicator outlines):          3:1 against every surface
+ *   - --divider (decorative panel separators):            exempt, intentionally soft
+ *   - semantic data colours:                              4.5:1 on --surface, and
+ *     pairwise distinguishable under protan/deutan/tritan simulation.
+ */
+
+:root {
+  /* surfaces: moonlit paper, tinted toward the midnight hue */
+  --bg: #EBEFF4;
+  --surface: #F8FAFD;
+  --surface-2: #E1E7EE;
+  /* the thermal stage stays dark in both themes: image readability is a scientific
+     requirement, not a theming choice */
+  --stage-bg: #01020B;
+  --header-bg: var(--surface-2);
+
+  /* structure */
+  --divider: #CBD2DC;
+  --border: #6A7586;
+  --border-width: 1px;
+  --border-width-heavy: 2px;
+  --focus-width: 2px;
+  --radius-sm: 0;
+  --radius-control: 0;
+  --radius-md: 0;
+  --radius-pill: 0;
+  --shadow: 0 1px 2px rgba(11, 21, 42, 0.08), 0 8px 20px -8px rgba(11, 21, 42, 0.14);
+  --shadow-sm: 0 1px 2px rgba(11, 21, 42, 0.08);
+  --shadow-lg: 0 2px 4px rgba(11, 21, 42, 0.08), 0 24px 48px -24px rgba(11, 21, 42, 0.30);
+
+  /* text */
+  --text: #0B152A;
+  --text-muted: #4A5669;
+  /* units beside a figure (min, kt, hPa): a step of blue off the ink, AA on every surface */
+  --text-unit: #236292;
+  --header-text: var(--text);
+
+  /* interface accent -- neutral, never a data state */
+  --accent: #182C53;
+  --on-accent: #F1F6FA;
+  --accent-steel: #236292;
+  --accent-soft: #CEE1F1;
+  --focus: #182C53;
+
+  /* UI status (not scientific state) */
+  --success: #2F7D32;
+  --warning: #A8501F;
+  --on-status: #F8FAFD;
+
+  /* semantic data colours -- one meaning each */
+  --c-synthetic: #1F7B97;
+  --c-truth: #896F24;
+  --c-model-advantage: #1E654D;
+  --c-baseline-advantage: #8242C2;
+  --c-neutral: #5E6670;
+  --c-critical: #AC302B;
+  --c-reference: var(--text);
+  --on-c: #F8FAFD;
+  --critical: var(--c-critical);
+  /* a storm's best track, drawn over IR imagery in every theme: the stage is the
+     same picture in light and dark, so the line is light ink on a near-black halo */
+  --c-track: #F4F7FB;
+  --c-track-halo: rgba(2, 3, 6, 0.78);
+
+  /* map (Natural Earth vector basemap) */
+  --map-ocean: #C9DAE7;
+  --map-land: #EFF2F6;
+  --map-line: #586B80;
+
+  /* overlays, scrims, and the moonlight duotone (photographs run from --bg to
+     --moon-ink, so their shadows are the night and their highlights the moon) */
+  --scrim: rgba(1, 2, 11, 0.72);
+  --hairline-on-photo: rgba(231, 240, 249, 0.08);
+  --moon-ink: #BDDCF7;
+
+  /* type: one family at two widths, plus mono for code and measured figures */
+  --font-display: "Mona Sans Variable", "Mona Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-display);
+  --font-body: var(--font-display);
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --display-weight: 300;
+  --display-stretch: 125%;
+  --tracking-display: -0.015em;
+
+  /* spacing: 8px base (the app's names) */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-6: 48px;
+  --gutter: 16px;
+
+  color-scheme: light;
+}
+
+/* Hallmark's shared scale: sizes, motion, the page container, z levels */
+:root {
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-figure: 2.25rem;     /* the dashboard ledger's figures: fixed, never fluid */
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem);
+  --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem);
+  --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem);
+  --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+  --container: 1440px;
+  --page-gutter: 64px;
+  --gap-columns: 32px;
+  --section-gap-s: 120px;
+  --section-gap: 144px;
+  --section-gap-l: 176px;
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+}
+
+@media (min-width: 640px) {
+  :root { --gutter: 24px; }
+}
+
+@media (max-width: 60rem) {
+  :root { --page-gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; }
+}
+
+@media (max-width: 40rem) {
+  :root { --page-gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #05070C;
+    --surface: #0C0F17;
+    --surface-2: #151923;
+    --stage-bg: #020306;
+    --divider: #1F2431;
+    --border: #6A82A4;
+    --shadow: 0 1px 2px rgba(1, 2, 11, 0.5), 0 12px 28px -12px rgba(1, 2, 11, 0.7);
+    --shadow-sm: 0 1px 2px rgba(1, 2, 11, 0.5);
+    --shadow-lg: 0 2px 4px rgba(1, 2, 11, 0.45), 0 24px 48px -24px rgba(1, 2, 11, 0.7);
+    --text: #E7F0F9;
+    --text-muted: #9EB0C8;
+    --text-unit: #BDDCF7;
+    --accent: #6BCBF7;
+    --on-accent: #040C22;
+    --accent-steel: #428FBA;
+    --accent-soft: #153758;
+    --focus: #6BDAFF;
+    --success: #9ED882;
+    --warning: #E58A5A;
+    --on-status: #040C22;
+    --c-synthetic: #6EDEE8;
+    --c-truth: #DBB26D;
+    --c-model-advantage: #70C89C;
+    --c-baseline-advantage: #B38BD6;
+    --c-neutral: #808E9F;
+    --c-critical: #CE7669;
+    --on-c: #040C22;
+    --map-ocean: #040E25;
+    --map-land: #1F2E44;
+    --map-line: #7695B6;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #05070C;
+  --surface: #0C0F17;
+  --surface-2: #151923;
+  --stage-bg: #020306;
+  --divider: #1F2431;
+  --border: #6A82A4;
+  --shadow: 0 1px 2px rgba(1, 2, 11, 0.5), 0 12px 28px -12px rgba(1, 2, 11, 0.7);
+  --shadow-sm: 0 1px 2px rgba(1, 2, 11, 0.5);
+  --shadow-lg: 0 2px 4px rgba(1, 2, 11, 0.45), 0 24px 48px -24px rgba(1, 2, 11, 0.7);
+  --text: #E7F0F9;
+  --text-muted: #9EB0C8;
+  --text-unit: #BDDCF7;
+  --accent: #6BCBF7;
+  --on-accent: #040C22;
+  --accent-steel: #428FBA;
+  --accent-soft: #153758;
+  --focus: #6BDAFF;
+  --success: #9ED882;
+  --warning: #E58A5A;
+  --on-status: #040C22;
+  --c-synthetic: #6EDEE8;
+  --c-truth: #DBB26D;
+  --c-model-advantage: #70C89C;
+  --c-baseline-advantage: #B38BD6;
+  --c-neutral: #808E9F;
+  --c-critical: #CE7669;
+  --on-c: #040C22;
+  --map-ocean: #040E25;
+  --map-land: #1F2E44;
+  --map-line: #7695B6;
+  color-scheme: dark;
+}

@@ -7,7 +7,7 @@ from collections.abc import Callable
 import cv2
 import numpy as np
 
-from sattsr.eval.motion import farneback_flow
+from sattsr.eval.motion import farneback_flow, tvl1_flow
 
 
 def linear_blend(i0: np.ndarray, i2: np.ndarray, t: float = 0.5) -> np.ndarray:
@@ -57,9 +57,34 @@ def farneback_warp(
     return np.where(invalid, np.nan, out).astype(np.float32)
 
 
+def tvl1_warp(i0: np.ndarray, i2: np.ndarray, t: float = 0.5) -> np.ndarray:
+    """Classical optical-flow interpolation using TV-L1 instead of Farneback.
+
+    Structurally identical to `farneback_warp` -- same bidirectional-warp-and-blend
+    construction, same linear-motion assumption, same NaN masking -- so any PSNR/SSIM
+    difference between the two isolates the flow ESTIMATOR, not the interpolation
+    scheme around it. TV-L1 is the flow used by WR-Net (arXiv:2303.04405) and
+    FastRIFE (arXiv:2105.13482), the two closest published architectures to this
+    project's classical-flow design; its absence from this project's baselines was a
+    confirmed gap (Phase 1 audit, 2026-10-26).
+    """
+    a = np.asarray(i0, dtype=np.float32)
+    b = np.asarray(i2, dtype=np.float32)
+    flow_02 = tvl1_flow(a, b)
+    flow_20 = tvl1_flow(b, a)
+
+    warped0 = _remap(a, -float(t) * flow_02)
+    warped2 = _remap(b, -(1.0 - float(t)) * flow_20)
+    out = (1.0 - t) * warped0 + t * warped2
+
+    invalid = ~np.isfinite(a) & ~np.isfinite(b)
+    return np.where(invalid, np.nan, out).astype(np.float32)
+
+
 BASELINES: dict[str, Callable[..., np.ndarray]] = {
     "linear": lambda i0, i2, t, data_range: linear_blend(i0, i2, t),
     "farneback": lambda i0, i2, t, data_range: farneback_warp(i0, i2, t, data_range=data_range),
+    "tvl1": lambda i0, i2, t, data_range: tvl1_warp(i0, i2, t),
 }
 
 

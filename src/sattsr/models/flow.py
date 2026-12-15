@@ -1,13 +1,56 @@
-"""RAFT-lite: an iteratively refined local-correlation optical-flow estimator."""
+"""Flow initialisation: the learned RAFT-lite estimator, and a classical alternative."""
 
 from __future__ import annotations
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
 from sattsr.config import ModelConfig
 from sattsr.models.blocks import ResBlock, backwarp, conv_block
+
+
+#: Below this spread the pair carries no usable structure, and stretching it to the
+#: full byte range would amplify sensor noise into spurious motion.
+_MIN_CONTRAST = 1e-3
+
+
+def classical_flow_pair(
+    i0: np.ndarray, i2: np.ndarray, *, data_range: float | None = None
+) -> tuple[np.ndarray, np.ndarray]:
+    """Dense classical flow both ways between two frames, in full-resolution pixels.
+
+    Returns `(flow_02, flow_20)`, each `(2, H, W)` as (dx, dy). Runs on CPU arrays so
+    it can be computed in dataloader workers rather than in the training step.
+
+    `data_range` defaults to the pair's own observed spread. That matters: OpenCV wants
+    bytes, and a tile occupying a small part of the normalised scale -- a uniform ocean
+    scene, or any single cloud deck -- quantises to a handful of grey levels under a
+    fixed range, and the flow collapses to zero. A pair flatter than `_MIN_CONTRAST`
+    has no structure to track and gets zero flow rather than amplified noise.
+
+    This exists because learned flow is the weaker estimator on this imagery: WR-Net
+    reports that PWC-Net and FlowNet "did not work in weather observation satellites",
+    and this project's own Farneback baseline outscores its RAFT-lite model.
+    """
+    from sattsr.eval.motion import farneback_flow      # local: avoids an import cycle
+
+    if data_range is None:
+        finite = [a[np.isfinite(a)] for a in (np.asarray(i0), np.asarray(i2))]
+        if any(part.size == 0 for part in finite):
+            data_range = _MIN_CONTRAST
+        else:
+            lo = min(float(part.min()) for part in finite)
+            hi = max(float(part.max()) for part in finite)
+            data_range = hi - lo
+    if data_range < _MIN_CONTRAST:
+        zero = np.zeros((2, *np.shape(i0)), dtype=np.float32)
+        return zero, zero.copy()
+
+    f02 = farneback_flow(i0, i2, data_range=data_range)
+    f20 = farneback_flow(i2, i0, data_range=data_range)
+    return f02.transpose(2, 0, 1).copy(), f20.transpose(2, 0, 1).copy()
 
 
 class FeatureEncoder(nn.Module):

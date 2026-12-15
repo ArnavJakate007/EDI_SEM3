@@ -11,6 +11,7 @@ from sattsr.eval.motion import (
     motion_displacement_error,
     motion_suite,
     to_uint8,
+    tvl1_flow,
 )
 
 DR = 150.0
@@ -41,6 +42,50 @@ def test_farneback_recovers_a_known_translation():
     assert flow.shape == (96, 96, 2)
     interior = flow[20:76, 20:76, 0]
     assert float(np.median(interior)) == pytest.approx(4.0, abs=1.5)
+
+
+def test_tvl1_recovers_a_known_translation_along_columns():
+    """Same check and tolerance as Farneback's, same (dx, dy) channel convention,
+    so the two estimators are compared under identical correctness bars."""
+    a = _texture()
+    b = np.roll(a, 4, axis=1)               # content moves 4 px along columns (x)
+    flow = tvl1_flow(a, b)
+    assert flow.shape == (96, 96, 2)
+    interior = flow[20:76, 20:76, 0]        # index 0 = dx, matching farneback_flow
+    assert float(np.median(interior)) == pytest.approx(4.0, abs=1.5)
+    # the orthogonal component must stay near zero, or the axes have been swapped
+    assert abs(float(np.median(flow[20:76, 20:76, 1]))) < 1.0
+
+
+def test_tvl1_recovers_a_known_translation_along_rows():
+    """Disambiguates the two axes: a pure-row shift must show up in channel 1 (dy),
+    not channel 0, or (dx, dy) have been swapped for this estimator specifically."""
+    a = _texture()
+    b = np.roll(a, 4, axis=0)               # content moves 4 px along rows (y)
+    flow = tvl1_flow(a, b)
+    interior = flow[20:76, 20:76]
+    assert float(np.median(interior[..., 1])) == pytest.approx(4.0, abs=1.5)
+    assert abs(float(np.median(interior[..., 0]))) < 1.0
+
+
+def test_tvl1_flow_handles_nan_without_raising():
+    a, b = _texture(seed=0), _texture(seed=1)
+    a = a.copy()
+    a[0:5, 0:5] = np.nan
+    flow = tvl1_flow(a, b)
+    assert np.isfinite(flow).all()
+
+
+def test_tvl1_and_farneback_agree_in_sign_on_the_same_translation():
+    """The two estimators must encode the SAME physical displacement the same way --
+    otherwise farneback_warp's remap logic, reused verbatim for TV-L1, would warp
+    in the wrong direction for one of them."""
+    a = _texture()
+    b = np.roll(a, 4, axis=1)
+    fb = farneback_flow(a, b, data_range=DR)
+    tv = tvl1_flow(a, b)
+    region = np.s_[20:76, 20:76, 0]
+    assert np.sign(np.median(fb[region])) == np.sign(np.median(tv[region]))
 
 
 def test_flow_endpoint_error_is_zero_for_identical_fields():

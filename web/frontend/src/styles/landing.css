@@ -1,0 +1,1015 @@
+/* Hallmark · shape: Narrative Argument (the page's own order, kept) · genre: atmospheric · theme: Midnight (by request) · redesign: full · job: try
+ * revised: orbit to Fani, held-out comparison, shorter limitations · hero: Stage · nav: edge-aligned, the wordmark and one link · footer: mast, the wordmark over the links · imagery: photographs (NASA Earth, ground photographs) in moonlight, the product's own GOES-19 and INSAT-3DR frames untoned · signature: the Earth as a moonlit disc turning off the right edge
+ * axes: dark/grotesk-sans/cool · posture: committed · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E5 S5 R5 V4 · weakest: H, eleven sections still argue in one sequence; none shares a skeleton: a pinned descent, a swipe beside a ledger, a descending pair, a drafting band, sticky chapters, a register read across, questions in display type, an offset pair */
+/* Hallmark · waive 44c · the hero text box is measured from the sattsr wordmark h1 the tests pin · the Earth disc centres on the headline and its action, not on the nav wordmark */
+/* Hallmark · waive 39b · architecture__node boxes are 92px tall at 1440 · the nodes are the diagram's own composition, sized by its coordinate box; at button height the stage titles stop fitting the evidence they label */
+/* Hallmark · answered F17 · the headline stacks four lines at 640px so it never runs under the moonlit Earth on the right */
+/* Hallmark · dismissed 28a · FaniCompare.tsx lazy-loads its two 560px frames, five screens down at 1440 and three on a phone; the largest paint is the hero Earth, which loads eagerly */
+/* Hallmark · dropped the section eyebrows and the 01/02 region and finding number spans · Floor 9; the findings index counts itself in CSS, the region data keeps its number field */
+/* Hallmark · reworded "10 min · not observed" to "10 minutes not observed" · 63 names the joined meta */
+/* Hallmark · moved the Cyclone Fani frames out of the disaster section · they are the pinned orbit (as a still strip without it) and the swipe comparison now, all from runs/insat-cyclone-fani, its held-out result stated as one storm on one day */
+/* Hallmark · cut the limitations section from 191 words to under 80, its collapsed text included · 58; the INSAT line said no INSAT had been ingested, which docs/insat-multiseed-result.md has since overtaken */
+/* Hallmark · cut each research finding to its setup, result and reading, and the footer's credits to two lines · 58; the hypothesis row repeated the question */
+/* Hallmark · corrected the physics finding · its r=0.487 is the CNN's in docs/g3-result.md, not a physics gate's, and no document supports "source term is inert" */
+/* Hallmark · dismissed 59 · eleven sections: the brief adds the orbit and the comparison to the nine already here, and asks for none to go */
+/* Hallmark · kept text off the two Earths below 1200px · the hero headline and the closing text ran over the bright discs at 900 to 1100px */
+/* Hallmark · one scroll-driven effect, the orbit · Earthrise stands still now and the evidence head is plain sticky; what else moves runs on its own clock: the Earth turns, the frames are scanned, the photographs drift */
+
+/* ------------------------------------------------------------------ ground */
+
+.landing {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: var(--text-md);
+  line-height: 1.6;
+  font-synthesis: none;
+}
+
+.landing h2,
+.landing h3,
+.landing p,
+.landing figure,
+.landing dl,
+.landing dd,
+.landing ol { margin: 0; }
+
+.landing h2 {
+  max-width: 24ch;
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.04;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.landing h3 {
+  max-width: 40ch;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 500;
+  line-height: 1.2;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.landing p { text-wrap: pretty; }
+.landing .lead { font-size: var(--text-lead); line-height: 1.45; max-width: 52ch; }
+.landing .muted { color: var(--text-muted); }
+.landing .num,
+.landing .figure { font-variant-numeric: tabular-nums; }
+.landing code { font-family: var(--font-mono); font-weight: 400; font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
+
+.landing a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.landing a:hover { text-decoration-color: var(--accent); }
+.landing :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.landing ::selection { background: var(--accent-soft); color: var(--text); }
+
+.landing .container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
+/* ---------------------------------------------------------------- controls */
+
+.landing .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding-inline: var(--space-lg);
+  border: 1px solid transparent;
+  border-radius: 0;
+  font-weight: 500;
+  font-size: var(--text-md);
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+.landing .button--primary { background: var(--accent); color: var(--on-accent); }
+.landing .button--primary:hover { background: var(--focus); }
+.landing .button--secondary { border-color: var(--border); color: var(--text); }
+.landing .button--secondary:hover { background: var(--surface); }
+.landing .button:active { transform: translateY(1px); }
+.landing button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+/* --------------------------------------------- photographs, toned as moonlight */
+
+/* The ink the photograph multiplies onto lives in a layer a little larger than
+   the box, never on the box itself: at a half-pixel edge a box background bleeds
+   past the clipped picture as a pale line, which the black ground shows. */
+.landing .moonlight {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.landing .moonlight::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: var(--moon-ink);
+  pointer-events: none;
+}
+.landing .moonlight img {
+  filter: grayscale(1) contrast(1.12) brightness(0.94);
+  mix-blend-mode: multiply;
+}
+.landing .moonlight::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: 1;
+  background: var(--bg);
+  mix-blend-mode: lighten;
+  pointer-events: none;
+}
+
+/* -------------------------------------------------------------------- hero */
+
+.landing .hero {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 100svh;
+  overflow: clip;
+}
+
+/* The Earth sits as a moon on the right, cropped by the edge; its black space
+   tones to the ground, so only the disc shows. */
+.landing .hero__image {
+  position: absolute;
+  top: 50%;
+  right: -6vw;
+  z-index: 0;
+  width: min(88svh, 60vw, 1040px);
+  aspect-ratio: 1735 / 1800;
+  transform: translateY(-50%);
+}
+.landing .hero__image picture { display: contents; }
+.landing .hero__image img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.03); }
+/* The hero box lands on half pixels (it is centred by a transform), and each
+   clipped layer bleeds a sliver at such an edge. Its picture is black space at
+   every edge, which tones to the ground with or without the ink beneath, so the
+   ink stops 2px short of the edge and has nothing to bleed. */
+.landing .hero__image::after { inset: 2px; }
+
+/* The turning globe (EarthGlobe) lies exactly over the photograph, already toned
+   in its own pixels. A blank canvas is transparent, so the photograph shows until
+   the map has loaded and the component drops is-pending to fade the globe in. */
+.landing .hero__globe {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  transform: scale(1.03);
+  transition: opacity 1600ms var(--ease-out);
+  pointer-events: none;
+}
+.landing .hero__globe.is-pending { opacity: 0; }
+
+.landing .hero__nav,
+.landing .hero__body,
+.landing .hero__foot { position: relative; z-index: 2; }
+
+.landing .hero__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 80px;
+}
+
+.landing .hero__wordmark {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  font-stretch: var(--display-stretch);
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.landing .hero__nav-link { font-weight: 500; text-decoration: none; padding-block: var(--space-xs); }
+.landing .hero__nav-link:hover { text-decoration: underline; text-decoration-color: var(--accent); }
+
+.landing .hero__body { display: grid; align-items: center; padding-block: var(--space-xl); }
+
+.landing .hero__content { display: grid; justify-items: start; gap: var(--space-lg); max-width: 640px; }
+
+.landing .hero__headline {
+  max-width: 11ch;
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.02;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.landing .hero__tagline { max-width: 40ch; font-size: var(--text-lead); line-height: 1.45; color: var(--text-muted); }
+
+.landing .hero__cta { margin-top: var(--space-xs); }
+
+/* The credit sits under the figures on the open ground, never over the globe:
+   the turning Earth brings its white polar ice under whatever overlaps it. */
+.landing .hero__foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding-bottom: var(--space-xl);
+}
+
+.landing .hero__meta { display: flex; flex-wrap: wrap; }
+.landing .hero__meta > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-2xs);
+  padding-inline: var(--space-lg);
+  border-left: 1px solid var(--divider);
+}
+.landing .hero__meta > div:first-child { padding-left: 0; border-left: 0; }
+.landing .hero__meta dt { font-size: var(--text-sm); font-weight: 500; color: var(--text-muted); }
+.landing .hero__meta dd {
+  font-size: var(--text-xl);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.landing .hero__image-credit { max-width: 56ch; margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
+
+/* ------------------------------------------------------------- orbit to Fani */
+
+/* As written this is a still page: three INSAT-3DR frames abreast, untoned because
+   they are data, the model's framed dashed as the dashboard frames every synthetic
+   one, and four facts beneath. [data-live] turns the same markup into one pinned
+   screen that the scroll plays (orbitScroll.ts). */
+.landing .orbit__stage { position: relative; }
+.landing .orbit__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); padding-block: var(--section-gap-s); }
+.landing .orbit__sky,
+.landing .orbit__readout { display: none; }
+
+.landing .orbit__frames {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-xl) var(--gap-columns);
+  padding: 0;
+  list-style: none;
+}
+.landing .orbit__frame { min-width: 0; }
+.landing .orbit__frame figure { display: grid; gap: var(--space-sm); }
+.landing .orbit__picture { position: relative; aspect-ratio: 360 / 320; }
+.landing .orbit__picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  outline: 1px solid var(--hairline-on-photo);
+  outline-offset: -1px;
+}
+.landing .orbit__frame--synthetic .orbit__picture img { outline: 2px dashed var(--c-synthetic); outline-offset: 4px; }
+.landing .orbit__frame figcaption { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-sm); font-size: var(--text-sm); }
+.landing .orbit__frame figcaption span { font-weight: 500; }
+.landing .orbit__frame--synthetic figcaption span { color: var(--c-synthetic); }
+.landing .orbit__frame figcaption time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* The track in the frame's own pixels. Its strokes keep their width at any size. */
+.landing .orbit__track { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+.landing .orbit__track :is(path, circle) { fill: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.landing .orbit__track-mask { mask-type: alpha; }
+/* Drawn by its dash, measured in the path's own length: that needs the stroke to scale. */
+.landing .orbit__track .orbit__track-reveal { stroke: var(--text); stroke-width: 24; vector-effect: none; }
+.landing .orbit__track-halo { stroke: var(--c-track-halo); stroke-width: 5; }
+.landing .orbit__track-line { stroke: var(--c-track); stroke-width: 2; }
+.landing .orbit__track-line--ahead { stroke-dasharray: 5 4; }
+.landing .orbit__track .orbit__track-day { fill: var(--c-track); stroke: var(--c-track-halo); stroke-width: 1; }
+.landing .orbit__track-storm { stroke: var(--c-track); stroke-width: 2; }
+.landing .orbit__track-label {
+  position: absolute;
+  padding: var(--space-3xs) var(--space-2xs);
+  transform: translate(var(--space-sm), calc(-100% - var(--space-2xs)));
+  background: var(--c-track-halo);
+  color: var(--c-track);
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.landing .orbit__steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-lg) var(--gap-columns);
+  padding: 0;
+  list-style: none;
+}
+.landing .orbit__step { display: grid; align-content: start; gap: var(--space-2xs); padding-top: var(--space-md); border-top: 1px solid var(--divider); }
+.landing .orbit__step h3 { font-size: var(--text-lg); }
+.landing .orbit__step p { max-width: 45ch; color: var(--text-muted); }
+.landing .orbit__foot { font-size: var(--text-sm); color: var(--text-muted); }
+
+/* Pinned. The text keeps columns 1 to 5; the globe has the whole stage behind it
+   and comes down to the box where the three frames lie one on another. The length
+   below is the stage and the 3.2 screens it is held for (PINNED_SCREENS). Only
+   OrbitToFani sets the attribute, where its media query holds. */
+.landing .orbit[data-live] { min-height: 420vh; }
+.landing .orbit[data-live] .orbit__stage { height: 100vh; }
+.landing .orbit[data-live] .orbit__sky { display: block; position: absolute; inset: 0; pointer-events: none; }
+.landing .orbit[data-live] .orbit__globe { display: block; width: 100%; height: 100%; }
+.landing .orbit[data-live] .orbit__grid {
+  position: relative;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-lg) var(--gap-columns);
+  height: 100%;
+  padding-block: var(--space-xl);
+}
+.landing .orbit[data-live] .orbit__headline { grid-column: 1 / span 5; grid-row: 1; align-self: end; }
+.landing .orbit[data-live] .orbit__steps { grid-column: 1 / span 4; grid-row: 2; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+.landing .orbit[data-live] .orbit__foot { grid-column: 1 / span 5; grid-row: 3; display: grid; align-content: start; gap: var(--space-2xs); }
+.landing .orbit[data-live] .orbit__readout { display: block; min-height: 1.6em; font-family: var(--font-mono); }
+
+.landing .orbit[data-live] .orbit__frames {
+  position: relative;
+  grid-column: 6 / -1;
+  grid-row: 1 / -1;
+  align-self: center;
+  justify-self: end;
+  display: block;
+  width: min(100%, 76vh);
+  aspect-ratio: 360 / 320;
+}
+.landing .orbit[data-live] .orbit__frame { position: absolute; inset: 0; }
+.landing .orbit[data-live] .orbit__frame figcaption { position: absolute; inset: 100% 0 auto; padding-top: var(--space-md); }
+
+/* The step being played is the one in full ink, under its own rule. */
+.landing .orbit[data-live] .orbit__step h3 { color: var(--text-muted); transition: color var(--dur-short) var(--ease-out); }
+.landing .orbit[data-live] .orbit__step[data-active] { border-top-color: var(--accent); }
+.landing .orbit[data-live] .orbit__step[data-active] :is(h3, p) { color: var(--text); }
+/* Kept off the screen it would share with the hero's Earth; a fade once it has most of one. */
+.landing .orbit__sky { opacity: 0; transition: opacity 700ms var(--ease-out); }
+.landing .orbit__sky.is-shown { opacity: 1; }
+
+/* ----------------------------------------------------------------- the held-out scan */
+
+.landing .compare { padding-block: var(--section-gap-s); }
+.landing .compare__headline { margin-bottom: var(--space-2xl); }
+.landing .compare__grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-xl) var(--gap-columns);
+  align-items: end;
+}
+.landing .compare__tool { grid-column: 1 / span 8; display: grid; gap: var(--space-sm); min-width: 0; }
+.landing .compare__stage { position: relative; cursor: ew-resize; touch-action: pan-y; user-select: none; }
+.landing .compare__stage > img { display: block; width: 100%; height: auto; aspect-ratio: 560 / 320; }
+.landing .compare .swipe__tag { top: var(--space-sm); }
+.landing .compare .swipe__tag--left { color: var(--c-synthetic); border: 1px dashed var(--c-synthetic); }
+/* The handle on the divider: two strokes to take hold of. */
+.landing .compare__grip {
+  position: absolute;
+  top: 50%;
+  z-index: 4;
+  width: 28px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--stage-bg);
+  background:
+    linear-gradient(var(--on-accent), var(--on-accent)) calc(50% - 3px) 50% / 1px 16px no-repeat,
+    linear-gradient(var(--on-accent), var(--on-accent)) calc(50% + 3px) 50% / 1px 16px no-repeat,
+    var(--accent);
+  pointer-events: none;
+}
+.landing .compare .brutal-range { width: 100%; height: 44px; margin: 0; }
+
+.landing .compare__result { grid-column: 9 / -1; display: grid; justify-items: start; gap: var(--space-md); padding-bottom: var(--space-2xl); }
+.landing .compare__result h3 { font-size: var(--text-lg); }
+.landing .compare__errors { width: 100%; border-top: 1px solid var(--divider); }
+.landing .compare__errors > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2xs) var(--space-md);
+  padding-block: var(--space-sm);
+  border-bottom: 1px solid var(--divider);
+}
+.landing .compare__errors dt { color: var(--text-muted); }
+.landing .compare__errors dd {
+  font-size: var(--text-xl);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------- the observation gap */
+
+.landing .observation-gap { padding-block: var(--section-gap) var(--section-gap-s); }
+.landing .observation-gap__headline { max-width: 20ch; margin-bottom: var(--space-2xl); }
+
+/* The pair descends the page as the time runs: A high on the left with the line
+   that explains it beside, the ruler of the unseen minutes across the whole
+   measure, B low on the right. */
+.landing .observation-gap__timeline {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gap-columns);
+  row-gap: var(--space-xl);
+  align-items: end;
+}
+.landing .observation-gap__frame--a { grid-column: 1 / span 6; grid-row: 1; }
+.landing .observation-gap__lead { grid-column: 8 / span 4; grid-row: 1; padding-bottom: var(--space-2xl); }
+.landing .observation-gap__ruler { grid-column: 1 / -1; grid-row: 2; }
+.landing .observation-gap__frame--b { grid-column: 7 / span 6; grid-row: 3; }
+
+.landing .observation-gap__frame { display: grid; gap: var(--space-sm); }
+.landing .observation-gap__image { position: relative; overflow: clip; }
+.landing .observation-gap__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 720 / 560;
+  object-fit: cover;
+  outline: 1px solid var(--hairline-on-photo);
+  outline-offset: -1px;
+}
+.landing .observation-gap__frame figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2xs) var(--space-md);
+  font-size: var(--text-sm);
+}
+.landing .observation-gap__tag { font-weight: 500; }
+.landing .observation-gap__frame time { color: var(--text-muted); }
+
+/* One tick a minute; the two ends are the observations, the nine between are not. */
+.landing .observation-gap__ruler { display: grid; gap: var(--space-sm); font-size: var(--text-sm); color: var(--text-muted); }
+.landing .observation-gap__ruler-label { justify-self: center; color: var(--text); }
+.landing .observation-gap__ticks {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  height: 24px;
+  border-bottom: 1px dashed var(--border);
+}
+.landing .observation-gap__ticks i { width: 1px; height: 8px; background: var(--border); }
+.landing .observation-gap__ticks i[data-end] { width: 2px; height: 24px; background: var(--text); }
+
+/* One pass of the imager over each frame, north to south; B follows A after a beat. */
+.landing .observation-gap__scan {
+  position: absolute;
+  inset: 0;
+  border-top: 2px solid var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing .observation-gap__timeline[data-scan="run"] .observation-gap__scan { animation: observation-scan 2400ms linear both; }
+  .landing .observation-gap__timeline[data-scan="run"] .observation-gap__frame--b .observation-gap__scan { animation-delay: 3200ms; }
+}
+@keyframes observation-scan {
+  0% { opacity: 0; transform: translateY(0); }
+  5% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(100%); }
+}
+
+/* -------------------------------------------------------------- architecture */
+
+.landing .architecture { padding-block: var(--section-gap-s) var(--section-gap); }
+.landing .architecture__headline { max-width: 22ch; margin-bottom: var(--space-2xl); }
+
+/* A drafting band: the pipeline on a dot grid, edge to edge, the one place the
+   page draws a system rather than shows a picture. */
+.landing .architecture__band {
+  padding-block: var(--space-xl) var(--space-2xl);
+  border-block: 1px solid var(--divider);
+  color: var(--text);
+  background-color: var(--surface);
+  background-image: radial-gradient(circle, var(--divider) 1px, transparent 1.5px);
+  background-size: 24px 24px;
+  background-position: center;
+}
+.landing .architecture__hint { margin-bottom: var(--space-md); font-size: var(--text-sm); color: var(--text-muted); }
+
+.landing .architecture__diagram-scroll { overflow-x: auto; padding-block: var(--space-xs); }
+
+.landing .architecture__diagram {
+  position: relative;
+  min-width: 1000px;
+  aspect-ratio: 1000 / 230;
+}
+
+.landing .architecture__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.landing .architecture__connector { stroke: var(--border); stroke-width: 1.5; }
+.landing .architecture__connector--branch { stroke-dasharray: 4 4; }
+
+.landing .architecture__node {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--space-sm);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 500 var(--text-md)/1.2 var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+}
+.landing .architecture__node:hover { background: var(--surface-2); }
+.landing .architecture__node[data-active="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.landing .architecture__node--optional { border-style: dashed; }
+
+/* The chosen stage read out large on the left; the model's measurements as a
+   ruled column on the right. */
+.landing .architecture__readout {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gap-columns);
+  row-gap: var(--space-xl);
+  align-items: start;
+  margin-top: var(--space-2xl);
+}
+.landing .architecture__stage { grid-column: 1 / span 7; display: grid; gap: var(--space-sm); min-height: 9rem; }
+.landing .architecture__stage-name {
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 500;
+  line-height: 1.2;
+}
+.landing .architecture__detail { max-width: 58ch; font-size: var(--text-lead); line-height: 1.45; color: var(--text-muted); }
+
+.landing .architecture__figures { grid-column: 9 / span 4; border-top: 1px solid var(--divider); }
+.landing .architecture__figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-2xs);
+  padding-block: var(--space-md);
+  border-bottom: 1px solid var(--divider);
+}
+.landing .architecture__figures dt { font-size: var(--text-sm); font-weight: 500; color: var(--text-muted); }
+.landing .architecture__figures .figure {
+  font-size: var(--text-xl);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ evidence */
+
+.landing .evidence { padding-block: var(--section-gap-s); background: var(--surface); }
+
+/* The claim stays pinned on the left while its four chapters pass on the right. */
+.landing .evidence__layout {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gap-columns);
+  align-items: start;
+}
+.landing .evidence__head {
+  grid-column: 1 / span 4;
+  position: sticky;
+  top: var(--space-2xl);
+  display: grid;
+  gap: var(--space-md);
+}
+.landing .evidence__chapters { grid-column: 6 / span 7; border-top: 1px solid var(--divider); }
+
+.landing .evidence__chapter {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-lg) var(--space-xl);
+  padding-block: var(--space-xl) var(--space-2xl);
+  border-bottom: 1px solid var(--divider);
+}
+.landing .evidence__chapter-text,
+.landing .evidence__chapter-visual { display: grid; align-content: start; gap: var(--space-md); min-width: 0; }
+.landing .evidence__chapter h3 { font-size: var(--text-lg); }
+
+/* The chart over its frame, never beside it: side by side it shrank its 300-unit
+   viewBox to ~200px and the 12-unit labels to 8px. Capped at 360px it draws them
+   at 12 to 14px across every width. */
+.landing .evidence__lead-body { grid-template-columns: minmax(0, 1fr); }
+.landing .evidence__module-frame { width: 100%; height: auto; aspect-ratio: 640 / 497; object-fit: cover; }
+
+.landing .evidence__chart { width: 100%; max-width: 360px; height: auto; overflow: visible; }
+/* Between the stacked phone layout and a wide screen, the chapters' seven columns
+   leave a figure column under 300px: the text goes over its figure there instead. */
+@media (min-width: 60.0625rem) and (max-width: 72rem) {
+  .landing .evidence__chapter { grid-template-columns: minmax(0, 1fr); }
+}
+.landing .evidence__chart-axis { stroke: var(--border); stroke-width: 1; }
+.landing .evidence__chart-bar { fill: var(--accent-steel); }
+.landing .evidence__chart-value { fill: var(--text); font: 500 12px var(--font-body); font-variant-numeric: tabular-nums; }
+.landing .evidence__chart-label { fill: var(--text-muted); font: 400 12px var(--font-body); font-variant-numeric: tabular-nums; }
+
+.landing .evidence__note { font-size: var(--text-sm); line-height: 1.55; color: var(--text-muted); max-width: 62ch; }
+
+.landing .evidence__module-headline {
+  font-size: var(--text-display-s);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.landing .evidence__module-sub { font-size: var(--text-sm); color: var(--text-muted); }
+
+.landing .evidence__gauge,
+.landing .evidence__scale { display: grid; gap: var(--space-xs); }
+.landing .evidence__gauge-track,
+.landing .evidence__scale-track { position: relative; height: 4px; background: var(--divider); }
+.landing .evidence__gauge-fill { display: block; height: 100%; background: var(--accent); }
+.landing .evidence__scale-mark { position: absolute; top: -6px; width: 2px; height: 16px; margin-left: -1px; }
+.landing .evidence__scale-mark--ideal { background: var(--text); }
+.landing .evidence__scale-mark--measured { background: var(--accent); }
+.landing .evidence__gauge-labels,
+.landing .evidence__scale-labels { display: flex; justify-content: space-between; gap: var(--space-md); font-size: var(--text-sm); color: var(--text-muted); }
+
+.landing .evidence__wind-steps { display: grid; padding: 0; list-style: none; counter-reset: wind; }
+.landing .evidence__wind-steps li {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr);
+  gap: var(--space-sm);
+  padding-block: var(--space-sm);
+  border-top: 1px solid var(--divider);
+  counter-increment: wind;
+}
+.landing .evidence__wind-steps li::before { content: counter(wind); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+.landing .evidence__uncertainty { display: grid; gap: var(--space-xs); }
+.landing .evidence__uncertainty-frame { position: relative; overflow: hidden; background: var(--stage-bg); }
+.landing .evidence__uncertainty-frame img,
+.landing .evidence__uncertainty-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.landing .evidence__uncertainty-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-lg);
+  background: var(--scrim);
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.landing .evidence__uncertainty-legend { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); color: var(--text-muted); }
+.landing .evidence__uncertainty-legend-bar { flex: 1; height: 8px; }
+
+/* ----------------------------------------------------------- research findings */
+
+.landing .research-findings { padding-block: var(--section-gap-l) var(--section-gap-s); }
+.landing .research-findings__headline { max-width: 20ch; margin-bottom: var(--space-2xl); }
+.landing .research-findings__hint { margin-bottom: var(--space-sm); font-size: var(--text-sm); color: var(--text-muted); }
+
+/* A register read across: the questions are its columns, the chosen one marked
+   by the rule above it and opened in the band beneath. */
+.landing .research-findings__index {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 0;
+  list-style: none;
+  counter-reset: finding;
+  border-top: 1px solid var(--divider);
+}
+.landing .research-findings__index li { display: grid; counter-increment: finding; border-left: 1px solid var(--divider); }
+.landing .research-findings__index li:first-child { border-left: 0; }
+
+.landing .research-findings__item {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: start;
+  gap: var(--space-sm);
+  width: 100%;
+  margin-top: -1px;
+  padding: var(--space-md) var(--space-md) var(--space-lg);
+  border: 0;
+  border-top: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  min-height: 15rem;
+  color: var(--text-muted);
+  font: 400 var(--text-lg)/1.3 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+}
+.landing .research-findings__item::before { font-size: var(--text-md); content: counter(finding, decimal-leading-zero); font-variant-numeric: tabular-nums; }
+.landing .research-findings__item:hover { background: var(--surface); color: var(--text); }
+.landing .research-findings__item[data-active="true"] { border-top-color: var(--accent); background: var(--surface); color: var(--text); }
+.landing .research-findings__item-status { font-size: var(--text-sm); font-weight: 500; color: var(--text-muted); }
+.landing .research-findings__item-status[data-status="accepted"] { color: var(--c-model-advantage); }
+.landing .research-findings__item-status[data-status="rejected"] { color: var(--c-critical); }
+
+.landing .research-findings__detail {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr) 8rem minmax(0, 1fr);
+  gap: var(--space-xl) var(--space-lg);
+  padding: var(--space-2xl) var(--space-xl);
+  background: var(--surface);
+}
+.landing .research-findings__detail dt { font-size: var(--text-sm); font-weight: 500; color: var(--text-muted); padding-top: var(--space-3xs); }
+
+/* ---------------------------------------------------------------- limitations */
+
+.landing .limitations { padding-block: var(--section-gap-s) var(--section-gap); }
+
+/* Said large and plainly: each open question is a line of display type the
+   width of the page, its status at the end of the line. */
+.landing .limitations__headline { max-width: 16ch; margin-bottom: var(--space-2xl); font-size: var(--text-display-s); }
+.landing .limitations__matrix { border-bottom: 1px solid var(--divider); }
+
+.landing .limitations__row { border-top: 1px solid var(--divider); }
+
+.landing .limitations__summary {
+  display: grid;
+  grid-template-columns: 4ch minmax(0, 1fr) minmax(0, 16rem) 12px;
+  align-items: baseline;
+  gap: var(--space-lg);
+  padding-block: var(--space-xl);
+  list-style: none;
+  cursor: pointer;
+}
+.landing .limitations__summary::-webkit-details-marker { display: none; }
+.landing .limitations__summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-right: 1px solid var(--text);
+  border-bottom: 1px solid var(--text);
+  transform: translateY(-3px) rotate(45deg);
+  transition: transform var(--dur-short) var(--ease-out);
+}
+.landing .limitations__row[open] .limitations__summary::after { transform: translateY(2px) rotate(-135deg); }
+.landing .limitations__summary h3 {
+  max-width: 34ch;
+  font-size: var(--text-xl);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.15;
+}
+.landing .limitations__number { color: var(--text-muted); }
+.landing .limitations__status { font-size: var(--text-sm); color: var(--text-muted); text-align: right; }
+
+.landing .limitations__content {
+  display: grid;
+  gap: var(--space-sm);
+  padding: 0 0 var(--space-xl) calc(4ch + var(--space-lg));
+}
+.landing .limitations__content p { max-width: 65ch; }
+
+/* -------------------------------------------------------------- disaster story */
+
+.landing .disaster-story { padding-block: var(--section-gap) var(--section-gap-l); }
+
+.landing .disaster-story__headline { max-width: 22ch; font-size: var(--text-display-s); }
+
+.landing .disaster-story__revisit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  max-width: 760px;
+  margin: var(--space-xl) 0 var(--space-3xl);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.landing .disaster-story__revisit-gap { display: flex; flex: 1; align-items: center; gap: var(--space-sm); color: var(--text); white-space: nowrap; }
+.landing .disaster-story__revisit-gap i { flex: 1; border-top: 1px dashed var(--border); }
+
+/* Two places as a pair, side by side and offset, each a photograph that swaps with
+   its two neighbours. */
+.landing .disaster-story__regions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2xl) var(--gap-columns);
+  align-items: start;
+}
+.landing .disaster-story__regions > :nth-child(2) { margin-top: var(--space-4xl); }
+
+.landing .region-composition { display: grid; gap: var(--space-lg); }
+.landing .region-composition__meta { display: grid; gap: var(--space-xs); }
+.landing .region-composition__meta h3 {
+  font-size: var(--text-section);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--tracking-display);
+  line-height: 1;
+}
+.landing .region-composition__label { font-weight: 500; }
+.landing .region-composition__description { color: var(--text-muted); max-width: 45ch; }
+
+.landing .region-composition__images { display: grid; gap: var(--space-sm); }
+.landing .region-composition__dominant { aspect-ratio: 4 / 3; }
+.landing .region-composition__dominant img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@media (prefers-reduced-motion: no-preference) {
+  .landing .region-composition__dominant img { animation: photo-drift 32s var(--ease-in-out) infinite alternate; }
+}
+@keyframes photo-drift {
+  from { transform: scale(1.02) translate(0, 0); }
+  to { transform: scale(1.09) translate(-1.5%, -1%); }
+}
+
+.landing .region-composition__supporting { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
+.landing .region-composition__thumb {
+  display: block;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  outline: 1px solid transparent;
+  outline-offset: 3px;
+}
+.landing .region-composition__thumb:hover { outline-color: var(--border); }
+.landing .region-composition__thumb:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.landing .region-composition__thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+.landing .disaster-story__disclaimer { max-width: 70ch; margin-top: var(--space-2xl); font-size: var(--text-sm); color: var(--text-muted); }
+
+/* ----------------------------------------------------------------------- close */
+
+.landing .cta { position: relative; min-height: clamp(790px, 54vw, 860px); overflow: clip; }
+
+.landing .cta__backdrop { position: absolute; inset: 0 0 var(--space-2xl) 0; z-index: 0; }
+.landing .cta__backdrop img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+/* The box can land on half pixels; as in the hero, the ink stops short of the edges
+   where the picture is black space and it would bleed a pale line. */
+.landing .cta__backdrop::after { inset: 2px 2px 2px -2px; }
+.landing .cta__inner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: inherit;
+  padding-top: var(--section-gap-s);
+}
+/* The Earth starts just left of the middle; the text ends before it at every width. */
+.landing .cta__content { display: grid; justify-items: start; align-content: start; gap: var(--space-lg); max-width: min(640px, 41vw); }
+.landing .cta__content h2 { font-size: var(--text-display-s); }
+.landing .cta__body { color: var(--text-muted); max-width: 48ch; }
+.landing .cta__buttons { display: flex; gap: var(--space-sm); margin-top: var(--space-xs); }
+.landing .cta__image-credit { align-self: end; min-height: var(--space-2xl); padding-top: var(--space-md); font-size: var(--text-sm); color: var(--text-muted); }
+
+/* ---------------------------------------------------------------------- footer */
+
+.landing .landing-footer { padding-block: var(--section-gap-s) var(--space-xl); color: var(--text); border-top: 1px solid var(--divider); }
+
+.landing .landing-footer__wordmark {
+  font-family: var(--font-display);
+  font-size: clamp(4rem, 14vw, 12rem);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+}
+
+.landing .landing-footer__grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--gap-columns);
+  margin-top: var(--space-2xl);
+}
+.landing .landing-footer__description { grid-column: 1 / span 6; max-width: 60ch; color: var(--text-muted); }
+.landing .landing-footer__links { grid-column: 9 / span 4; display: flex; flex-direction: column; align-items: start; gap: var(--space-xs); }
+.landing .landing-footer__links a { padding-block: var(--space-2xs); text-decoration: none; }
+.landing .landing-footer__links a:hover { text-decoration: underline; text-decoration-color: var(--accent); }
+
+.landing .landing-footer__colophon {
+  display: grid;
+  gap: var(--space-xs);
+  margin-top: var(--space-2xl);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--divider);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.landing .landing-footer__colophon p { max-width: 75ch; }
+
+/* ------------------------------------------------------------------ responsive */
+
+/* The Earth takes 60vw: here the text narrows with it, so neither the headline nor
+   its sentence runs over the bright disc. */
+@media (min-width: 60.0625rem) and (max-width: 75rem) {
+  .landing .hero__content { max-width: 41vw; }
+  .landing .cta__content h2 { max-width: 41vw; }
+}
+
+@media (max-width: 60rem) {
+  .landing .hero { grid-template-rows: auto auto auto auto; min-height: 0; }
+  .landing .hero__nav { order: 0; }
+  .landing .hero__image {
+    position: relative;
+    top: auto;
+    right: auto;
+    order: 1;
+    width: min(100%, 520px);
+    margin: 0 auto var(--space-lg);
+    transform: none;
+  }
+  .landing .hero__body { order: 2; padding-block: 0 var(--space-xl); }
+  .landing .hero__foot { order: 3; }
+
+  .landing .orbit__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .landing .compare__tool,
+  .landing .compare__result { grid-column: 1 / -1; }
+  .landing .compare__result { padding-bottom: 0; }
+
+  .landing .observation-gap__frame--a,
+  .landing .observation-gap__lead,
+  .landing .observation-gap__ruler,
+  .landing .observation-gap__frame--b { grid-column: 1 / -1; grid-row: auto; }
+  .landing .observation-gap__lead { padding-bottom: 0; }
+
+  .landing .architecture__stage,
+  .landing .architecture__figures { grid-column: 1 / -1; }
+  .landing .architecture__stage { min-height: 0; }
+
+  .landing .evidence__head,
+  .landing .evidence__chapters { grid-column: 1 / -1; }
+  .landing .evidence__head { position: static; margin-bottom: var(--space-2xl); }
+
+  .landing .research-findings__index { grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--divider); }
+  .landing .research-findings__index li { border-left: 0; border-top: 1px solid var(--divider); }
+  .landing .research-findings__index li:first-child { border-top: 0; }
+  .landing .research-findings__item {
+    grid-template-rows: none;
+    grid-template-columns: 3ch minmax(0, 1fr) auto;
+    align-items: baseline;
+    min-height: 0;
+    font-size: var(--text-md);
+    margin-top: 0;
+    border-top: 0;
+    border-left: 2px solid transparent;
+  }
+  .landing .research-findings__item[data-active="true"] { border-left-color: var(--accent); }
+  .landing .research-findings__detail { grid-template-columns: 8rem minmax(0, 1fr); }
+
+  .landing .limitations__summary { grid-template-columns: 3ch minmax(0, 1fr) 12px; }
+  .landing .limitations__status { grid-column: 2; grid-row: 2; text-align: left; }
+  .landing .limitations__content { padding-left: calc(3ch + var(--space-lg)); }
+
+  .landing .disaster-story__regions { grid-template-columns: minmax(0, 1fr); }
+  .landing .disaster-story__regions > :nth-child(2) { margin-top: 0; }
+
+  /* Earthrise under the text, not behind it: the Earth stands where the words would. */
+  .landing .cta { --earthrise: clamp(20rem, 52vw, 30rem); min-height: 0; }
+  .landing .cta__backdrop { top: auto; height: var(--earthrise); }
+  .landing .cta__backdrop img { object-position: 62% 78%; }
+  .landing .cta__content { max-width: 640px; padding-bottom: calc(var(--earthrise) + var(--space-lg)); }
+  .landing .cta__buttons { flex-wrap: wrap; }
+
+  .landing .landing-footer__description,
+  .landing .landing-footer__links { grid-column: 1 / -1; }
+}
+
+@media (max-width: 40rem) {
+  /* The Earth sized by the screen's height, so the headline, sentence and action
+     still land on the first screen of a 375 x 812 phone. */
+  .landing .hero__image { width: min(100%, 36svh); margin-bottom: var(--space-md); }
+  .landing .hero__meta > div { padding-inline: var(--space-xs); }
+  .landing .hero__meta dd { font-size: var(--text-lg); }
+  .landing .evidence__chapter,
+  .landing .evidence__lead-body { grid-template-columns: minmax(0, 1fr); }
+  .landing .research-findings__detail { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); padding: var(--space-lg); }
+  .landing .research-findings__detail dd + dt { margin-top: var(--space-sm); }
+  .landing .limitations__summary h3 { font-size: var(--text-lg); }
+  .landing .limitations__content { padding-left: 0; }
+  .landing .orbit__frames,
+  .landing .orbit__steps { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .button,
+  .landing .architecture__node,
+  .landing .orbit__sky,
+  .landing .research-findings__item,
+  .landing .limitations__summary::after { transition: none; }
+  .landing .button:active { transform: none; }
+  .landing .hero__globe { display: none; }
+}

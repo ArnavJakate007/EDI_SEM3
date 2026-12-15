@@ -1,0 +1,36 @@
+data:
+  sensor: insat3dr
+  raw_root: data/raw/insat
+  cache_root: cache/insat
+  cadence_minutes: 30
+  tolerance_minutes: 5
+  grid:
+    lat_min: -10.0
+    lat_max: 40.0
+    lon_min: 60.0
+    lon_max: 110.0
+    resolution_deg: 0.05
+  normalization:
+    bt_min: 180.0
+    bt_max: 330.0
+model:
+  flow_source: classical
+train:
+  tile_size: 256
+  tile_overlap: 32
+  batch_size: 4
+  lr: 5.0e-05
+  epochs: 10
+  amp: true
+  checkpoint_dir: checkpoints\insat_hparam_lr5.0e-05_hm20_s1337
+  freeze_prefixes: []
+  lr_head_multiplier: 20.0
+  split_block: day
+  split_order: quota
+  val_fraction: 0.2
+  test_fraction: 0.2
+  seed: 1337
+  split_pinned:
+    '2026-01-11': test
+    '2026-03-18': val
+    '2024-01-23': train

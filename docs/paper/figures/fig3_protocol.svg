@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 600" font-family="Times New Roman, Times, serif" fill="#191919">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a4a4a"/>
+    </marker>
+    <style>
+      .p{fill:#eef4fc;stroke:#257de0;stroke-width:1.4}
+      .g{fill:#e3f6f0;stroke:#00a383;stroke-width:1.4}
+      .r{fill:#fdecea;stroke:#d0453a;stroke-width:1.4}
+      .n{fill:#f4f4f4;stroke:#8a8a8a;stroke-width:1.1;stroke-dasharray:4 3}
+      .t{font-size:16px;font-weight:bold;text-anchor:middle}
+      .s{font-size:14px;text-anchor:middle}
+      .l{stroke:#4a4a4a;stroke-width:1.5;fill:none;marker-end:url(#a)}
+      .lab{font-size:14px;font-weight:bold}
+      .num{font-size:13px;font-weight:bold;fill:#ffffff;text-anchor:middle}
+    </style>
+  </defs>
+
+  <!-- step 1 -->
+  <rect x="40" y="10" width="300" height="56" rx="6" class="g"/>
+  <circle cx="58" cy="38" r="11" fill="#00a383"/><text x="58" y="43" class="num">1</text>
+  <text x="200" y="33" class="t">Write pre-registration</text>
+  <text x="200" y="53" class="s">hypothesis, metric, threshold, rule</text>
+  <path d="M190,66 L190,84" class="l"/>
+
+  <!-- step 2 -->
+  <rect x="40" y="86" width="300" height="56" rx="6" class="g"/>
+  <circle cx="58" cy="114" r="11" fill="#00a383"/><text x="58" y="119" class="num">2</text>
+  <text x="200" y="109" class="t">Commit to git before scoring</text>
+  <text x="200" y="129" class="s">timestamped; cannot be edited later</text>
+  <path d="M190,142 L190,160" class="l"/>
+
+  <!-- step 3 -->
+  <rect x="40" y="162" width="300" height="56" rx="6" class="g"/>
+  <circle cx="58" cy="190" r="11" fill="#00a383"/><text x="58" y="195" class="num">3</text>
+  <text x="200" y="185" class="t">Freeze split manifest</text>
+  <text x="200" y="205" class="s">SHA-256 sidecar; digest verified</text>
+  <path d="M190,218 L190,236" class="l"/>
+
+  <!-- step 4 -->
+  <rect x="40" y="238" width="300" height="56" rx="6" class="p"/>
+  <circle cx="58" cy="266" r="11" fill="#257de0"/><text x="58" y="271" class="num">4</text>
+  <text x="200" y="261" class="t">Train every arm, 3 seeds</text>
+  <text x="200" y="281" class="s">7, 1337, 2024; unfinished runs refused</text>
+  <path d="M190,294 L190,312" class="l"/>
+
+  <!-- step 5 -->
+  <rect x="40" y="314" width="300" height="56" rx="6" class="p"/>
+  <circle cx="58" cy="342" r="11" fill="#257de0"/><text x="58" y="347" class="num">5</text>
+  <text x="200" y="337" class="t">Score the test split once</text>
+  <text x="200" y="357" class="s">block bootstrap; provenance stamp</text>
+  <path d="M190,370 L190,386" class="l"/>
+
+  <!-- decision diamond -->
+  <polygon points="190,388 320,446 190,504 60,446" fill="#fff8e6" stroke="#c98a00" stroke-width="1.4"/>
+  <text x="190" y="436" class="t" font-size="15px">95 % interval clears</text>
+  <text x="190" y="454" class="t" font-size="15px">zero in ≥ 2 of 3</text>
+  <text x="190" y="472" class="t" font-size="15px">seeds?</text>
+
+  <!-- yes / no -->
+  <path d="M320,446 L360,446 L360,512" class="l"/>
+  <text x="330" y="438" class="lab">yes</text>
+  <rect x="300" y="514" width="120" height="44" rx="6" class="g"/>
+  <text x="360" y="542" class="t">Accept</text>
+
+  <path d="M60,446 L20,446 L20,512" class="l"/>
+  <text x="24" y="438" class="lab">no</text>
+  <rect x="-2" y="514" width="120" height="44" rx="6" class="r" transform="translate(10,0)"/>
+  <text x="68" y="542" class="t">Reject</text>
+
+  <!-- report -->
+  <path d="M190,504 L190,566" class="l"/>
+  <rect x="130" y="568" width="300" height="0" fill="none"/>
+  <text x="190" y="590" class="s" font-weight="bold">Report the outcome either way</text>
+
+  <!-- side audit note -->
+  <rect x="356" y="60" width="120" height="260" rx="6" class="n"/>
+  <text x="416" y="84" class="t" font-size="14.5px">Audit trail</text>
+  <text x="416" y="106" class="s" font-size="13px">in every report:</text>
+  <text x="416" y="134" class="s" font-size="13px">git commit</text>
+  <text x="416" y="152" class="s" font-size="13px">(dirty flag)</text>
+  <text x="416" y="180" class="s" font-size="13px">checkpoint</text>
+  <text x="416" y="198" class="s" font-size="13px">SHA-256</text>
+  <text x="416" y="226" class="s" font-size="13px">split name +</text>
+  <text x="416" y="244" class="s" font-size="13px">sample digest</text>
+  <text x="416" y="272" class="s" font-size="13px">truncation</text>
+  <text x="416" y="290" class="s" font-size="13px">flag</text>
+</svg>

@@ -1,0 +1,320 @@
+[
+  {
+    "sid": "2017104N08085",
+    "name": "MAARUTHA",
+    "day": "2017-04-15",
+    "peak_wind_kt": 40.0
+  },
+  {
+    "sid": "2017147N14087",
+    "name": "MORA",
+    "day": "2017-05-29",
+    "peak_wind_kt": 60.0
+  },
+  {
+    "sid": "2017232N19130",
+    "name": "HATO",
+    "day": "2017-08-23",
+    "peak_wind_kt": 53.0
+  },
+  {
+    "sid": "2017333N06082",
+    "name": "OCKHI",
+    "day": "2017-12-02",
+    "peak_wind_kt": 85.0
+  },
+  {
+    "sid": "2018148N17090",
+    "name": "UNNAMED",
+    "day": "2018-05-29",
+    "peak_wind_kt": 38.0
+  },
+  {
+    "sid": "2018263N17089",
+    "name": "DAYE",
+    "day": "2018-09-20",
+    "peak_wind_kt": 35.0
+  },
+  {
+    "sid": "2018279N11069",
+    "name": "LUBAN",
+    "day": "2018-10-09",
+    "peak_wind_kt": 55.0
+  },
+  {
+    "sid": "2018281N14088",
+    "name": "TITLI",
+    "day": "2018-10-10",
+    "peak_wind_kt": 80.0
+  },
+  {
+    "sid": "2018314N12093",
+    "name": "GAJA",
+    "day": "2018-11-15",
+    "peak_wind_kt": 70.0
+  },
+  {
+    "sid": "2018347N07089",
+    "name": "PHETHAI",
+    "day": "2018-12-16",
+    "peak_wind_kt": 55.0
+  },
+  {
+    "sid": "2018365N08115",
+    "name": "PABUK",
+    "day": "2019-01-04",
+    "peak_wind_kt": 50.0
+  },
+  {
+    "sid": "2019116N02090",
+    "name": "FANI",
+    "day": "2019-05-02",
+    "peak_wind_kt": 115.0
+  },
+  {
+    "sid": "2019160N11073",
+    "name": "VAYU",
+    "day": "2019-06-12",
+    "peak_wind_kt": 80.0
+  },
+  {
+    "sid": "2019264N19071",
+    "name": "HIKAA:HIKKA",
+    "day": "2019-09-24",
+    "peak_wind_kt": 75.0
+  },
+  {
+    "sid": "2019296N15066",
+    "name": "KYAAR:KYARR",
+    "day": "2019-10-27",
+    "peak_wind_kt": 130.0
+  },
+  {
+    "sid": "2019301N05081",
+    "name": "MAHA",
+    "day": "2019-11-04",
+    "peak_wind_kt": 100.0
+  },
+  {
+    "sid": "2019302N11118",
+    "name": "BULBUL:MATMO",
+    "day": "2019-11-08",
+    "peak_wind_kt": 75.0
+  },
+  {
+    "sid": "2019337N11072",
+    "name": "UNNAMED",
+    "day": "2019-12-03",
+    "peak_wind_kt": 45.0
+  },
+  {
+    "sid": "2020136N10088",
+    "name": "AMPHAN",
+    "day": "2020-05-18",
+    "peak_wind_kt": 130.0
+  },
+  {
+    "sid": "2020153N13072",
+    "name": "NISARGA",
+    "day": "2020-06-03",
+    "peak_wind_kt": 60.0
+  },
+  {
+    "sid": "2020327N08086",
+    "name": "NIVAR",
+    "day": "2020-11-25",
+    "peak_wind_kt": 65.0
+  },
+  {
+    "sid": "2020335N06090",
+    "name": "BUREVI",
+    "day": "2020-12-02",
+    "peak_wind_kt": 45.0
+  },
+  {
+    "sid": "2021133N10071",
+    "name": "TAUKTAE",
+    "day": "2021-05-17",
+    "peak_wind_kt": 100.0
+  },
+  {
+    "sid": "2021143N15090",
+    "name": "YAAS",
+    "day": "2021-05-25",
+    "peak_wind_kt": 75.0
+  },
+  {
+    "sid": "2021264N13119",
+    "name": "DIANMU",
+    "day": "2021-09-23",
+    "peak_wind_kt": 35.0
+  },
+  {
+    "sid": "2021267N18094",
+    "name": "GULAB:SHAHEEN-GU",
+    "day": "2021-10-01",
+    "peak_wind_kt": 60.0
+  },
+  {
+    "sid": "2021335N08096",
+    "name": "JAWAD",
+    "day": "2021-12-03",
+    "peak_wind_kt": 40.0
+  },
+  {
+    "sid": "2022126N07095",
+    "name": "ASANI",
+    "day": "2022-05-08",
+    "peak_wind_kt": 55.0
+  },
+  {
+    "sid": "2022230N18095",
+    "name": "UNNAMED",
+    "day": "2022-08-18",
+    "peak_wind_kt": 38.0
+  },
+  {
+    "sid": "2022295N13093",
+    "name": "SITRANG",
+    "day": "2022-10-24",
+    "peak_wind_kt": 45.0
+  },
+  {
+    "sid": "2022338N05100",
+    "name": "MANDOUS",
+    "day": "2022-12-08",
+    "peak_wind_kt": 50.0
+  },
+  {
+    "sid": "2022347N12074",
+    "name": "UNNAMED",
+    "day": "2022-12-14",
+    "peak_wind_kt": 50.0
+  },
+  {
+    "sid": "2023129N08091",
+    "name": "MOCHA",
+    "day": "2023-05-13",
+    "peak_wind_kt": 115.0
+  },
+  {
+    "sid": "2023160N20092",
+    "name": "UNNAMED",
+    "day": "2023-06-09",
+    "peak_wind_kt": 45.0
+  },
+  {
+    "sid": "2023156N10067",
+    "name": "BIPARJOY",
+    "day": "2023-06-11",
+    "peak_wind_kt": 90.0
+  },
+  {
+    "sid": "2023212N19090",
+    "name": "UNNAMED",
+    "day": "2023-07-31",
+    "peak_wind_kt": 40.0
+  },
+  {
+    "sid": "2023293N12089",
+    "name": "HAMOON",
+    "day": "2023-10-24",
+    "peak_wind_kt": 65.0
+  },
+  {
+    "sid": "2023317N10094",
+    "name": "MIDHILI",
+    "day": "2023-11-17",
+    "peak_wind_kt": 50.0
+  },
+  {
+    "sid": "2023334N08088",
+    "name": "MICHAUNG",
+    "day": "2023-12-04",
+    "peak_wind_kt": 55.0
+  },
+  {
+    "sid": "2024145N14087",
+    "name": "REMAL",
+    "day": "2024-05-26",
+    "peak_wind_kt": 60.0
+  },
+  {
+    "sid": "2024238N25077",
+    "name": "ASNA",
+    "day": "2024-08-31",
+    "peak_wind_kt": 40.0
+  },
+  {
+    "sid": "2024295N15092",
+    "name": "DANA",
+    "day": "2024-10-24",
+    "peak_wind_kt": 60.0
+  },
+  {
+    "sid": "2024329N04089",
+    "name": "FENGAL",
+    "day": "2024-11-30",
+    "peak_wind_kt": 45.0
+  },
+  {
+    "sid": "2025233N15126",
+    "name": "KAJIKI",
+    "day": "2025-08-24",
+    "peak_wind_kt": 93.0
+  },
+  {
+    "sid": "2025266N11137",
+    "name": "BUALOI",
+    "day": "2025-09-28",
+    "peak_wind_kt": 80.0
+  },
+  {
+    "sid": "2025275N22068",
+    "name": "SHAKHTI",
+    "day": "2025-10-05",
+    "peak_wind_kt": 60.0
+  },
+  {
+    "sid": "2025298N11089",
+    "name": "MONTHA",
+    "day": "2025-10-28",
+    "peak_wind_kt": 50.0
+  },
+  {
+    "sid": "2025329N04100",
+    "name": "SENYAR",
+    "day": "2025-11-26",
+    "peak_wind_kt": 40.0
+  },
+  {
+    "sid": "2025331N06083",
+    "name": "DITWAH",
+    "day": "2025-11-29",
+    "peak_wind_kt": 40.0
+  },
+  {
+    "sid": "2026266N18085",
+    "name": "UNNAMED",
+    "day": "2026-09-23",
+    "peak_wind_kt": 45.0
+  },
+  {
+    "sid": "2026299N16089",
+    "name": "ARNAB",
+    "day": "2026-10-27",
+    "peak_wind_kt": 119.0
+  },
+  {
+    "sid": "2026305N12087",
+    "name": "MURASU",
+    "day": "2026-11-02",
+    "peak_wind_kt": 84.0
+  },
+  {
+    "sid": "2026321N11087",
+    "name": "AKVAN",
+    "day": "2026-11-17",
+    "peak_wind_kt": 45.0
+  }
+]

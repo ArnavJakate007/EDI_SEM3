@@ -32,11 +32,14 @@ USER_ENV = "MOSDAC_USER"
 PASS_ENV = "MOSDAC_PASS"
 
 #: MOSDAC ships each scan mode as a distinct product stream.
-#: ASSUMPTION -- these exact strings are NOT verified against a real product listing.
+#: "routine" is CONFIRMED against MOSDAC's own catalog (2026-11-12). The other
+#: two are still ASSUMPTION -- not verified against a real product listing --
+#: but corrected from an earlier "3DIMG" guess to the "3R" (INSAT-3DR) prefix
+#: the confirmed routine product actually uses.
 SCAN_MODE_PRODUCTS = {
-    "routine": "3DIMG_L1C_ASIA_MER",
-    "staggered": "3DIMG_L1C_ASIA_MER_STAGGERED",
-    "rapid_scan": "3DIMG_L1C_SEC_RAPID",
+    "routine": "3RIMG_L1C_ASIA_MER",
+    "staggered": "3RIMG_L1C_ASIA_MER_STAGGERED",
+    "rapid_scan": "3RIMG_L1C_SEC_RAPID",
 }
 
 #: What to look for in the portal if the exact product string above is absent.
@@ -104,7 +107,7 @@ def expected_filename(day: date, hour: int, minute: int, scan_mode: str) -> str:
               "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
     stamp = f"{day.day:02d}{months[day.month - 1]}{day.year}_{hour:02d}{minute:02d}"
     suffix = "SEC_RAPID" if scan_mode == "rapid_scan" else "ASIA_MER"
-    return f"3DIMG_{stamp}_L1C_{suffix}.h5"
+    return f"3RIMG_{stamp}_L1C_{suffix}.h5"
 
 
 def expected_filename_at(day: date, minutes_into_day: float, scan_mode: str) -> str:

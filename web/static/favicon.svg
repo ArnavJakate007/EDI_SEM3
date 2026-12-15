@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- sattsr: the night disc, a scan line crossing it, and the frame between two scans -->
+  <rect width="32" height="32" fill="#05070C"/>
+  <circle cx="16" cy="16" r="11" fill="none" stroke="#BDDCF7" stroke-width="2"/>
+  <path d="M5 16h22" stroke="#6BCBF7" stroke-width="2"/>
+  <circle cx="16" cy="16" r="3" fill="#6BCBF7"/>
+</svg>

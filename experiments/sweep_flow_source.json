@@ -1,0 +1,56 @@
+[
+  {
+    "arm": "classical",
+    "seed": 1337,
+    "order": "stratified",
+    "checkpoint_dir": "checkpoints\\clean_classical_s1337",
+    "config": "experiments\\configs\\clean_classical_s1337.yaml",
+    "returncode": 0,
+    "minutes": 30.97
+  },
+  {
+    "arm": "raft",
+    "seed": 1337,
+    "order": "stratified",
+    "checkpoint_dir": "checkpoints\\clean_raft_s1337",
+    "config": "experiments\\configs\\clean_raft_s1337.yaml",
+    "returncode": 0,
+    "minutes": 30.47
+  },
+  {
+    "arm": "classical",
+    "seed": 2024,
+    "order": "stratified",
+    "checkpoint_dir": "checkpoints\\clean_classical_s2024",
+    "config": "experiments\\configs\\clean_classical_s2024.yaml",
+    "returncode": 0,
+    "minutes": 26.74
+  },
+  {
+    "arm": "raft",
+    "seed": 2024,
+    "order": "stratified",
+    "checkpoint_dir": "checkpoints\\clean_raft_s2024",
+    "config": "experiments\\configs\\clean_raft_s2024.yaml",
+    "returncode": 0,
+    "minutes": 29.65
+  },
+  {
+    "arm": "classical",
+    "seed": 7,
+    "order": "stratified",
+    "checkpoint_dir": "checkpoints\\clean_classical_s7",
+    "config": "experiments\\configs\\clean_classical_s7.yaml",
+    "returncode": 0,
+    "minutes": 26.55
+  },
+  {
+    "arm": "raft",
+    "seed": 7,
+    "order": "stratified",
+    "checkpoint_dir": "checkpoints\\clean_raft_s7",
+    "config": "experiments\\configs\\clean_raft_s7.yaml",
+    "returncode": 0,
+    "minutes": 29.29
+  }
+]

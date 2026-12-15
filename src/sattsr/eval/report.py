@@ -7,6 +7,7 @@ import math
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
+from enum import Enum
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -26,8 +27,40 @@ from sattsr.infer.recursive import predict_midframe
 from sattsr.models.interpolator import FrameInterpolator
 
 METRIC_KEYS: tuple[str, ...] = (
-    "mse", "rmse", "psnr", "ssim", "fsim", "displacement_error", "csi", "pod", "far",
+    "mse", "mae", "rmse", "psnr", "ssim", "fsim", "displacement_error",
+    "csi", "pod", "far",
 )
+
+#: Unit, direction and definition for every reported metric, carried in the report
+#: itself. A number without its units or its direction is not a result: "0.0054 SSIM"
+#: and "1.45 K RMSE" cannot be read off a bare key name, and PSNR in particular is
+#: meaningless without the data range it was computed against.
+METRIC_DEFINITIONS: dict[str, dict[str, str]] = {
+    "mse": {"unit": "K^2", "better": "lower",
+            "definition": "Mean squared error over finite pixels."},
+    "mae": {"unit": "K", "better": "lower",
+            "definition": "Mean absolute error over finite pixels."},
+    "rmse": {"unit": "K", "better": "lower", "definition": "sqrt(mse)."},
+    "psnr": {"unit": "dB", "better": "higher",
+             "definition": "10*log10(data_range^2 / mse), data_range = bt_max - bt_min "
+                           "from the config's normalisation (150 K by default). Not "
+                           "comparable with a PSNR computed against another range."},
+    "ssim": {"unit": "dimensionless", "better": "higher",
+             "definition": "Structural similarity, Gaussian window, same data_range."},
+    "fsim": {"unit": "dimensionless", "better": "higher",
+             "definition": "Feature similarity from phase congruency and gradient "
+                           "magnitude."},
+    "displacement_error": {"unit": "pixels", "better": "lower",
+                           "definition": "Mean magnitude of the difference between "
+                                         "predicted and observed Farneback flow."},
+    "csi": {"unit": "dimensionless", "better": "higher",
+            "definition": "Critical success index on the cold-cloud mask: "
+                          "hits / (hits + misses + false alarms)."},
+    "pod": {"unit": "dimensionless", "better": "higher",
+            "definition": "Probability of detection on the cold-cloud mask."},
+    "far": {"unit": "dimensionless", "better": "lower",
+            "definition": "False alarm ratio on the cold-cloud mask."},
+}
 
 CATEGORY_DISCLAIMER = (
     "Event categories are assigned by a documented heuristic on brightness temperature "
@@ -37,7 +70,66 @@ CATEGORY_DISCLAIMER = (
 )
 
 DEFAULT_METHODS: tuple[str, ...] = ("model", "linear", "farneback")
-_BASELINE_NAMES = frozenset({"linear", "farneback"})
+#: "tvl1" is deliberately NOT in DEFAULT_METHODS: it must be requested explicitly via
+#: --methods, so adding it cannot silently change the cost or output of any existing
+#: or future unflagged `evaluate` call.
+_BASELINE_NAMES = frozenset({"linear", "farneback", "tvl1"})
+#: Every name `--methods` may ever accept, default or not. The CLI validates against
+#: this (not DEFAULT_METHODS) so a registered-but-non-default baseline like "tvl1" can
+#: actually be requested -- a real gap found 2026-10-26: the CLI's own check used to
+#: reject "tvl1" before it reached this module's evaluator, which does recognise it.
+KNOWN_METHODS: frozenset[str] = frozenset({"model"}) | _BASELINE_NAMES
+
+
+#: Cloud-top cooling thresholds from the convective-initiation literature, converted
+#: from the per-15-minute form it is published in. Mecikalski & Bedka (2006) and
+#: Roberts & Rutledge treat 4 K/15 min as weak growth and 8 K/15 min as vigorous.
+_GROWING_K_PER_MIN = 4.0 / 15.0          # 0.267
+_VIGOROUS_K_PER_MIN = 8.0 / 15.0         # 0.533
+#: Below this the scene is neither growing nor decaying in any meaningful sense.
+_STEADY_K_PER_MIN = 0.05
+#: Only the coldest tops carry a growth signal; warmer pixels dilute it with surface.
+_CORE_PERCENTILE = 5.0
+
+
+class CoolingBand(str, Enum):
+    """How fast the cold core is changing, in the bands the CI literature uses."""
+
+    DECAYING = "decaying"
+    STEADY = "steady"
+    GROWING = "growing"
+    VIGOROUS = "vigorous"
+
+
+def cooling_rate(i0: np.ndarray, i2: np.ndarray, *, minutes: float) -> float:
+    """Cold-core cooling in K/min between two frames; positive means cooling.
+
+    Measured on the coldest few percent of each frame rather than the whole scene,
+    because a growing tower occupies a small fraction of the pixels and its signal
+    vanishes into the surface background when averaged over everything.
+    """
+    if minutes <= 0:
+        return 0.0
+    a, b = np.asarray(i0, dtype=np.float64), np.asarray(i2, dtype=np.float64)
+    fa, fb = a[np.isfinite(a)], b[np.isfinite(b)]
+    if fa.size == 0 or fb.size == 0:
+        return 0.0
+    core_a = float(np.percentile(fa, _CORE_PERCENTILE))
+    core_b = float(np.percentile(fb, _CORE_PERCENTILE))
+    return (core_a - core_b) / minutes
+
+
+def cooling_band(rate: float) -> CoolingBand:
+    """Bucket a cooling rate into the published bands."""
+    if not np.isfinite(rate) or abs(rate) < _STEADY_K_PER_MIN:
+        return CoolingBand.STEADY
+    if rate < 0:
+        return CoolingBand.DECAYING
+    if rate >= _VIGOROUS_K_PER_MIN:
+        return CoolingBand.VIGOROUS
+    if rate >= _GROWING_K_PER_MIN:
+        return CoolingBand.GROWING
+    return CoolingBand.STEADY
 
 
 @dataclass(frozen=True)
@@ -48,6 +140,9 @@ class SampleResult:
     category: EventCategory
     method: str
     metrics: dict[str, float]
+    #: How fast the cold core was changing over this interval. Defaulted so older
+    #: callers keep working; the evaluation loop always supplies it.
+    cooling: CoolingBand = CoolingBand.STEADY
 
 
 def _clean(value: float | None) -> float | None:
@@ -108,6 +203,8 @@ def evaluate_triplets(
         category = classify_event(
             np.stack([i0, truth, i2]), data_range=norm.data_range, thresholds=thresholds
         )
+        span_min = (triplet.t2.timestamp - triplet.t0.timestamp).total_seconds() / 60.0
+        band = cooling_band(cooling_rate(i0, i2, minutes=span_min))
 
         for method in methods:
             if method == "model":
@@ -120,7 +217,9 @@ def evaluate_triplets(
 
             metrics = metric_suite(pred, truth, data_range=norm.data_range)
             metrics.update(motion_suite(i0, pred, truth, data_range=norm.data_range))
-            results.append(SampleResult(triplet.t1.timestamp, category, method, metrics))
+            results.append(
+                SampleResult(triplet.t1.timestamp, category, method, metrics, band)
+            )
     return results
 
 
@@ -144,7 +243,8 @@ def aggregate(results: Sequence[SampleResult]) -> dict[str, Any]:
     """Mean of every metric, overall and per event category."""
     if not results:
         return {"n_samples": 0, "methods": [], "counts": category_counts([]),
-                "overall": {}, "by_category": {}}
+                "overall": {}, "by_category": {}, "by_cooling": {},
+                "cooling_counts": {}}
 
     per_timestamp: dict[datetime, EventCategory] = {r.timestamp: r.category for r in results}
     by_category: dict[str, dict[str, dict[str, float]]] = {}
@@ -159,6 +259,18 @@ def aggregate(results: Sequence[SampleResult]) -> dict[str, Any]:
         "counts": category_counts(per_timestamp.values()),
         "overall": _summarise(results),
         "by_category": by_category,
+        # Cooling-rate strata. Every published geostationary interpolation result is
+        # domain-aggregate, so a method that helps only on rapidly growing tops is
+        # averaged away against clear sky any method handles well.
+        "by_cooling": {
+            band.value: _summarise([r for r in results if r.cooling is band])
+            for band in CoolingBand
+            if any(r.cooling is band for r in results)
+        },
+        "cooling_counts": {
+            band.value: len({r.timestamp for r in results if r.cooling is band})
+            for band in CoolingBand
+        },
     }
 
 
@@ -237,6 +349,7 @@ def write_report(
         "config": config_summary,
         "notes": notes,
         "metric_keys": list(METRIC_KEYS),
+        "metric_definitions": METRIC_DEFINITIONS,
         "category_disclaimer": CATEGORY_DISCLAIMER,
         "summary": _sanitise(aggregate(results)),
         "head_to_head": _sanitise(head_to_head(aggregate(results))),

@@ -12,7 +12,7 @@ from sattsr.config import NormalizationConfig
 from sattsr.data.index import load_cached
 from sattsr.data.radiometry import normalize_bt, valid_mask
 from sattsr.data.tiling import TileSpec, extract_tile, tile_positions
-from sattsr.data.triplets import Triplet
+from sattsr.data.triplets import Triplet, curriculum_spans, span_bucket
 
 
 class TripletDataset(Dataset):
@@ -31,6 +31,9 @@ class TripletDataset(Dataset):
         tile_size: int,
         *,
         augment: bool = True,
+        with_flow: bool = False,
+        curriculum: bool = False,
+        curriculum_epochs: int = 1,
         min_valid_fraction: float = 0.5,
         seed: int = 0,
         max_tile_tries: int = 8,
@@ -39,17 +42,38 @@ class TripletDataset(Dataset):
         self.norm = norm
         self.tile_size = int(tile_size)
         self.augment = augment
+        self.with_flow = bool(with_flow)
+        self.curriculum = bool(curriculum)
+        self.curriculum_epochs = int(curriculum_epochs)
+        self._spans = sorted({span_bucket(tr.span) for tr in self.triplets})
+        self._active: list[Triplet] | None = None
         self.min_valid_fraction = float(min_valid_fraction)
         self.seed = int(seed)
         self.max_tile_tries = int(max_tile_tries)
         self._epoch = 0
 
     def set_epoch(self, epoch: int) -> None:
-        """Re-roll tile choice and augmentation for the next pass."""
+        """Re-roll tile choice and augmentation, and widen the curriculum."""
         self._epoch = int(epoch)
+        self._active = None
+
+    def active_triplets(self) -> list[Triplet]:
+        """The triplets this epoch draws from; all of them unless a curriculum is on."""
+        if not self.curriculum:
+            return self.triplets
+        if self._active is None:
+            allowed = set(
+                curriculum_spans(
+                    epoch=self._epoch, epochs=self.curriculum_epochs, spans=self._spans
+                )
+            )
+            self._active = [
+                tr for tr in self.triplets if span_bucket(tr.span) in allowed
+            ]
+        return self._active
 
     def __len__(self) -> int:
-        return len(self.triplets)
+        return len(self.active_triplets())
 
     def _rng(self, idx: int) -> np.random.Generator:
         return np.random.default_rng((self.seed, self._epoch, idx))
@@ -75,7 +99,7 @@ class TripletDataset(Dataset):
         return best
 
     def __getitem__(self, idx: int) -> dict[str, torch.Tensor]:
-        triplet = self.triplets[idx]
+        triplet = self.active_triplets()[idx]
         rng = self._rng(idx)
 
         frames = [
@@ -109,10 +133,20 @@ class TripletDataset(Dataset):
                 images = [images[2], images[1], images[0]]
                 t_value = 1.0 - t_value
 
-        return {
+        item = {
             "i0": torch.from_numpy(images[0])[None],
             "i1": torch.from_numpy(images[1])[None],
             "i2": torch.from_numpy(images[2])[None],
             "valid": torch.from_numpy(valid)[None],
             "t": torch.tensor(t_value, dtype=torch.float32),
         }
+        if self.with_flow:
+            # After augmentation, never before: a flip reverses apparent motion, and
+            # transforming a flow field by hand is a reliable source of sign errors.
+            from sattsr.models.flow import classical_flow_pair
+
+            f02, f20 = classical_flow_pair(images[0], images[2])
+            item["flow_pair"] = torch.from_numpy(
+                np.concatenate([f02, f20], axis=0).astype(np.float32)
+            )
+        return item

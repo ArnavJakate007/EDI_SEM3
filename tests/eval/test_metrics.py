@@ -3,7 +3,9 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from sattsr.eval.metrics import fsim, metric_suite, mse, phase_congruency, psnr, rmse, ssim
+from sattsr.eval.metrics import (
+    fsim, mae, metric_suite, mse, phase_congruency, psnr, rmse, ssim,
+)
 
 DR = 150.0
 
@@ -100,5 +102,18 @@ def test_fsim_prefers_structural_agreement_over_a_constant_offset():
 
 def test_metric_suite_returns_every_required_metric():
     result = metric_suite(_cloud_field(0), _cloud_field(0, shift=1), data_range=DR)
-    assert set(result) == {"mse", "rmse", "psnr", "ssim", "fsim"}
+    assert set(result) == {"mse", "mae", "rmse", "psnr", "ssim", "fsim"}
     assert all(isinstance(v, float) for v in result.values())
+
+
+def test_mae_is_in_kelvin_and_below_rmse():
+    """Jensen: |e| averaged cannot exceed sqrt(mean e^2), with equality only if
+    every error has the same magnitude. A reported MAE above its RMSE is a bug."""
+    result = metric_suite(_cloud_field(0), _cloud_field(0, shift=1), data_range=DR)
+    assert 0.0 < result["mae"] <= result["rmse"]
+
+
+def test_mae_ignores_invalid_pixels():
+    a = np.array([[250.0, np.nan], [260.0, 270.0]])
+    b = np.array([[252.0, 300.0], [260.0, 274.0]])
+    assert mae(a, b) == pytest.approx((2.0 + 0.0 + 4.0) / 3)

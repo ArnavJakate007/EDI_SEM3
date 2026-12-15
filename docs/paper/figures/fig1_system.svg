@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 322" font-family="Times New Roman, Times, serif" fill="#191919">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a4a4a"/>
+    </marker>
+    <style>
+      .p{fill:#eef4fc;stroke:#257de0;stroke-width:1.3}
+      .d{fill:#fff1e8;stroke:#f47230;stroke-width:1.3}
+      .g{fill:#e3f6f0;stroke:#00a383;stroke-width:1.3}
+      .n{fill:#f4f4f4;stroke:#8a8a8a;stroke-width:1.1;stroke-dasharray:4 3}
+      .t{font-size:13.5px;font-weight:bold;text-anchor:middle}
+      .s{font-size:11.6px;text-anchor:middle}
+      .ds{font-size:11.2px;text-anchor:start}
+      .l{stroke:#4a4a4a;stroke-width:1.3;fill:none;marker-end:url(#a)}
+      .dl{stroke:#00a383;stroke-width:1.3;fill:none;stroke-dasharray:5 3;marker-end:url(#a)}
+      .lab{font-size:11px;font-style:italic;fill:#555}
+      .grp{font-size:12px;font-weight:bold;fill:#555;letter-spacing:0.4px}
+    </style>
+  </defs>
+
+  <!-- row labels -->
+  <text x="8" y="16" class="grp">DATA AND PREPARATION</text>
+  <text x="8" y="206" class="grp">INFERENCE, EVALUATION AND USE</text>
+
+  <!-- data sources -->
+  <rect x="8" y="26" width="182" height="22" rx="3" class="d"/>
+  <text x="15" y="41" class="ds">GOES-19 ABI B13 · 10 min / 1 min</text>
+  <rect x="8" y="52" width="182" height="22" rx="3" class="d"/>
+  <text x="15" y="67" class="ds">Himawari-8/9 AHI B13 · 10 min</text>
+  <rect x="8" y="78" width="182" height="22" rx="3" class="d"/>
+  <text x="15" y="93" class="ds">INSAT-3DR/3DS TIR1 · 30 min</text>
+  <rect x="8" y="104" width="182" height="22" rx="3" class="d"/>
+  <text x="15" y="119" class="ds">IBTrACS · cyclone-day selection</text>
+  <path d="M190,76 L210,76" class="l"/>
+
+  <!-- A readers -->
+  <rect x="212" y="34" width="134" height="84" rx="5" class="p"/>
+  <text x="279" y="58" class="t">Sensor readers</text>
+  <text x="279" y="77" class="s">common geostationary</text>
+  <text x="279" y="92" class="s">grid; BT 180–330 K</text>
+  <text x="279" y="107" class="s">normalised to [0, 1]</text>
+  <path d="M346,76 L366,76" class="l"/>
+
+  <!-- B triplets -->
+  <rect x="368" y="34" width="116" height="84" rx="5" class="p"/>
+  <text x="426" y="58" class="t">Triplet builder</text>
+  <text x="426" y="77" class="s">(I₀, I₁, I₂) from</text>
+  <text x="426" y="92" class="s">consecutive scans;</text>
+  <text x="426" y="107" class="s">I₁ is the target</text>
+  <path d="M484,76 L504,76" class="l"/>
+
+  <!-- C split -->
+  <rect x="506" y="34" width="162" height="84" rx="5" class="g"/>
+  <text x="587" y="58" class="t">Block-wise split</text>
+  <text x="587" y="77" class="s">whole weeks / days, buffer</text>
+  <text x="587" y="92" class="s">and purge; frozen manifest</text>
+  <text x="587" y="107" class="s">with SHA-256 sidecar</text>
+  <path d="M668,76 L688,76" class="l"/>
+
+  <!-- D pretrain -->
+  <rect x="690" y="34" width="142" height="84" rx="5" class="p"/>
+  <text x="761" y="58" class="t">Pre-training</text>
+  <text x="761" y="77" class="s">GOES-19 + Himawari-8</text>
+  <text x="761" y="92" class="s">40 epochs, AdamW,</text>
+  <text x="761" y="107" class="s">cosine schedule</text>
+  <path d="M832,76 L852,76" class="l"/>
+
+  <!-- E finetune -->
+  <rect x="854" y="34" width="138" height="84" rx="5" class="p"/>
+  <text x="923" y="58" class="t">Fine-tuning</text>
+  <text x="923" y="77" class="s">INSAT-3DR/3DS</text>
+  <text x="923" y="92" class="s">10 epochs, lr 5×10⁻⁵,</text>
+  <text x="923" y="107" class="s">10× lr on head</text>
+
+  <!-- E -> F -->
+  <path d="M923,118 L923,214" class="l"/>
+
+  <!-- H preregistration (middle band) -->
+  <rect x="604" y="142" width="226" height="44" rx="5" class="g"/>
+  <text x="717" y="160" class="t">Pre-registration in git</text>
+  <text x="717" y="177" class="s">hypothesis, metric, threshold, rule</text>
+  <path d="M717,186 L717,214" class="dl"/>
+
+  <!-- manifest -> evaluation (dashed) -->
+  <path d="M587,118 L587,236 L602,236" class="dl"/>
+  <text x="592" y="140" class="lab" text-anchor="start">digest</text>
+  <text x="592" y="153" class="lab" text-anchor="start">check</text>
+
+  <!-- F inference -->
+  <rect x="854" y="216" width="138" height="92" rx="5" class="p"/>
+  <text x="923" y="238" class="t">Inference</text>
+  <text x="923" y="256" class="s">synthetic flag set by</text>
+  <text x="923" y="271" class="s">the single writer;</text>
+  <text x="923" y="286" class="s">--holdout keeps truth</text>
+  <text x="923" y="301" class="s">at skipped times</text>
+  <path d="M854,262 L834,262" class="l"/>
+
+  <!-- G evaluation -->
+  <rect x="604" y="216" width="228" height="92" rx="5" class="g"/>
+  <text x="718" y="238" class="t">Evaluation (test split)</text>
+  <text x="718" y="256" class="s">vs Farnebäck, linear, TV-L1;</text>
+  <text x="718" y="271" class="s">MAE, RMSE, PSNR, SSIM;</text>
+  <text x="718" y="286" class="s">block bootstrap (10,000);</text>
+  <text x="718" y="301" class="s">provenance stamp</text>
+  <path d="M604,280 L560,280" class="l"/>
+
+  <!-- I decision -->
+  <rect x="402" y="216" width="156" height="92" rx="5" class="p"/>
+  <text x="480" y="238" class="t">Decision</text>
+  <text x="480" y="256" class="s">apply the rule fixed</text>
+  <text x="480" y="271" class="s">in advance; report</text>
+  <text x="480" y="286" class="s">accept or reject;</text>
+  <text x="480" y="301" class="s">post hoc = secondary</text>
+  <path d="M402,262 L382,262" class="l"/>
+
+  <!-- J dashboard -->
+  <rect x="196" y="216" width="184" height="92" rx="5" class="p"/>
+  <text x="288" y="238" class="t">Dashboard</text>
+  <text x="288" y="256" class="s">FastAPI + React; Error,</text>
+  <text x="288" y="271" class="s">Motion (vs NOAA DMW)</text>
+  <text x="288" y="286" class="s">and Confidence tabs;</text>
+  <text x="288" y="301" class="s">storm-event overlay</text>
+  <path d="M196,262 L176,262" class="l"/>
+
+  <!-- K use -->
+  <rect x="8" y="216" width="166" height="92" rx="5" class="n"/>
+  <text x="91" y="238" class="t">Research use</text>
+  <text x="91" y="256" class="s">decision support only;</text>
+  <text x="91" y="271" class="s">a synthetic frame never</text>
+  <text x="91" y="286" class="s">replaces an observation;</text>
+  <text x="91" y="301" class="s">not for warnings</text>
+
+  <!-- legend -->
+  <rect x="210" y="150" width="14" height="10" class="d"/><text x="229" y="159" class="ds">data source</text>
+  <rect x="300" y="150" width="14" height="10" class="p"/><text x="319" y="159" class="ds">processing</text>
+  <rect x="386" y="150" width="14" height="10" class="g"/><text x="405" y="159" class="ds">integrity control</text>
+  <path d="M500,155 L530,155" class="dl"/><text x="536" y="159" class="ds">audit link</text>
+</svg>

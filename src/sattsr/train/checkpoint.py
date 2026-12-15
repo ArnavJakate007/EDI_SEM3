@@ -10,6 +10,7 @@ from torch import nn
 from torch.optim import Optimizer
 
 from sattsr.config import Config
+from sattsr.models.migrate import incompatibility, migrate_refiner_keys
 
 
 def save_checkpoint(
@@ -38,6 +39,17 @@ def save_checkpoint(
     return out
 
 
+def checkpoint_has_variance_head(path: str | Path, *, map_location: str = "cpu") -> bool:
+    """Whether a checkpoint's weights include the variance head.
+
+    Read from the weights rather than a config flag, so loading a checkpoint never
+    depends on remembering which config trained it.
+    """
+    payload = torch.load(Path(path), map_location=map_location, weights_only=False)
+    state = payload.get("model_state", payload) if isinstance(payload, dict) else {}
+    return any(str(key).startswith("variance.") for key in state)
+
+
 def load_checkpoint(
     path: str | Path,
     model: nn.Module | None = None,
@@ -53,7 +65,13 @@ def load_checkpoint(
     """
     payload = torch.load(Path(path), map_location=map_location, weights_only=False)
     if model is not None:
-        state = payload["model_state"]
+        # Checkpoints written before the refinement-depth refactor use the refiner's
+        # old attribute names. The two modules compute the same function at the default
+        # depth (proved in tests/test_checkpoint_migration.py), so the rename is undone
+        # here rather than leaving nine runs unloadable.
+        state = migrate_refiner_keys(payload["model_state"])
+        if strict and (why := incompatibility(state)) is not None:
+            raise RuntimeError(f"cannot load {Path(path)}: {why}")
         if not strict:
             own = model.state_dict()
             state = {k: v for k, v in state.items() if k in own and own[k].shape == v.shape}

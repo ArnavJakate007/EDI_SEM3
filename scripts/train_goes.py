@@ -19,7 +19,8 @@ from torch.utils.data import DataLoader
 from sattsr.config import load_config
 from sattsr.data.dataset import TripletDataset
 from sattsr.data.index import build_index, prepare_cache, save_index
-from sattsr.data.triplets import build_triplets, split_triplets
+from sattsr.cli import _train_val, training_provenance
+from sattsr.data.triplets import build_triplets
 from sattsr.geo.grid import TargetGrid
 from sattsr.io.registry import get_reader
 from sattsr.losses.composite import CompositeLoss
@@ -107,12 +108,13 @@ def main() -> int:
         step=timedelta(minutes=cfg.data.cadence_minutes),
         tolerance=timedelta(minutes=cfg.data.tolerance_minutes),
     )
-    train_t, val_t = split_triplets(
-        triplets, val_fraction=cfg.train.val_fraction, seed=cfg.train.seed
-    )
-    if not val_t:
-        cut = max(1, int(len(train_t) * 0.8))
-        train_t, val_t = train_t[:cut], train_t[cut:] or train_t[-1:]
+    # Delegated rather than re-implemented. This script used to call `split_triplets`
+    # directly and without `block=`, so a config saying `split_block: week` was silently
+    # split by day here and week-blocked through the CLI -- two different experiments
+    # from one config file, with nothing in the checkpoint to tell them apart. It also
+    # meant the three-way split, and therefore the untouched test blocks, did not exist
+    # on this path at all.
+    train_t, val_t = _train_val(cfg, triplets)
     log.info("triplets: %d total -> %d train / %d val", len(triplets), len(train_t), len(val_t))
 
     def make(items, augment):
@@ -159,6 +161,7 @@ def main() -> int:
         model, train_loader, val_loader, CompositeLoss(cfg.loss), optimizer, device,
         epochs=cfg.train.epochs, checkpoint_dir=cfg.train.checkpoint_dir,
         amp=cfg.train.amp, config=cfg, scheduler=scheduler, on_epoch=on_epoch,
+        extra=training_provenance(cfg),
     )
     best_psnr = max((h["val_psnr"] for h in history), default=float("nan"))
     print(f"DONE best checkpoint: {best}  best val PSNR: {best_psnr:.2f} dB", flush=True)

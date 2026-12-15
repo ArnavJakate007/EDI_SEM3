@@ -22,6 +22,7 @@ dependencies = [
     "tqdm>=4.66",
     "fastapi>=0.110",
     "uvicorn>=0.29",
+    "psutil>=5.9",
 ]
 
 [project.optional-dependencies]
@@ -37,6 +38,7 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/sattsr", "web"]
+dev-mode-dirs = [".", "src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

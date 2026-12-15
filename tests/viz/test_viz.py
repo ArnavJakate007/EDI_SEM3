@@ -123,3 +123,92 @@ def test_render_run_animations_writes_both_required_animations(tmp_path):
         assert img.n_frames == 3          # observed frames only
     with Image.open(animations["interpolated"]) as img:
         assert img.n_frames == 5          # observed plus synthesized
+
+
+# ------------------------------------------------------------ provenance stamp
+
+
+def _cyanish(img: Image.Image, box: tuple[int, int, int, int]) -> int:
+    """Pixels in `box` that read as the synthetic cyan (blue and green well above red)."""
+    rgb = img.convert("RGB").crop(box)
+    return sum(1 for r, g, b in rgb.getdata() if b - r > 60 and g - r > 60)
+
+
+def _plain_png(tmp_path, name="f.png", size=(400, 300)):
+    path = tmp_path / name
+    Image.new("RGB", size, (120, 120, 120)).save(path)
+    return path
+
+
+def test_stamp_marks_synthetic_and_observed_frames_differently(tmp_path):
+    from sattsr.viz.frames import FrameLabel, stamp_image
+
+    src = Image.open(_plain_png(tmp_path))
+    bar = (0, 300 - 60, 400, 300)
+    syn = stamp_image(src, FrameLabel("run-x", "2026-09-04T06:15:00+00:00", True))
+    obs = stamp_image(src, FrameLabel("run-x", "2026-09-04T06:00:00+00:00", False))
+
+    assert _cyanish(syn, bar) > 50, "synthetic frames carry the cyan label and dashed rule"
+    assert _cyanish(obs, bar) == 0, "an observed frame is never stamped as synthetic"
+    assert syn.tobytes() != obs.tobytes()
+    # The picture above the bar is untouched.
+    assert syn.crop((0, 0, 400, 200)).tobytes() == src.crop((0, 0, 400, 200)).tobytes()
+
+
+def test_stamping_never_modifies_the_source_frame(tmp_path):
+    from sattsr.viz.frames import FrameLabel, stamp_image
+
+    path = _plain_png(tmp_path)
+    before = path.read_bytes()
+    with Image.open(path) as src:
+        stamp_image(src, FrameLabel("r", "2026-01-01T00:00:00+00:00", True))
+        assert src.tobytes() == Image.open(path).tobytes()
+    assert path.read_bytes() == before
+
+
+def test_stamp_lines_are_explicit_about_provenance():
+    from sattsr.viz.frames import FrameLabel, stamp_lines
+
+    head, prov = stamp_lines(FrameLabel("run-x", "2026-09-04T06:15:00+00:00", True))
+    assert head == "SatTSR | run-x | 2026-09-04 06:15:00Z"
+    assert prov == "SYNTHETIC - MODEL GENERATED"
+    assert stamp_lines(FrameLabel("run-x", "2026-09-04T06:00:00Z", False))[1] == "OBSERVED"
+
+
+def test_a_stamped_gif_carries_each_frames_own_provenance(tmp_path):
+    from sattsr.viz.frames import FrameLabel
+
+    pngs = [_plain_png(tmp_path, f"{i}.png") for i in range(3)]
+    labels = [FrameLabel("r", f"2026-09-04T06:{15 * i:02d}:00+00:00", i == 1) for i in range(3)]
+    gif = make_animation(pngs, tmp_path / "a.gif", fps=4, labels=labels)
+    bar = (0, 240, 400, 300)
+    with Image.open(gif) as img:
+        counts = []
+        for i in range(img.n_frames):
+            img.seek(i)
+            counts.append(_cyanish(img, bar))
+    assert counts[1] > 50 and counts[0] == 0 and counts[2] == 0
+
+
+def test_a_stamped_webp_carries_each_frames_own_provenance(tmp_path):
+    from sattsr.infer.export import animated_webp
+    from sattsr.viz.frames import FrameLabel
+
+    pngs = [_plain_png(tmp_path, f"{i}.png") for i in range(3)]
+    labels = [FrameLabel("r", f"2026-09-04T06:{15 * i:02d}:00+00:00", i == 2) for i in range(3)]
+    webp = animated_webp(pngs, tmp_path / "a.webp", fps=4, labels=labels)
+    bar = (0, 240, 400, 300)
+    with Image.open(webp) as img:
+        counts = []
+        for i in range(img.n_frames):
+            img.seek(i)
+            counts.append(_cyanish(img, bar))
+    assert counts[2] > 50 and counts[0] == 0 and counts[1] == 0
+
+
+def test_labels_must_match_frames(tmp_path):
+    from sattsr.viz.frames import FrameLabel
+
+    with pytest.raises(ValueError):
+        make_animation([_plain_png(tmp_path)], tmp_path / "a.gif", labels=[])
+    assert FrameLabel("r", "t", False) is not None

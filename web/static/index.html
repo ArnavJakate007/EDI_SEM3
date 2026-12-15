@@ -3,86 +3,49 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Cross-Sensor Temporal Super Resolution</title>
-  <link rel="stylesheet" href="styles.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
-          defer></script>
-  <script src="app.js" defer></script>
+  <title>sattsr: Temporal Super Resolution</title>
+  <meta name="description" content="sattsr fills the gaps between weather-satellite scans with model-generated frames, and shows how each one compares with the real scan and with optical flow." />
+  <meta name="theme-color" content="#05070C" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <script type="module" crossorigin src="./app.js"></script>
+  <link rel="stylesheet" crossorigin href="./styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div>
-      <h1>Temporal Super Resolution</h1>
-      <p class="subtitle">Geostationary thermal imagery &mdash; original vs AI-interpolated</p>
-    </div>
-    <label class="run-picker">
-      <span>Run</span>
-      <select id="run-select" aria-label="Select an inference run"></select>
-    </label>
-  </header>
-
-  <section id="summary" class="summary" aria-live="polite"></section>
-
-  <section class="players">
-    <figure class="panel">
-      <figcaption>
-        <span class="panel-title">Original</span>
-        <span class="panel-note" id="label-original">observed frames</span>
-      </figcaption>
-      <div class="frame-wrap">
-        <img id="player-original" alt="Original satellite frame" />
-      </div>
-    </figure>
-
-    <figure class="panel">
-      <figcaption>
-        <span class="panel-title">Interpolated</span>
-        <span class="panel-note" id="label-interpolated">observed + synthesized</span>
-        <span class="badge" id="synthetic-badge" hidden>SYNTHETIC</span>
-      </figcaption>
-      <div class="frame-wrap">
-        <img id="player-interpolated" alt="Interpolated satellite frame" />
-      </div>
-    </figure>
-  </section>
-
-  <section class="controls">
-    <button id="play-toggle" type="button">Play</button>
-    <input id="timeline" type="range" min="0" max="0" value="0" step="1"
-           aria-label="Frame timeline" />
-    <span id="frame-label" class="frame-label">&mdash;</span>
-    <label class="speed">
-      Speed
-      <select id="speed">
-        <option value="500">0.5x</option>
-        <option value="250" selected>1x</option>
-        <option value="120">2x</option>
-        <option value="60">4x</option>
-      </select>
-    </label>
-    <a id="download-nc" class="button-link" href="#" download>Download .nc</a>
-  </section>
-
-  <section class="charts">
-    <figure class="card">
-      <figcaption>Model vs baselines &mdash; overall</figcaption>
-      <canvas id="chart-overall" height="220"></canvas>
-    </figure>
-    <figure class="card">
-      <figcaption>PSNR by event category</figcaption>
-      <canvas id="chart-category" height="220"></canvas>
-    </figure>
-  </section>
-
-  <section class="card">
-    <h2>Comparison against ground truth</h2>
-    <div class="table-scroll">
-      <table id="metrics-table"><tbody></tbody></table>
-    </div>
-    <p class="disclaimer">
-      Frames marked <strong>SYNTHETIC</strong> are AI-generated and are not observations.
-      They are decision-support augmentation only.
-    </p>
-  </section>
+  <div id="root"></div>
+  <!-- The page without JavaScript: what sattsr does and the orbit section's three
+       stills, in the same classes. Copy follows components/landing/content.ts. -->
+  <noscript>
+    <main class="landing">
+      <section class="orbit">
+        <div class="container orbit__grid">
+          <h1 class="hero__wordmark">sattsr</h1>
+          <p class="hero__tagline">SATTSR reconstructs the missing moments between geostationary thermal satellite observations.</p>
+          <h2>Orbit to Fani</h2>
+          <ol class="orbit__frames">
+            <li class="orbit__frame">
+              <figure>
+                <div class="orbit__picture"><img src="./assets/observed-0415-CA8QjZeq.jpg" width="360" height="320" alt="INSAT-3DR thermal infrared, the coldest cloud in magenta: Fani's cloud shield and eye over the western Bay of Bengal, a band of storms trailing to the south-east." /></div>
+                <figcaption><span>Observed</span> <time datetime="2019-05-02T04:15Z">04:15 UTC</time></figcaption>
+              </figure>
+            </li>
+            <li class="orbit__frame orbit__frame--synthetic">
+              <figure>
+                <div class="orbit__picture"><img src="./assets/reconstructed-0445-CZkrgjOa.jpg" width="360" height="320" alt="The frame sattsr reconstructed for 04:45: the same cloud shield, eye and trailing band, with smoother edges than the scans either side of it." /></div>
+                <figcaption><span>Synthetic</span> <time datetime="2019-05-02T04:45Z">04:45 UTC</time></figcaption>
+              </figure>
+            </li>
+            <li class="orbit__frame">
+              <figure>
+                <div class="orbit__picture"><img src="./assets/observed-0515-B2X6uOJw.jpg" width="360" height="320" alt="INSAT-3DR thermal infrared at 05:15: the same storm, its band still trailing to the south-east." /></div>
+                <figcaption><span>Observed</span> <time datetime="2019-05-02T05:15Z">05:15 UTC</time></figcaption>
+              </figure>
+            </li>
+          </ol>
+          <p>Cyclone Fani, 2 May 2019, seen by INSAT-3DR. The model got the outer two frames and reconstructed the middle one.</p>
+          <p class="muted">The dashboard needs JavaScript. <a href="https://github.com/ArnavJakate007/EDI_SEM3">The code and the results are on GitHub.</a></p>
+        </div>
+      </section>
+    </main>
+  </noscript>
 </body>
 </html>

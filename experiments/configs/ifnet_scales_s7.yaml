@@ -1,0 +1,57 @@
+data:
+  sensor: goes19
+  raw_root: data\raw\goes19
+  cache_root: cache\goes19
+  grid:
+    lat_min: 10.0
+    lat_max: 45.0
+    lon_min: -105.0
+    lon_max: -60.0
+    resolution_deg: 0.04
+  normalization:
+    bt_min: 180.0
+    bt_max: 330.0
+  cadence_minutes: 10.0
+  tolerance_minutes: 2.0
+model:
+  base_channels: 64
+  scales:
+  - 2
+  - 1
+  use_raft_init: true
+  flow_source: classical
+  flow_channels: 96
+  flow_radius: 3
+  flow_iters: 4
+  refine_channels: 32
+  refine_blocks: 1
+  refine_levels: 2
+  variance_head: false
+loss:
+  w_recon: 1.0
+  w_ssim: 0.25
+  w_smooth: 0.05
+  w_consistency: 0.1
+  w_radiometric: 0.05
+  w_nll: 0.0
+train:
+  tile_size: 256
+  tile_overlap: 32
+  batch_size: 8
+  lr: 0.0002
+  weight_decay: 1.0e-05
+  epochs: 40
+  amp: true
+  num_workers: 4
+  seed: 7
+  checkpoint_dir: checkpoints\ifnet_scales_s7
+  val_fraction: 0.1
+  test_fraction: 0.2
+  split_block: week
+  split_order: stratified
+  split_buffer_minutes: 0.0
+  continuous_time: false
+  continuous_targets: 4
+  curriculum_gaps: []
+  freeze_prefixes: []
+  lr_head_multiplier: 10.0

@@ -1,0 +1,23 @@
+[
+  {
+    "seed": 1337,
+    "config": "experiments\\configs\\insat_raft_multiseed_s1337.yaml",
+    "finetune_returncode": 0,
+    "eval_returncode": 0,
+    "report": "reports\\insat_raft_multiseed\\raft_s1337.json"
+  },
+  {
+    "seed": 2024,
+    "config": "experiments\\configs\\insat_raft_multiseed_s2024.yaml",
+    "finetune_returncode": 0,
+    "eval_returncode": 0,
+    "report": "reports\\insat_raft_multiseed\\raft_s2024.json"
+  },
+  {
+    "seed": 7,
+    "config": "experiments\\configs\\insat_raft_multiseed_s7.yaml",
+    "finetune_returncode": 0,
+    "eval_returncode": 0,
+    "report": "reports\\insat_raft_multiseed\\raft_s7.json"
+  }
+]

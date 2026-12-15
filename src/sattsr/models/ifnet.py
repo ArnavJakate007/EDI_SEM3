@@ -18,14 +18,19 @@ class IFBlock(nn.Module):
     scale sees big displacements, small scale sharpens detail.
     """
 
-    def __init__(self, in_ch: int, channels: int) -> None:
+    def __init__(self, in_ch: int, channels: int, blocks: int = 4) -> None:
         super().__init__()
+        if blocks < 1:
+            raise ValueError(f"an IFBlock needs at least one ResBlock, got {blocks}")
         half = max(channels // 2, 8)
         self.stem = nn.Sequential(
             conv_block(in_ch, half, 3, 2, 1),
             conv_block(half, channels, 3, 2, 1),
         )
-        self.body = nn.Sequential(*[ResBlock(channels) for _ in range(4)])
+        # Was a hard-coded four, the depth of 86% of the model's parameters. The body is
+        # an nn.Sequential either way, so at the default of four the tensor names are
+        # unchanged and every existing checkpoint loads strictly.
+        self.body = nn.Sequential(*[ResBlock(channels) for _ in range(blocks)])
         self.head = nn.ConvTranspose2d(channels, 5, 4, 2, 1)
 
     def forward(self, x: Tensor, flow: Tensor, scale: int = 1) -> tuple[Tensor, Tensor]:
@@ -54,7 +59,8 @@ class IFNet(nn.Module):
             raise ValueError("ModelConfig.scales must not be empty")
         # 4 image/context channels (warped0, warped2, t_map, mask) + 4 flow channels
         self.blocks = nn.ModuleList(
-            IFBlock(in_ch=8, channels=cfg.base_channels) for _ in self.scales
+            IFBlock(in_ch=8, channels=cfg.base_channels, blocks=cfg.ifnet_blocks)
+            for _ in self.scales
         )
 
     @property

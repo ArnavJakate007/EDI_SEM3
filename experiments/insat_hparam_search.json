@@ -1,0 +1,83 @@
+[
+  {
+    "lr": 2.5e-05,
+    "lr_head_multiplier": 5.0,
+    "config": "experiments\\configs\\insat_hparam_lr2.5e-05_hm5.yaml",
+    "checkpoint_dir": "checkpoints\\insat_hparam_lr2.5e-05_hm5_s1337",
+    "finetune_returncode": 0,
+    "best_val_psnr": 30.42360357382965,
+    "best_epoch": 7
+  },
+  {
+    "lr": 2.5e-05,
+    "lr_head_multiplier": 10.0,
+    "config": "experiments\\configs\\insat_hparam_lr2.5e-05_hm10.yaml",
+    "checkpoint_dir": "checkpoints\\insat_hparam_lr2.5e-05_hm10_s1337",
+    "finetune_returncode": 0,
+    "best_val_psnr": 30.47541975070948,
+    "best_epoch": 9
+  },
+  {
+    "lr": 2.5e-05,
+    "lr_head_multiplier": 20.0,
+    "config": "experiments\\configs\\insat_hparam_lr2.5e-05_hm20.yaml",
+    "checkpoint_dir": "checkpoints\\insat_hparam_lr2.5e-05_hm20_s1337",
+    "finetune_returncode": 0,
+    "best_val_psnr": 30.495472579485085,
+    "best_epoch": 9
+  },
+  {
+    "lr": 5e-05,
+    "lr_head_multiplier": 5.0,
+    "config": "experiments\\configs\\insat_hparam_lr5.0e-05_hm5.yaml",
+    "checkpoint_dir": "checkpoints\\insat_hparam_lr5.0e-05_hm5_s1337",
+    "finetune_returncode": 0,
+    "best_val_psnr": 30.469146692043186,
+    "best_epoch": 9
+  },
+  {
+    "lr": 5e-05,
+    "lr_head_multiplier": 10.0,
+    "config": "experiments\\configs\\insat_hparam_lr5.0e-05_hm10.yaml",
+    "checkpoint_dir": "checkpoints\\insat_hparam_lr5.0e-05_hm10_s1337",
+    "finetune_returncode": 0,
+    "best_val_psnr": 30.499388445777626,
+    "best_epoch": 9
+  },
+  {
+    "lr": 5e-05,
+    "lr_head_multiplier": 20.0,
+    "config": "experiments\\configs\\insat_hparam_lr5.0e-05_hm20.yaml",
+    "checkpoint_dir": "checkpoints\\insat_hparam_lr5.0e-05_hm20_s1337",
+    "finetune_returncode": 0,
+    "best_val_psnr": 30.502774985406496,
+    "best_epoch": 7
+  },
+  {
+    "lr": 0.0001,
+    "lr_head_multiplier": 5.0,
+    "config": "experiments\\configs\\insat_hparam_lr1.0e-04_hm5.yaml",
+    "checkpoint_dir": "checkpoints\\insat_hparam_lr1.0e-04_hm5_s1337",
+    "finetune_returncode": 0,
+    "best_val_psnr": 30.47773043933752,
+    "best_epoch": 7
+  },
+  {
+    "lr": 0.0001,
+    "lr_head_multiplier": 10.0,
+    "config": "experiments\\configs\\insat_hparam_lr1.0e-04_hm10.yaml",
+    "checkpoint_dir": "checkpoints\\insat_hparam_lr1.0e-04_hm10_s1337",
+    "finetune_returncode": 0,
+    "best_val_psnr": 30.494985149699755,
+    "best_epoch": 7
+  },
+  {
+    "lr": 0.0001,
+    "lr_head_multiplier": 20.0,
+    "config": "experiments\\configs\\insat_hparam_lr1.0e-04_hm20.yaml",
+    "checkpoint_dir": "checkpoints\\insat_hparam_lr1.0e-04_hm20_s1337",
+    "finetune_returncode": 0,
+    "best_val_psnr": 30.49977439894038,
+    "best_epoch": 9
+  }
+]

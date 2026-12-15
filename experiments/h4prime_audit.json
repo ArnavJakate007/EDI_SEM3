@@ -1,0 +1,33 @@
+{
+ "frozen": "2026-10-24T22:24:20.865984+00:00",
+ "purpose": "H4' -- compact model, registered before any mesoscale test day was scored",
+ "arms": [
+  {
+   "arm": "ifnet_width_s1337",
+   "checkpoint": "checkpoints/ifnet_width_s1337/best.pt",
+   "sha256": "b0765265fbb241e4fa62e70ef3c5e781a57ce8577014bcc4e679b7f7786036dd",
+   "epoch": 37,
+   "val_psnr": 39.79602999445718,
+   "params": 408560,
+   "test_digest": "4a94e83d87739ed07910e1f34281359ddb20d2d3fa23a5eed59702a8c84365cf"
+  },
+  {
+   "arm": "ifnet_width_s2024",
+   "checkpoint": "checkpoints/ifnet_width_s2024/best.pt",
+   "sha256": "5caf4bc1e5492595727206081777c921cf807da8922a295461b41ef30b0adf05",
+   "epoch": 37,
+   "val_psnr": 40.53566582703271,
+   "params": 408560,
+   "test_digest": "1f98faa0faf5f982bfba210d885ef94a49c63852327e2fb9c218cf203e02853a"
+  },
+  {
+   "arm": "ifnet_width_s7",
+   "checkpoint": "checkpoints/ifnet_width_s7/best.pt",
+   "sha256": "cf560455eabfec4fa0a0860e08156b36b64c4493264dcc8e4ce9ba6e64a087d9",
+   "epoch": 39,
+   "val_psnr": 40.672510938335456,
+   "params": 408560,
+   "test_digest": "c298a61fe8dc0b26aafd71a9b06c7ab5b5fafb86784b13bc947db6514e1aa61a"
+  }
+ ]
+}

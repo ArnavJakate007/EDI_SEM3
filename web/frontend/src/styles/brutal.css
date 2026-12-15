@@ -1,0 +1,231 @@
+/*
+ * Shared UI primitives in the Midnight system. Every card, panel, button and badge
+ * in the app is one of these classes; nothing else sets its own surface.
+ *
+ * The `brutal-*` class names are kept on purpose (they are the components' public
+ * styling hooks and the tests read them), but the look is Midnight's: square cuts,
+ * depth by a step of lightness rather than an outline, one azure signal.
+ *   --divider  quiet seams
+ *   --border   anything that identifies a control or state: held to 3:1
+ *
+ * Press feedback: hover steps the surface one lightness up; active settles 1px
+ * down. Only colour and transform change, neither of which triggers layout.
+ */
+
+/* ------------------------------------------------------------------ card / panel */
+
+.brutal-panel {
+  min-width: 0;
+  padding: var(--space-md);
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.brutal-card {
+  min-width: 0;
+  padding: var(--space-md);
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* A card set straight on the page ground (not inside a panel) steps up from it. */
+.overlay__dialog > .brutal-card,
+.shell__inspector > .brutal-card { background: var(--surface); color: var(--text); }
+
+/* Panel titles are heads, in the wide cut; card titles are item titles, at the
+   normal width and 500, as Midnight sets them. */
+.brutal-panel__title {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-stretch: var(--display-stretch);
+  font-size: var(--text-lg);
+  line-height: 1.2;
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+.brutal-card__title {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: var(--text-md);
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+.brutal-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+}
+
+.brutal-panel__head .brutal-panel__title { margin: 0; }
+
+/* --------------------------------------------------------------- button / badge */
+
+.brutal-button,
+.brutal-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  border: var(--border-width) solid var(--border);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.brutal-button {
+  min-height: 36px;
+  padding: var(--space-xs) var(--space-md);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.brutal-button--sm {
+  min-height: 32px;
+  padding: var(--space-2xs) var(--space-sm);
+  font-size: var(--text-sm);
+}
+
+/* Badges are labels, so they keep the soft seam. */
+.brutal-badge {
+  padding: var(--space-2xs) var(--space-xs);
+  border-color: var(--divider);
+  font-size: 12px;
+}
+
+/* Fills. Every fill carries a text colour checked for AA against it. The semantic
+   (--c-*) fills mean exactly one scientific thing each. */
+/* Inverted is the chosen segment: filled ink, as Midnight draws a segmented choice.
+   Azure is kept for the one primary action (the "model" tone below). */
+.brutal--inverted { background: var(--text); color: var(--bg); border-color: var(--text); }
+.brutal--header   { background: var(--surface); color: var(--text); }
+
+/* Legacy tone names, kept so component call sites need no change:
+   "model" is the interface's primary action fill (it was never a data colour). */
+.brutal--model    { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.brutal--baseline { background: var(--c-baseline-advantage); color: var(--on-c); border-color: var(--c-baseline-advantage); }
+.brutal--success  { background: var(--success); color: var(--on-status); border-color: var(--success); }
+.brutal--critical { background: var(--c-critical); color: var(--on-c); border-color: var(--c-critical); }
+/* A notice, not a data state: neutral chip, dashed warning outline, readable text. */
+.brutal--warning  { background: var(--surface-2); color: var(--text); border: var(--border-width-heavy) dashed var(--warning); }
+
+/* Scientific state fills. Synthetic is also dashed: never colour alone. */
+.brutal--synthetic    { background: var(--c-synthetic); color: var(--on-c); border: var(--border-width-heavy) dashed var(--on-c); }
+.brutal--truth        { background: var(--c-truth); color: var(--on-c); border-color: var(--c-truth); }
+.brutal--model-adv    { background: var(--c-model-advantage); color: var(--on-c); border-color: var(--c-model-advantage); }
+.brutal--baseline-adv { background: var(--c-baseline-advantage); color: var(--on-c); border-color: var(--c-baseline-advantage); }
+
+/* ------------------------------------------------------------ press interaction */
+
+.brutal-press {
+  transition: background-color var(--dur-micro) var(--ease-out), filter var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+.brutal-press:hover { background-color: var(--surface-2); }
+.brutal-press.brutal--inverted:hover { background-color: var(--moon-ink); filter: none; }
+
+/* A chosen toggle or radio segment is tinted, not filled: a row of solid white
+   pills shouted louder than the one primary action, Play. The tint and the azure
+   edge carry the state; aria-pressed / aria-checked carry it for assistive tech.
+   :where() keeps this at the plain class's weight, so the tab bar and the rail,
+   which draw their own selected state, still win. */
+.brutal--inverted:where([aria-pressed="true"], [aria-checked="true"]) {
+  background: var(--accent-soft);
+  color: var(--text);
+  border-color: var(--accent);
+}
+.brutal-press.brutal--inverted:where([aria-pressed="true"], [aria-checked="true"]):hover {
+  background-color: var(--accent-soft);
+  border-color: var(--text);
+}
+.brutal-press.brutal--model:hover,
+.brutal-press.brutal--critical:hover,
+.brutal-press.brutal--success:hover,
+.brutal-press.brutal--baseline:hover { background-color: var(--focus); filter: none; }
+.brutal-press.brutal--critical:hover { background-color: var(--c-critical); filter: brightness(1.1); }
+
+.brutal-press:active,
+.brutal-press[data-pressing="true"] { transform: translateY(1px); }
+
+.brutal-press:disabled,
+.brutal-press[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+  background: var(--surface);
+  color: var(--text-muted);
+  border-color: var(--divider);
+  filter: none;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brutal-press { transition: none; }
+  .brutal-press:active,
+  .brutal-press[data-pressing="true"] { transform: none; }
+}
+
+/* Focus: a clear ring offset from the control, visible without relying on colour. */
+.brutal-button:focus-visible,
+.brutal-badge:focus-visible,
+.brutal-focus:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* -------------------------------------------------------------- bordered select */
+
+.brutal-select-wrap {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+}
+
+/* Chevron drawn with two borders: no gradient, no image. */
+.brutal-select-wrap::after {
+  content: "";
+  position: absolute;
+  right: var(--space-md);
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--text);
+  border-bottom: 1.5px solid var(--text);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+.brutal-select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 36px;
+  width: 100%;
+  padding: var(--space-xs) var(--space-xl) var(--space-xs) var(--space-sm);
+  border: var(--border-width) solid var(--text-muted);
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 500 var(--text-sm)/1 var(--font-body);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.brutal-select:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+.brutal-select:disabled { opacity: 0.55; cursor: not-allowed; }

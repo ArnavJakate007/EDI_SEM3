@@ -11,7 +11,7 @@ CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
 
 #: configs/train.yaml is the multi-sensor training plan, not a per-sensor config;
 #: it validates against PretrainConfig instead and is checked separately below.
-PLAN_CONFIGS = {"train.yaml"}
+PLAN_CONFIGS = {"train.yaml", "train_variance.yaml"}
 CONFIGS = sorted(p for p in CONFIG_DIR.glob("*.yaml") if p.name not in PLAN_CONFIGS)
 
 

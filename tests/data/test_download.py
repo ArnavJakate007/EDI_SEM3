@@ -223,7 +223,7 @@ def test_expected_filename_round_trips_through_the_insat_reader():
     from sattsr.io.insat import InsatReader
 
     name = expected_filename(date(2026, 2, 10), 6, 30, "routine")
-    assert name == "3DIMG_10FEB2026_0630_L1C_ASIA_MER.h5"
+    assert name == "3RIMG_10FEB2026_0630_L1C_ASIA_MER.h5"
 
     parsed = InsatReader().timestamp_of(Path(name))
     assert (parsed.year, parsed.month, parsed.day) == (2026, 2, 10)
@@ -241,5 +241,5 @@ def test_rapid_scan_filename_also_parses():
 def test_manual_instructions_name_the_destination_and_a_real_filename(tmp_path):
     text = manual_instructions(tmp_path, "staggered", date(2026, 2, 10), date(2026, 2, 12))
     assert (tmp_path / "staggered").as_posix() in text
-    assert "3DIMG_10FEB2026_0600_L1C_ASIA_MER.h5" in text
+    assert "3RIMG_10FEB2026_0600_L1C_ASIA_MER.h5" in text
     assert "build_manifest.py" in text, "must tell the user the next pipeline step"
