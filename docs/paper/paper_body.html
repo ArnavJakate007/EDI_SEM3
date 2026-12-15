@@ -1,0 +1,633 @@
+<!-- SatTSR IEEE paper body. Citation markers (at-sign keys in brackets) are numbered by build_paper.py. -->
+<section class="abstract">
+<p><b><i>Abstract</i>&mdash;Geostationary thermal-infrared imagers sample convection and tropical
+cyclones every 10 to 30 minutes, which is coarser than the processes a forecaster most needs to
+follow. This paper presents SatTSR, a compact temporal super-resolution model with
+1,126,544 parameters that synthesises the brightness-temperature frame between two real scans. A
+classical Farneb&auml;ck optical-flow estimate initialises a RIFE-style coarse-to-fine fusion network
+(IFNet), a bounded-residual U-Net corrects the fused frame, and an optional variance head reports a
+per-pixel uncertainty in kelvin. The model is pre-trained on GOES-19 and Himawari-8 and fine-tuned on
+India&rsquo;s INSAT-3DR/3DS. Every comparison was pre-registered and scored on frozen, block-wise
+held-out splits with block-bootstrap intervals. On the 1-minute GOES-19 mesoscale test split
+(356 triplets) the model beats Farneb&auml;ck interpolation by 0.075&ndash;0.079 K MAE in all three
+training seeds; on INSAT-3DR/3DS it does so by 0.107&ndash;0.123 K, again in all three seeds, and
+fine-tuning beats zero-shot transfer by 0.40 dB. Replacing a learned RAFT-lite flow estimator with
+classical flow removed about 430,000 parameters and raised PSNR by 1.05 dB. The predicted uncertainty
+is calibrated (calibration error 0.125 K, z-spread 1.036), and a variant with 64 % fewer
+parameters gives up less than 8 % of the margin. Negative results are reported alongside: a
+rejected 10-minute test-split claim, an evaluation leak that had contaminated 88 % of an early test
+set, and a margin that shrinks to a metric-mixed tie on cyclone-dominant scenes.</b></p>
+<p class="keywords"><b><i>Index Terms</i>&mdash;Temporal super-resolution, video frame interpolation,
+geostationary satellite, INSAT-3DR/3DS, optical flow, uncertainty calibration, pre-registration,
+data leakage, tropical cyclones.</b></p>
+</section>
+
+<h2>I. Introduction</h2>
+<p class="first">Geostationary weather satellites image the same disk of the Earth at a cadence fixed by
+the instrument&rsquo;s design and operating schedule. The Advanced Baseline Imager on the GOES-R
+series scans the full disk every 10 minutes and a mesoscale sector every minute
+[@schmit2017, @schmit2015]; Himawari-8/9 also delivers a 10-minute full disk [@bessho2016];
+Meteosat Second Generation scans every 15 minutes [@schmetz2002]; and India&rsquo;s INSAT-3DR/3DS
+imagers, the sensors used by forecasters in the Indian Ocean basin, provide a half-hourly product
+[@mosdac]. Convective initiation, eyewall replacement and rapid intensification evolve on shorter
+time scales than these scan intervals, and the rate at which tropical cyclones intensify is
+itself increasing [@bhatia2019, @emanuel2005]. Infrared imagery is the basis of operational
+intensity estimation [@dvorak1975, @velden2006] and of atmospheric motion vectors [@schmetz1993,
+@velden1997], so an analyst working from a 30-minute archive sees a storm as a series of snapshots
+between which it can rotate, intensify or decay.</p>
+<p>A faster scan cannot be added after launch. Once the data have been collected, the remaining
+option is computational: synthesise the frames the satellite did not take from the frames it did.
+This is video frame interpolation (VFI) [@jiang2018, @huang2022], applied to a signal for which
+published methods were not designed. Thermal brightness temperature (BT, 180&ndash;330 K) is a
+single smooth channel, and cloud tops warm or cool while they move, which breaks the
+brightness-constancy assumption that underlies both classical and learned optical flow
+[@horn1981].</p>
+<p>This paper asks a concrete research question: <i>can a compact interpolator whose motion comes
+from a classical flow estimator beat that same estimator, in kelvin, on held-out data from a sensor
+it was not pre-trained on&mdash;and how much of a reported margin survives an evaluation designed so
+that it cannot leak?</i> The contributions are as follows.</p>
+<ul class="contrib">
+<li>A 1.13 M-parameter interpolator in which classical Farneb&auml;ck flow initialises a
+coarse-to-fine fusion network, followed by a bounded-residual refiner. Replacing a learned
+RAFT-lite flow estimator with classical flow made the model both smaller and more accurate.</li>
+<li>Cross-sensor transfer from GOES-19 and Himawari-8 to INSAT-3DR/3DS, accepted under a
+pre-registered rule in three of three seeds.</li>
+<li>A per-pixel uncertainty in kelvin whose calibration is measured, together with the diagnosis of
+a saturated variance floor that had hidden it.</li>
+<li>An evaluation protocol of pre-registration, frozen block-wise splits with SHA-256 manifests and
+provenance stamps, and a published leakage audit, with every negative result kept in the
+record.</li>
+</ul>
+<p>Section II reviews related work, Section III describes the method, Section IV the experimental
+setup and Section V the results. Section VI discusses them, Section VII examines deployment and
+responsible use, Section VIII states the limitations and Section IX concludes.</p>
+
+<h2>II. Literature Review</h2>
+<h3>A. Optical Flow</h3>
+<p class="first">Dense optical flow began with variational and local formulations: the global
+smoothness model of Horn and Schunck [@horn1981] and the local least-squares registration of Lucas
+and Kanade [@lucas1981]. Farneb&auml;ck&rsquo;s polynomial-expansion method [@farneback2003] and the
+TV-L1 formulation [@zach2007] remain the classical estimators most often paired with a learned
+network, and coarse-to-fine warping [@brox2004] and the practices surveyed by Sun <i>et al.</i>
+[@sun2010] underpin most of them. Learned estimators&mdash;FlowNet [@dosovitskiy2015], FlowNet 2.0
+[@ilg2017], PWC-Net [@sun2018] and RAFT [@teed2020]&mdash;lead natural-video benchmarks such as
+Middlebury [@baker2011], but they are trained on textured RGB scenes. A thermal field offers little
+texture, and its intensity is not conserved along a trajectory.</p>
+<h3>B. Video Frame Interpolation</h3>
+<p class="first">Early VFI methods interpolated phase [@meyer2015] or predicted per-pixel kernels
+[@niklaus2017]. Flow-based methods warp the inputs towards the intermediate time, often with
+differentiable sampling [@jaderberg2015]: deep voxel flow [@liu2017], Super SloMo with learned
+visibility maps [@jiang2018], task-oriented flow [@xue2019], depth-aware interpolation [@bao2019]
+and softmax splatting [@niklaus2020]. CAIN removes explicit flow in favour of channel attention
+[@choi2020]. RIFE estimates intermediate flow directly with a coarse-to-fine network (IFNet) and
+runs in real time [@huang2022]; FastRIFE trims it further [@kubas2021]. Later work refines
+intermediate features [@kong2022], targets large [@reda2022] and extreme [@sim2021] motion, and
+adopts transformers [@lu2022], inter-frame attention [@zhang2023], all-pairs multi-field transforms
+[@li2023] and latent diffusion [@danier2024]. All of these are trained and evaluated on RGB video,
+and perceptual metrics such as LPIPS [@zhang2018] assume RGB features that a kelvin field does not
+have. SatTSR follows RIFE&rsquo;s coarse-to-fine design but replaces its learned flow
+initialisation with a classical one.</p>
+<h3>C. Geostationary Interpolation and Nowcasting</h3>
+<p class="first">The satellite literature is thin. Vandal and Nemani adapted Super SloMo to GOES-16
+ABI imagery [@vandal2021]. WR-Net, on GK-2A imagery, starts from TV-L1 flow and adds a learned
+refiner, and reports that off-the-shelf learned flow networks did not work on geostationary data
+[@seo2023]. Operational agencies derive atmospheric motion vectors from consecutive frames
+[@schmetz1993, @velden1997, @noaa_dmw], which offers a check on a synthetic frame that does not
+depend on pixel error. Nowcasting, by contrast, extrapolates beyond the last observation, through
+optical-flow advection [@bowler2006, @pulkkinen2019], recurrent networks [@shi2015] or generative
+models [@ravuri2021]. Data-driven global models [@lam2023, @bi2023] forecast at hourly-to-six-hourly
+steps on coarse grids; they illustrate the wider move to learned Earth-system models
+[@reichstein2019] but do not address the sub-hourly gap between two scans.</p>
+<h3>D. Uncertainty and Calibration</h3>
+<p class="first">A network can predict a per-pixel variance alongside its output by minimising a
+Gaussian negative log-likelihood (NLL) [@nix1994, @kendall2017]; ensembles [@lakshminarayanan2017]
+and Monte Carlo dropout [@gal2016] estimate model uncertainty instead. NLL is a strictly proper
+scoring rule [@gneiting2007], but heteroscedastic training has known failure modes
+[@seitzer2022], and whether a predicted variance is honest is a separate question, answered by
+calibration analysis [@guo2017, @kuleshov2018, @levi2022]. In the interpolation literature the
+team surveyed, methods that output a confidence did not report whether it was calibrated.</p>
+<h3>E. Evaluation Practice</h3>
+<p class="first">Leakage between training and test data is a documented cause of inflated results
+[@kaufman2011, @kapoor2023], and reusing a test set to guide design inflates them further
+[@recht2019]. Consecutive satellite frames are strongly correlated in time, so splits must hold out
+whole blocks [@roberts2017, @bergmeir2012] and confidence intervals must resample blocks, not frames
+[@kunsch1989, @efron1979]. Variance across seeds and splits can rival the effects being reported
+[@bouthillier2021], and pre-registration fixes the analysis before the data are seen
+[@nosek2018]. Table I summarises the gap that SatTSR addresses.</p>
+
+<div class="tbl">
+<div class="tcap">TABLE I<br/>Summary of Approaches and the Gap Addressed</div>
+<table>
+<thead><tr><th>Approach</th><th>Strength</th><th>Limitation</th><th>This work</th></tr></thead>
+<tbody>
+<tr><td>Learned-flow VFI [@jiang2018, @huang2022]</td><td>Strong on natural video</td><td>Flow trained on RGB texture</td><td>Classical flow: smaller and more accurate</td></tr>
+<tr><td>TV-L1 + refiner [@seo2023]</td><td>Geostationary precedent</td><td>TV-L1 parameter-sensitive</td><td>Farneb&auml;ck and TV-L1 on one frozen test set</td></tr>
+<tr><td>Uncertainty-aware VFI</td><td>Outputs a confidence</td><td>Calibration rarely reported</td><td>Reliability, calibration error, z-spread</td></tr>
+<tr><td>Single-sensor evaluation</td><td>Easy to benchmark</td><td>No evidence of transfer</td><td>GOES-19/Himawari-8 &rarr; INSAT-3DR/3DS</td></tr>
+<tr><td>Typical ML reporting</td><td>Fast headline number</td><td>Test isolation seldom shown</td><td>Provenance in every report; leak disclosed</td></tr>
+</tbody></table></div>
+
+<h2>III. Methodology</h2>
+<h3>A. Problem Formulation and System Overview</h3>
+<p class="first">Let <i>I</i><sub>0</sub> and <i>I</i><sub>2</sub> be two real brightness-temperature fields
+on a common geostationary grid, observed at times <i>t</i><sub>0</sub> and
+<i>t</i><sub>0</sub>&nbsp;+&nbsp;&Delta;. The task is to synthesise <i>&Icirc;</i><sub>1</sub>, the field
+at normalised time <i>t</i>&nbsp;=&nbsp;0.5, and to compare it with the real scan <i>I</i><sub>1</sub>
+taken at that instant. Fields are normalised as <i>x</i>&nbsp;=&nbsp;(BT&nbsp;&minus;&nbsp;180&nbsp;K)/150&nbsp;K.
+Fig. 1 shows the complete system, from the archives to the dashboard.</p>
+
+<figure class="span">
+<img src="figures/fig1_system.svg" alt="SatTSR system pipeline" style="width:100%"/>
+<figcaption><span class="fl">Fig. 1.</span> End-to-end SatTSR pipeline. Integrity controls (green)
+sit on the data path itself: whole weeks or days are frozen into SHA-256-stamped manifests, every
+hypothesis is committed before scoring, and the single product writer refuses to emit an unmarked
+synthetic frame.</figcaption>
+</figure>
+
+<h3>B. Classical Flow Initialisation</h3>
+<p class="first">Dense flow between the two inputs, <b>F</b><sub>0&rarr;2</sub> and
+<b>F</b><sub>2&rarr;0</sub>, is estimated with Farneb&auml;ck&rsquo;s method [@farneback2003] as
+implemented in OpenCV [@bradski2000]; this stage has no learned weights. Under a linear-motion
+assumption the flows from the target instant to each input are</p>
+<div class="eq"><math display="block"><msub><mi mathvariant="bold">F</mi><mrow><mi>t</mi><mo>&rarr;</mo><mn>0</mn></mrow></msub><mo>=</mo><mo>&minus;</mo><mi>t</mi><mspace width="0.15em"/><msub><mi mathvariant="bold">F</mi><mrow><mn>0</mn><mo>&rarr;</mo><mn>2</mn></mrow></msub><mo>,</mo><mspace width="1em"/><msub><mi mathvariant="bold">F</mi><mrow><mi>t</mi><mo>&rarr;</mo><mn>2</mn></mrow></msub><mo>=</mo><mo>&minus;</mo><mo>(</mo><mn>1</mn><mo>&minus;</mo><mi>t</mi><mo>)</mo><mspace width="0.15em"/><msub><mi mathvariant="bold">F</mi><mrow><mn>2</mn><mo>&rarr;</mo><mn>0</mn></mrow></msub><mo>.</mo></math><span class="eqn">(1)</span></div>
+<p>The same identity is applied whichever estimator supplies the flow, so a learned RAFT-lite
+estimator (a reduced RAFT [@teed2020]) can be swapped in for an ablation without changing
+anything downstream.</p>
+
+<figure class="span">
+<img src="figures/fig2_model.svg" alt="SatTSR interpolation model" style="width:100%"/>
+<figcaption><span class="fl">Fig. 2.</span> The SatTSR interpolation model. Classical flow
+initialises IFNet, whose three stages refine the intermediate flows and a fusion mask from coarse to
+fine. RefineNet adds a bounded correction to the fused frame, and the optional VarianceHead
+predicts a per-pixel log-variance from the same seven-channel input.</figcaption>
+</figure>
+
+<h3>C. Coarse-to-Fine Fusion (IFNet)</h3>
+<p class="first">IFNet stacks <i>K</i>&nbsp;=&nbsp;3 IFBlocks operating at scales
+<i>s</i>&nbsp;=&nbsp;(4,&nbsp;2,&nbsp;1). Each block receives the two warped frames, a constant time map, the
+current mask <i>M</i> and the four flow channels, passes them through two strided convolutions, four
+residual blocks [@he2016] of 64 channels and a transposed convolution, and predicts increments to the
+flow and the mask:</p>
+<div class="eq"><math display="block"><mo>(</mo><msub><mi>&Delta;</mi><mi mathvariant="bold">F</mi></msub><mo>,</mo><msub><mi>&Delta;</mi><mi>M</mi></msub><mo>)</mo><mo>=</mo><msub><mi>B</mi><mi>k</mi></msub><mo>(</mo><msub><mi>W</mi><mn>0</mn></msub><mo>,</mo><msub><mi>W</mi><mn>2</mn></msub><mo>,</mo><mi>t</mi><mo>,</mo><msub><mi>M</mi><mrow><mi>k</mi><mo>&minus;</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi mathvariant="bold">F</mi><mrow><mi>k</mi><mo>&minus;</mo><mn>1</mn></mrow></msub><mo>;</mo><msub><mi>s</mi><mi>k</mi></msub><mo>)</mo><mo>,</mo></math><span class="eqn">(2)</span></div>
+<p>with <b>F</b><sub><i>k</i></sub>&nbsp;=&nbsp;<b>F</b><sub><i>k</i>&minus;1</sub>&nbsp;+&nbsp;&Delta;<sub><b>F</b></sub> and
+<i>M</i><sub><i>k</i></sub>&nbsp;=&nbsp;<i>M</i><sub><i>k</i>&minus;1</sub>&nbsp;+&nbsp;&Delta;<sub><i>M</i></sub>. After every
+stage both inputs are backward-warped, <i>W</i><sub>0</sub>&nbsp;=&nbsp;&#x1D4B2;(<i>I</i><sub>0</sub>,&nbsp;<b>F</b><sub><i>t</i>&rarr;0</sub>)
+and <i>W</i><sub>2</sub>&nbsp;=&nbsp;&#x1D4B2;(<i>I</i><sub>2</sub>,&nbsp;<b>F</b><sub><i>t</i>&rarr;2</sub>), and the
+final views are fused with the sigmoid mask:</p>
+<div class="eq"><math display="block"><mover><mi>I</mi><mo>~</mo></mover><mo>=</mo><mi>&sigma;</mi><mo>(</mo><mi>M</mi><mo>)</mo><mo>&odot;</mo><msub><mi>W</mi><mn>0</mn></msub><mo>+</mo><mo>(</mo><mn>1</mn><mo>&minus;</mo><mi>&sigma;</mi><mo>(</mo><mi>M</mi><mo>)</mo><mo>)</mo><mo>&odot;</mo><msub><mi>W</mi><mn>2</mn></msub><mo>.</mo></math><span class="eqn">(3)</span></div>
+
+<h3>D. Bounded-Residual Refinement</h3>
+<p class="first">RefineNet is a two-level U-Net [@ronneberger2015] with 32 base channels. Its input
+is the seven-channel stack <b>z</b>&nbsp;=&nbsp;[<i>I</i><sub>0</sub>,&nbsp;<i>I</i><sub>2</sub>,&nbsp;<i>W</i><sub>0</sub>,&nbsp;<i>W</i><sub>2</sub>,&nbsp;<i>&#x0128;</i>,&nbsp;&sigma;(<i>M</i>),&nbsp;|<i>W</i><sub>0</sub>&minus;<i>W</i><sub>2</sub>|],
+where the last channel tells the network where the two warped views disagree. Its output is a
+correction bounded by a scaled hyperbolic tangent:</p>
+<div class="eq"><math display="block"><msub><mover><mi>I</mi><mo>^</mo></mover><mn>1</mn></msub><mo>=</mo><mi>clip</mi><mo>(</mo><mover><mi>I</mi><mo>~</mo></mover><mo>+</mo><mn>0.5</mn><mspace width="0.1em"/><mi>tanh</mi><mo>(</mo><msub><mi>g</mi><mi>&phi;</mi></msub><mo>(</mo><mi mathvariant="bold">z</mi><mo>)</mo><mo>)</mo><mo>,</mo><mspace width="0.2em"/><mn>0</mn><mo>,</mo><mspace width="0.2em"/><mn>1</mn><mo>)</mo><mo>.</mo></math><span class="eqn">(4)</span></div>
+<p>The bound keeps the refiner a corrector of the fused frame rather than a free image generator.</p>
+
+<h3>E. Per-Pixel Uncertainty</h3>
+<p class="first">The optional VarianceHead (about 10k parameters) shares the input <b>z</b> and
+predicts a log-variance <i>s</i> in normalised units, clamped to [&minus;14,&nbsp;1]. Converted to
+kelvin,</p>
+<div class="eq"><math display="block"><msub><mi>&sigma;</mi><mi mathvariant="normal">K</mi></msub><mo>=</mo><mn>150</mn><mspace width="0.15em"/><mi mathvariant="normal">K</mi><mo>&middot;</mo><msup><mi>e</mi><mrow><mi>s</mi><mo>/</mo><mn>2</mn></mrow></msup><mo>,</mo></math><span class="eqn">(5)</span></div>
+<p>so the floor <i>s</i>&nbsp;=&nbsp;&minus;14 corresponds to 0.14 K, below anything the sensor resolves.
+The head is trained with the Gaussian NLL [@nix1994, @kendall2017], which replaces the
+reconstruction term when the head is enabled:</p>
+<div class="eq"><math display="block"><msub><mi mathvariant="script">L</mi><mtext>NLL</mtext></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mspace width="0.1em"/><mover><mi>E</mi><mo>&#x2015;</mo></mover><mo>[</mo><msup><mi>e</mi><mrow><mo>&minus;</mo><mi>s</mi></mrow></msup><msup><mrow><mo>(</mo><msub><mover><mi>I</mi><mo>^</mo></mover><mn>1</mn></msub><mo>&minus;</mo><msub><mi>I</mi><mn>1</mn></msub><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><mi>s</mi><mo>]</mo><mo>,</mo></math><span class="eqn">(6)</span></div>
+<p>where <i>E&#x0305;</i> is the mean over valid pixels. Under-predicting the error is penalised by the first term and
+over-predicting it by the second, so the minimum lies where the predicted variance equals the squared
+error.</p>
+
+<h3>F. Training Objective</h3>
+<p class="first">Without the variance head the model minimises a composite loss,</p>
+<div class="eq"><math display="block"><mi mathvariant="script">L</mi><mo>=</mo><msub><mi>&lambda;</mi><mtext>r</mtext></msub><msub><mi mathvariant="script">L</mi><mtext>rec</mtext></msub><mo>+</mo><msub><mi>&lambda;</mi><mtext>s</mtext></msub><mo>(</mo><mn>1</mn><mo>&minus;</mo><mtext>SSIM</mtext><mo>)</mo><mo>+</mo><msub><mi>&lambda;</mi><mtext>f</mtext></msub><msub><mi mathvariant="script">L</mi><mtext>sm</mtext></msub><mo>+</mo><msub><mi>&lambda;</mi><mtext>c</mtext></msub><msub><mi mathvariant="script">L</mi><mtext>con</mtext></msub><mo>+</mo><msub><mi>&lambda;</mi><mtext>m</mtext></msub><msub><mi mathvariant="script">L</mi><mtext>rad</mtext></msub><mo>,</mo></math><span class="eqn">(7)</span></div>
+<p>with weights (&lambda;<sub>r</sub>,&nbsp;&lambda;<sub>s</sub>,&nbsp;&lambda;<sub>f</sub>,&nbsp;&lambda;<sub>c</sub>,&nbsp;&lambda;<sub>m</sub>)&nbsp;=&nbsp;(1.0,&nbsp;0.25,&nbsp;0.05,&nbsp;0.10,&nbsp;0.05).
+The reconstruction term is the Charbonnier penalty [@charbonnier1994],
+&#x2112;<sub>rec</sub>&nbsp;=&nbsp;<i>E&#x0305;</i>[((<i>&Icirc;</i><sub>1</sub>&minus;<i>I</i><sub>1</sub>)<sup>2</sup>+&epsilon;<sup>2</sup>)<sup>1/2</sup>]
+with &epsilon;&nbsp;=&nbsp;10<sup>&minus;3</sup>; SSIM uses a Gaussian window [@wang2004]. The flow-smoothness term is
+edge-aware, penalising flow gradients by exp(&minus;|&nabla;<i>I</i><sub>1</sub>|), so that motion boundaries may
+coincide with cloud edges. The consistency term &#x2112;<sub>con</sub>&nbsp;=&nbsp;<i>E&#x0305;</i>|<i>W</i><sub>0</sub>&minus;<i>W</i><sub>2</sub>|
+asks the two warped views to agree, and the radiometric term keeps the frame mean on the line between
+its neighbours:</p>
+<div class="eq"><math display="block"><msub><mi mathvariant="script">L</mi><mtext>rad</mtext></msub><mo>=</mo><mo>|</mo><mi>&mu;</mi><mo>(</mo><msub><mover><mi>I</mi><mo>^</mo></mover><mn>1</mn></msub><mo>)</mo><mo>&minus;</mo><mo>(</mo><mn>1</mn><mo>&minus;</mo><mi>t</mi><mo>)</mo><mi>&mu;</mi><mo>(</mo><msub><mi>I</mi><mn>0</mn></msub><mo>)</mo><mo>&minus;</mo><mi>t</mi><mspace width="0.1em"/><mi>&mu;</mi><mo>(</mo><msub><mi>I</mi><mn>2</mn></msub><mo>)</mo><mo>|</mo><mo>,</mo></math><span class="eqn">(8)</span></div>
+<p>where &mu;(&middot;) is the masked spatial mean. All terms are restricted to valid pixels.</p>
+
+<h3>G. Leakage-Proof Splits and Pre-Registration</h3>
+<p class="first">Whole ISO weeks (GOES-19) or whole days (INSAT) are assigned to training, validation
+or test, with a buffer and a purge of any sample that would touch two splits [@roberts2017]. The
+assignment is frozen in a manifest recording each sample&rsquo;s identifier, sensor, timestamps,
+split and valid-pixel fraction, with a SHA-256 sidecar. Every evaluation report records the git
+commit (flagged if the tree was dirty), the checkpoint hash, the split name and whether it is
+reportable, the sample digest and whether the run was truncated, so any number can be traced to the
+exact code and samples that produced it. Each comparison has a pre-registration document committed
+to git before the matching data are scored [@nosek2018]; it fixes the hypothesis, metric, threshold
+and decision rule (Fig. 3). An analysis designed after a result is seen is labelled secondary and
+never replaces the primary one.</p>
+
+<figure>
+<img src="figures/fig3_protocol.svg" alt="Pre-registered evaluation protocol" style="width:88%"/>
+<figcaption><span class="fl">Fig. 3.</span> Pre-registered evaluation protocol. The decision rule
+is fixed and committed before the test split is scored, and the outcome is reported whichever way
+it falls.</figcaption>
+</figure>
+
+<h3>H. Holdout Validation of Synthetic Frames</h3>
+<p class="first">A normal inference run interpolates every observation it is given, which leaves
+nothing to check the synthetic frames against. In holdout mode the model receives only every second
+real frame, so the frames it skips become ground truth at exactly the synthetic timestamps
+(Fig. 4). The run writes the truth and the Farneb&auml;ck baseline alongside the clean product, and
+the dashboard compares them pixel by pixel.</p>
+
+<figure>
+<img src="figures/fig4_holdout.svg" alt="Holdout validation scheme" style="width:100%"/>
+<figcaption><span class="fl">Fig. 4.</span> Holdout validation. Withholding every second scan turns
+the skipped observations into truth for the synthetic frames, which carry a mandatory
+<i>synthetic</i>&nbsp;=&nbsp;1 flag.</figcaption>
+</figure>
+
+<h2>IV. Experimental Setup</h2>
+<h3>A. Hardware and Software Environment</h3>
+<p class="first">All training and evaluation ran on a single NVIDIA GeForce RTX 4060 Laptop GPU
+(8,188 MiB VRAM); no cloud compute was used. The software stack is Python 3.13.7, PyTorch 2.14
+with CUDA 12.6 [@paszke2019], OpenCV 5.0 [@bradski2000] and scikit-image 0.26 [@vanderwalt2014],
+with FastAPI and React for the dashboard. Automatic mixed precision was enabled for fine-tuning.
+Headline comparisons use three training seeds: 7, 1337 and 2024.</p>
+
+<h3>B. Datasets</h3>
+<p class="first">Table II lists the data sources. GOES-19 and Himawari-8/9 band-13 imagery and the
+GOES-19 Derived Motion Winds are public NOAA archives. INSAT-3DR/3DS TIR1 imagery is fetched through
+MOSDAC [@mosdac], and the IBTrACS best-track archive [@knapp2010] is used to select cyclone days.
+Table III gives the split sizes.</p>
+
+<div class="tbl">
+<div class="tcap">TABLE II<br/>Data Sources</div>
+<table>
+<thead><tr><th>Source</th><th>Cadence</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td>GOES-19 ABI band 13</td><td>10 min; 1 min meso</td><td>Pre-training; 1-min confirmatory test</td></tr>
+<tr><td>Himawari-8/9 AHI band 13</td><td>10 min</td><td>Pre-training and transfer</td></tr>
+<tr><td>INSAT-3DR/3DS TIR1</td><td>30 min</td><td>Fine-tuning; cross-sensor evaluation</td></tr>
+<tr><td>IBTrACS best tracks</td><td>per storm</td><td>Selecting cyclone days (113 storms)</td></tr>
+<tr><td>GOES-19 Derived Motion Winds</td><td>per scan</td><td>Reference winds (Motion tab)</td></tr>
+</tbody></table></div>
+
+<div class="tbl">
+<div class="tcap">TABLE III<br/>Held-Out Splits Used in This Paper</div>
+<table>
+<thead><tr><th>Split</th><th>Blocks</th><th>Train / val / test (triplets)</th></tr></thead>
+<tbody>
+<tr><td>GOES-19, 10-min sweep</td><td>ISO weeks</td><td>1,331 / 486 / 468</td></tr>
+<tr><td>GOES-19 mesoscale (H1&prime;)</td><td>10 test weeks</td><td>test: 356</td></tr>
+<tr><td>INSAT, 50-day archive</td><td>10 test days</td><td>test: 378&ndash;403 per seed</td></tr>
+<tr><td>INSAT v4, 103 days (61/21/21)</td><td>days, per category</td><td>5,060 / 1,871 / 1,821</td></tr>
+</tbody></table></div>
+
+<p>The first INSAT archive of 50 days was drawn without regard to weather, and its test split
+turned out to be almost entirely convective. To close the cyclone gap the team queried IBTrACS for
+every storm that crossed the project grid since 2017 (113 storms) and fetched one peak-intensity
+day per storm at tropical-storm strength or above: 53 days, all verified. The resulting v4
+archive of 103 days contains 24 cyclone-dominant days (none before), and its test split holds
+1,148 cyclonic, 614 convective, 50 stratiform and 9 clear triplets.</p>
+
+<h3>C. Hyperparameters and Optimisation</h3>
+<p class="first">Table IV gives the configuration. Both stages use AdamW with decoupled weight
+decay [@loshchilov2019]; pre-training follows a cosine schedule [@loshchilov2017] and the
+checkpoint is selected on validation PSNR. A 3&times;3 hyper-parameter search on INSAT found the
+inherited fine-tuning settings already close to optimal.</p>
+
+<div class="tbl">
+<div class="tcap">TABLE IV<br/>Training Configuration</div>
+<table>
+<thead><tr><th>Parameter</th><th>Pre-training</th><th>INSAT fine-tuning</th></tr></thead>
+<tbody>
+<tr><td>Data</td><td>GOES-19 (+ Himawari-8)</td><td>INSAT-3DR/3DS</td></tr>
+<tr><td>Optimiser</td><td>AdamW, cosine</td><td>AdamW</td></tr>
+<tr><td>Learning rate</td><td>2&times;10<sup>&minus;4</sup></td><td>5&times;10<sup>&minus;5</sup> (10&times; on head)</td></tr>
+<tr><td>Weight decay</td><td>10<sup>&minus;5</sup></td><td>10<sup>&minus;5</sup></td></tr>
+<tr><td>Epochs / batch</td><td>40 / 8</td><td>10 / 4</td></tr>
+<tr><td>Tiles</td><td>256 px, overlap 32</td><td>256 px, overlap 32</td></tr>
+<tr><td>Frozen layers</td><td>&mdash;</td><td>none</td></tr>
+<tr><td>Loss weights</td><td colspan="2">rec 1.0, SSIM 0.25, smooth 0.05, consist. 0.10, radiometric 0.05</td></tr>
+</tbody></table></div>
+
+<h3>D. Metrics and Statistics</h3>
+<p class="first">The primary metric is the mean absolute error (MAE) in kelvin over finite pixels;
+RMSE, SSIM [@wang2004] and PSNR are also reported, with
+PSNR&nbsp;=&nbsp;10&nbsp;log<sub>10</sub>(<i>R</i><sup>2</sup>/MSE) and <i>R</i>&nbsp;=&nbsp;150&nbsp;K. The baseline in every
+comparison is Farneb&auml;ck interpolation, with linear blending as a floor. Margins are signed so that
+a positive value means the model is better (for MAE, &Delta;&nbsp;=&nbsp;MAE<sub>Farneb&auml;ck</sub>&nbsp;&minus;&nbsp;MAE<sub>model</sub>).
+Intervals are 95 % percentile block-bootstrap intervals over whole held-out weeks or days with
+10,000 resamples [@kunsch1989, @efron1979], reported as indicative at these block counts. With
+three seeds a sign test can support the direction of an effect but not a small <i>p</i>-value. The
+calibration of the variance head is summarised by the z-spread, the standard deviation of
+(<i>&Icirc;</i><sub>1</sub>&minus;<i>I</i><sub>1</sub>)/&sigma;<sub>K</sub> (1.0 is honest), and by the calibration error,
+the population-weighted absolute gap between predicted &sigma; and observed RMS error across
+reliability bins, in kelvin [@levi2022].</p>
+
+<h2>V. Results</h2>
+<h3>A. Summary of Pre-Registered Claims</h3>
+<p class="first">Table V lists every pre-registered claim and its outcome, including those that
+failed.</p>
+
+<div class="tbl">
+<div class="tcap">TABLE V<br/>Pre-Registered Claims and Their Outcomes</div>
+<table>
+<thead><tr><th>Claim</th><th>Sensor</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><td>H1&prime;: model beats Farneb&auml;ck in K</td><td>GOES-19 meso</td><td class="ok">Accepted, 3/3 seeds</td></tr>
+<tr><td>H2&prime;: classical beats RAFT-lite flow</td><td>GOES-19</td><td class="ok">Accepted, +1.05 dB</td></tr>
+<tr><td>H1-INSAT: fine-tuned beats Farneb&auml;ck</td><td>INSAT</td><td class="ok">Accepted, 3/3 seeds</td></tr>
+<tr><td>H2-INSAT: fine-tune beats zero-shot</td><td>INSAT</td><td class="ok">Accepted, +0.40 dB</td></tr>
+<tr><td>H2-INSAT-RAFT: classical beats RAFT-lite</td><td>INSAT</td><td class="ok">Accepted, +0.155 dB</td></tr>
+<tr><td>Margin outside convective scenes</td><td>INSAT</td><td class="ok">+0.36 to +0.37 dB</td></tr>
+<tr><td>Calibrated uncertainty</td><td>GOES-19</td><td class="ok">0.125 K; z = 1.036</td></tr>
+<tr><td>&minus;64 % parameters, non-inferior</td><td>GOES-19</td><td class="ok">Accepted</td></tr>
+<tr><td>H1 on the 10-min test split</td><td>GOES-19</td><td class="no">Rejected, 1/3 seeds</td></tr>
+<tr><td>TV-L1 as a stronger baseline</td><td>GOES-19</td><td class="no">Not supported</td></tr>
+<tr><td>Physics gates G2&ndash;G4</td><td>GOES-19</td><td class="no">Rejected or incomplete</td></tr>
+<tr><td>Margin on cyclone-dominant scenes</td><td>INSAT</td><td class="mix">Diminished, 1 seed</td></tr>
+</tbody></table></div>
+
+<h3>B. GOES-19: The Confirmatory Kelvin Test</h3>
+<p class="first">Hypothesis H1&prime; was tested once on the untouched test split of the 1-minute
+GOES-19 mesoscale archive: 356 triplets over 10 test weeks. The rule required both the MAE and the
+RMSE interval to exclude zero in at least two of three seeds. All three seeds passed, each winning
+9 of the 10 weeks (Table VI, Fig. 5). In the same run classical flow beat learned RAFT-lite by a
+mean of +1.05 dB (H2&prime;).</p>
+
+<div class="tbl">
+<div class="tcap">TABLE VI<br/>Model Minus Farneb&auml;ck per Seed (95 % Block-Bootstrap Interval)</div>
+<table class="num">
+<thead><tr><th>Sensor</th><th>Seed</th><th>MAE margin (K)</th><th>RMSE margin (K)</th><th>PSNR (dB)</th></tr></thead>
+<tbody>
+<tr><td rowspan="3">GOES-19 meso<br/>(<i>n</i>&nbsp;=&nbsp;356)</td><td>7</td><td>+0.079 [0.049, 0.107]</td><td>+0.122 [0.081, 0.164]</td><td>+0.760</td></tr>
+<tr><td>1337</td><td>+0.075 [0.044, 0.104]</td><td>+0.117 [0.076, 0.159]</td><td>+0.727</td></tr>
+<tr><td>2024</td><td>+0.076 [0.046, 0.105]</td><td>+0.122 [0.081, 0.163]</td><td>+0.753</td></tr>
+<tr class="sep"><td rowspan="3">INSAT-3DR/3DS<br/>(<i>n</i>&nbsp;=&nbsp;378&ndash;403)</td><td>7</td><td>+0.107 [0.078, 0.135]</td><td>+0.201 [0.170, 0.233]</td><td>+0.374</td></tr>
+<tr><td>1337</td><td>+0.123 [0.096, 0.154]</td><td>+0.216 [0.183, 0.253]</td><td>+0.365</td></tr>
+<tr><td>2024</td><td>+0.112 [0.083, 0.142]</td><td>+0.211 [0.169, 0.253]</td><td>+0.368</td></tr>
+</tbody></table></div>
+
+<figure>
+<img src="figures/fig5_margins.svg" alt="Per-seed kelvin margins" style="width:100%"/>
+<figcaption><span class="fl">Fig. 5.</span> Kelvin margin of the model over Farneb&auml;ck
+interpolation per training seed on both sensors (error bars: 95 % block-bootstrap interval). Every
+interval excludes zero; the margin is larger on INSAT-3DR/3DS than on GOES-19.</figcaption>
+</figure>
+
+<h3>C. Cross-Sensor Transfer to INSAT-3DR/3DS</h3>
+<p class="first">Fine-tuned on INSAT-3DR/3DS and scored on 378&ndash;403 held-out triplets over
+10 days per seed, the model beats Farneb&auml;ck in every seed (Table VI). Fine-tuning beats
+zero-shot transfer by a mean of +0.397 dB PSNR (3 of 3 seeds positive), and classical flow still
+beats RAFT-lite across sensors, by a smaller but consistent +0.155 dB. The margin is small in
+absolute terms, about a tenth of a kelvin, but it is consistent: every seed, every interval clear of
+zero, and larger on INSAT than on GOES-19.</p>
+
+<h3>D. Classical Baselines</h3>
+<p class="first">TV-L1, the flow method used by WR-Net [@seo2023], was scored with scikit-image
+defaults on the same 356 confirmatory test triplets (Fig. 6). It was worse than both Farneb&auml;ck
+and plain linear blending. Only default parameters were tried, and TV-L1 is known to need tuning per
+dataset, so this does not show that TV-L1 cannot work on geostationary imagery. It does show that
+Farneb&auml;ck is not a weak baseline, which makes the margins above conservative rather than
+flattering: the GOES-19 margin of about 0.08 K is roughly 8 % of Farneb&auml;ck&rsquo;s own
+0.949 K error.</p>
+
+<figure>
+<img src="figures/fig10_baselines.svg" alt="Classical baselines" style="width:100%"/>
+<figcaption><span class="fl">Fig. 6.</span> Classical baselines on the 356 confirmatory GOES-19
+test triplets. TV-L1 at default parameters is weaker than linear blending.</figcaption>
+</figure>
+
+<h3>E. Parameter Efficiency</h3>
+<p class="first">Nine ablation arms, each changing one architectural setting of the 1,126,544-parameter
+control, were scored on validation triplets against a pre-registered non-inferiority tolerance of
+25 % of the control&rsquo;s own margin over Farneb&auml;ck (Fig. 7). Halving the IFNet width (to
+408,560 parameters, &minus;64 %) costs 7.8 % of the margin; halving its depth (682,640, &minus;39 %)
+costs 5.7 %; and dropping the coarsest scale (804,555, &minus;29 %) costs 2.6 %. Every reduction
+is measurably but negligibly worse, and none is better, so the model is not over-capacity, but
+capacity is not what limits it either.</p>
+
+<figure>
+<img src="figures/fig9_ablation.svg" alt="IFNet ablation" style="width:100%"/>
+<figcaption><span class="fl">Fig. 7.</span> Parameter count against the share of the margin given
+up, for the three IFNet reductions. All lie far inside the 25 % non-inferiority tolerance.</figcaption>
+</figure>
+
+<h3>F. Calibrated Uncertainty</h3>
+<p class="first">The uncertainty variant was scored on 59,062,500 pixels from 60 held-out triplets
+whose middle frame is a real observation the model never saw. It reaches a calibration error of
+0.125 K and a z-spread of 1.036 (Table VII, Fig. 8); the overall RMSE is 1.484 K against a mean
+predicted &sigma; of 1.011 K. On convective pixels (BT&nbsp;&lt;&nbsp;235 K) it is slightly overconfident
+(z-spread 1.127), and the hardest convective bin claims 2.654 K against 3.722 K of observed error.
+The first run had reported 0.628 K and 0.642, with the reliability diagram collapsed to 2 of
+10 bins. The cause was the variance floor: a bound of &minus;9 in normalised log-variance looks
+harmless but equals 1.67 K by (5), larger than most real errors, and it pinned 82 % of pixels to
+within 1 % of the same &sigma;. Lowering the floor to &minus;14 produced the figures above, and a
+regression test now asserts the floor in kelvin. These figures are validation evidence from an earlier
+checkpoint on the original two-way split; re-establishing them on the frozen test split requires
+retraining the head.</p>
+
+<div class="tbl">
+<div class="tcap">TABLE VII<br/>Calibration of the Variance Head (60 Held-Out Triplets)</div>
+<table class="num">
+<thead><tr><th>Setting</th><th>Calib. error</th><th>z-spread</th><th>Bins used</th></tr></thead>
+<tbody>
+<tr><td>Floor &minus;9 (1.67 K), all pixels</td><td>0.628 K</td><td>0.642</td><td>2 / 10</td></tr>
+<tr><td>Floor &minus;14 (0.14 K), all pixels</td><td><b>0.125 K</b></td><td><b>1.036</b></td><td>9 / 10</td></tr>
+<tr><td>Floor &minus;14, convective</td><td>0.172 K</td><td>1.127</td><td>&mdash;</td></tr>
+</tbody></table></div>
+
+<figure>
+<img src="figures/fig_reliability.svg" alt="Reliability diagram" style="width:100%"/>
+<figcaption><span class="fl">Fig. 8.</span> Reliability diagram of the variance head after the
+floor fix (equal-population bins, 59.1 M pixels). Points above the diagonal under-claim the error; the
+dotted line marks where the old floor pinned 82 % of the pixels.</figcaption>
+</figure>
+
+<h3>G. Scene Categories and Cyclone-Dominant Scenes</h3>
+<p class="first">Pinning the 50-day archive&rsquo;s rare stratiform and clear days into its test split
+gave a real mix (328 convective, 49 stratiform, 9 clear, 0 cyclonic triplets), and the margin over
+Farneb&auml;ck held at a consistent +0.36 to +0.37 dB PSNR in every represented category. On the
+cyclone-inclusive v4 split the picture changes (Table VIII, Fig. 9). On convective, stratiform and
+clear scenes all four metrics agree that the model is better. On cyclonic scenes the PSNR margin
+is about a third of the others, and MAE and RMSE favour Farneb&auml;ck: a mixed result, not merely a
+smaller version of the usual margin. Pooled over the 21 test days the kelvin margin is +0.002 K
+with an exact permutation <i>p</i> of 0.89, so the +0.11&ndash;0.12 K INSAT margin does not reproduce on
+this split.</p>
+
+<div class="tbl">
+<div class="tcap">TABLE VIII<br/>INSAT v4 Test Split by Scene Category (Seed 1337)</div>
+<table class="num">
+<thead><tr><th>Category</th><th><i>n</i></th><th>MAE model / Farn. (K)</th><th>PSNR &Delta; (dB)</th><th>SSIM &Delta;</th></tr></thead>
+<tbody>
+<tr><td>Convective</td><td>614</td><td>2.636 / 2.732</td><td>+0.332</td><td>+0.0118</td></tr>
+<tr><td>Cyclonic</td><td>1,148</td><td>1.586 / 1.536</td><td>+0.105</td><td>+0.0043</td></tr>
+<tr><td>Stratiform</td><td>50</td><td>1.758 / 1.811</td><td>+0.293</td><td>+0.0078</td></tr>
+<tr><td>Clear</td><td>9</td><td>1.729 / 1.787</td><td>+0.328</td><td>+0.0074</td></tr>
+</tbody></table></div>
+
+<figure>
+<img src="figures/fig8_categories.svg" alt="Margins by scene category" style="width:100%"/>
+<figcaption><span class="fl">Fig. 9.</span> Margin over Farneb&auml;ck by scene category on the
+INSAT v4 test split, seed 1337 (single seed, no interval; tick labels give the number of
+triplets). On cyclonic scenes the kelvin margin changes sign.</figcaption>
+</figure>
+
+<p>Three cautions apply. This is one seed with no interval. The v4 split was designed after
+earlier splits and partial results had been seen, so it is a development test, not a confirmatory
+one. And the model trained on far less cyclonic than convective data (14 cyclonic training days
+against 46 convective). A partial run of 765 of the 1,821 triplets had first suggested a tie; the
+full evaluation replaced it, and category-level conclusions are no longer drawn from partial
+runs.</p>
+
+<h3>H. Case Study: Cyclone Fani (2019)</h3>
+<p class="first">Fig. 10 shows a holdout run on INSAT-3DR imagery of Cyclone Fani over the Bay of
+Bengal on 2 May 2019, on a 6&ndash;22&deg;N, 72&ndash;100&deg;E strip that lies wholly inside the
+sector the satellite scanned that day. The checkpoint is the v4 model (seed 1337), whose frozen split
+assigns this day to the test set. With every second half-hourly scan withheld, the model
+interpolates between real frames 60 minutes apart, exactly as in training, and is scored against the
+held-out scan. The model&rsquo;s frame is smoother than Farneb&auml;ck&rsquo;s warped frame, and
+panel (f) shows that neither method is uniformly closer to the truth: SatTSR is closer on 51.2 % of
+pixels, but its errors are smaller on average. At 01:45 UTC the model reaches an MAE of 3.095 K,
+29.18 dB PSNR and 0.821 SSIM, against 3.224 K, 28.78 dB and 0.807 for Farneb&auml;ck.</p>
+
+<figure class="span">
+<img src="figures/fig6_fani_panel.png" alt="Cyclone Fani qualitative comparison" style="width:100%"/>
+<figcaption><span class="fl">Fig. 10.</span> Cyclone Fani, INSAT-3DR TIR1, 2 May 2019 (real data,
+holdout run). (a), (c) Observed inputs 60 min apart; (b) the held-out scan at 01:45 UTC;
+(d) Farneb&auml;ck and (e) SatTSR frames at the same instant; (f) difference of absolute errors,
+blue where SatTSR is closer to the truth. Cold cloud tops are shown white.</figcaption>
+</figure>
+
+<p>Across the day (Fig. 11) the model has the lower MAE in 8 of the 9 held-out frames, by
+0.10&ndash;0.18 K. In the remaining frame (05:45 UTC), the hardest for both methods at an MAE near
+9.8 K, Farneb&auml;ck is better by 0.09 K. This is one storm on one day, interpolated across a
+60-minute gap: an illustration of behaviour on a real cyclone, not a confirmatory result.</p>
+
+<figure>
+<img src="figures/fig7_fani_series.svg" alt="Cyclone Fani per-frame MAE" style="width:100%"/>
+<figcaption><span class="fl">Fig. 11.</span> Per-frame MAE (top) and margin (bottom) of SatTSR
+and Farneb&auml;ck on the nine held-out Fani frames. Positive margins mean the model is closer to the
+real scan.</figcaption>
+</figure>
+
+<h3>I. The 10-Minute Test Split: A Rejection</h3>
+<p class="first">On the first genuinely held-out test split of the 10-minute GOES-19 archive, H1 was
+rejected under its pre-registered rule: one of three seeds passed (seed 1337, +0.081 K MAE; seeds
+2024 and 7 failed at &minus;0.060 K and +0.007 K). The companion claim that classical flow beats
+RAFT-lite was accepted decisively in the same run (mean +1.24 dB, every interval excluding zero,
+RAFT-lite winning none of the 8 test weeks in any seed). A diagnostic run, labelled as such, traced
+the two failing seeds to a fill-value asymmetry: missing pixels reached the model as a 180 K sentinel,
+colder than any cloud top, while the baseline used the field mean. Only 12 of 2,385 frames
+(0.50 %) were affected, but their 7&ndash;13 K errors were large enough to flip two seeds. A corrected
+secondary analysis, pre-registered as an addendum and scored on the same 160 triplets per arm,
+passed all three seeds (+0.073 to +0.081 K). It explains the rejection; it does not replace it. The
+confirmatory test of the kelvin claim is H1&prime;, which passed in all three seeds.</p>
+
+<h2>VI. Discussion</h2>
+<p class="first"><i>Why classical flow wins.</i> Replacing RAFT-lite with Farneb&auml;ck removed
+about 430,000 parameters and improved accuracy by 1.05 dB on GOES-19, 1.24 dB on the 10-minute
+split and 0.155 dB across sensors. This runs against the usual expectation that a learned component
+beats a classical one. A plausible explanation, not yet tested directly, is that a learned flow
+network must learn motion from a few thousand smooth, single-channel triplets whose intensity is not
+conserved, whereas a classical estimator brings a fixed, physically interpretable prior; the fusion
+and refinement stages then only have to learn the correction. This agrees with the WR-Net report
+that off-the-shelf learned flow failed on geostationary data [@seo2023].</p>
+<p><i>Size of the margin.</i> The gains are real and small: about 0.08 K on GOES-19 and
+0.11&ndash;0.12 K on INSAT, in every seed. Because Farneb&auml;ck is a strong baseline (Fig. 6),
+these margins understate the gap to the naive linear blending that a 30-minute archive would
+otherwise be viewed through.</p>
+<p><i>Why cyclones are harder.</i> Three explanations remain open: less cyclonic training data
+(14 days against 46), 256-pixel tiles that may hide storm-scale structure, and rotational motion
+that violates the linear-motion identity (1) over 60 minutes. Each is the subject of a
+pre-registered follow-up (Section VIII).</p>
+<p><i>Evaluation integrity.</i> The central methodological result is that an evaluation pipeline
+can look correct and still inflate exactly the number a report would headline. For a period the
+evaluate command built its triplets from every cached frame with no split check; on the run behind
+an early headline, 53 of 60 scored triplets (88 %) had been seen in training and only 7 came from
+validation. The baselines do not train, so their scores were unaffected, while the model&rsquo;s
+was inflated by an unknown, cache-dependent amount. The contaminated claims (a +0.70 dB margin and a
++0.19 dB Himawari margin) were retracted in place; re-measured on held-out data the margin survived
+at roughly 70&ndash;90 % of the contaminated figure (+0.51 and +0.62 dB for two RefineNet variants).
+Table IX lists every defect the audit and tests found.</p>
+
+<div class="tbl">
+<div class="tcap">TABLE IX<br/>Defects Found by Verification and How They Were Corrected</div>
+<table>
+<thead><tr><th>Defect</th><th>Effect</th><th>Correction</th></tr></thead>
+<tbody>
+<tr><td>Scoring path ignored splits</td><td>88 % of a test set seen in training</td><td>Three-way frozen split; <tt>--split test</tt> default; provenance stamp</td></tr>
+<tr><td>Confounded seed</td><td>Classical arm had one fewer input channel</td><td>Affected arms retrained, seed kept</td></tr>
+<tr><td>180 K fill sentinel</td><td>Flipped 2 seeds on the 10-min split</td><td>Root cause fixed; corrected analysis secondary</td></tr>
+<tr><td>Saturated variance floor</td><td>&sigma; pinned at 1.67 K</td><td>Floor &minus;14; regression test in kelvin</td></tr>
+<tr><td>Partial run read early</td><td>765 of 1,821 triplets reported as a tie</td><td>Partial runs excluded from category claims</td></tr>
+</tbody></table></div>
+
+<h2>VII. Deployment Feasibility and Responsible Use</h2>
+<p class="first"><i>Computational footprint.</i> At 1,126,544 parameters the model occupies about
+4.5 MB in 32-bit floating point, and the width-ablation variant (408,560 parameters) about 1.6 MB.
+Every training, fine-tuning and evaluation run in this paper fitted on one 8 GB laptop GPU, and the
+1,821-triplet INSAT test split is scored in resumable, fresh-process chunks because a single long
+process exhausted the machine&rsquo;s memory. Inference latency, training GPU-hours and energy have
+not been bench-measured, and in keeping with the project&rsquo;s rule against reporting unmeasured
+numbers no figure is given for them. Computational interpolation needs no new instrument, launch or
+ground segment, and all software and data used here were free (open-source software, NOAA open
+data, MOSDAC registration).</p>
+<p><i>Safety by construction.</i> A synthetic frame looks exactly like an observation but has the
+status of a model output. The synthetic flag is therefore applied not by the code that generates
+frames but by the single writer through which every product passes, and that writer refuses a
+product whose flags do not match its frame count, so no code path emits an unmarked product. When a
+derived label such as cloud type is computed, the product records whether it came from a real
+frame, from the real observations on either side of a synthetic frame, or from too few observations,
+in which case no label is emitted. The dashboard&rsquo;s Error, Motion and Confidence tabs compare
+synthetic frames with held-out truth, NOAA Derived Motion Winds [@noaa_dmw] and the predicted
+&sigma;.</p>
+<p><i>Sustainable Development Goals.</i> The project maps primarily to SDG 13 (Climate Action),
+through denser effective imagery of convection and cyclones from existing archives, and in a
+supporting role to SDGs 11, 9 and 17 [@un2015]. Its contribution to disaster early warning (SDG 11)
+depends on use within a warning workflow, which has not been validated.</p>
+
+<h2>VIII. Limitations and Future Work</h2>
+<h3>A. Limitations</h3>
+<p class="first">The margins are about a tenth of a kelvin. Headline comparisons rest on three
+seeds, which supports the direction of an effect but not a small <i>p</i>-value. The cyclone result
+is a single seed on a split revised after earlier results were seen. TV-L1 was scored only at
+default parameters. The calibration figures are validation evidence from an earlier checkpoint.
+The model interpolates between two real frames and does not extrapolate, and how errors in
+synthetic frames would propagate into downstream analyses or weather models has not been studied.
+No part of the system is validated for forecasting or warning decisions.</p>
+<h3>B. Future Work</h3>
+<ol class="fw">
+<li><i>Cyclone replication:</i> a three-seed replication on the v4 split with kelvin MAE as the
+primary metric, followed by a single scoring of a fresh 24-day confirmatory holdout drawn by a
+hash-ranked rule that cannot see weather or results, with a 7-day buffer around every development
+day.</li>
+<li><i>Full-frame training:</i> training on the full 1,000&nbsp;&times;&nbsp;1,000 frame instead of
+256-pixel tiles, to test whether tiling hides storm-scale structure.</li>
+<li><i>Hazard-conditioned interpolation:</i> conditioning IFNet and RefineNet on the scene category
+through FiLM layers [@perez2018] initialised as an identity, so training starts from the current
+model.</li>
+<li><i>Measurement:</i> tuning TV-L1 over a small grid, running combined ablations with a latency
+benchmark, measuring training energy, and re-establishing calibration on the frozen test split,
+optionally with ensembles [@lakshminarayanan2017].</li>
+</ol>
+
+<h2>IX. Conclusion</h2>
+<p class="first">This paper presented SatTSR, a compact temporal super-resolution model for
+geostationary thermal imagery that transfers from GOES-19 and Himawari-8 to India&rsquo;s
+INSAT-3DR/3DS, and an evaluation designed so that its numbers cannot leak. The central architectural
+result runs against expectation: replacing a learned flow estimator with classical Farneb&auml;ck flow
+made the model about 430,000 parameters smaller and more accurate, on GOES-19 and across sensors.
+The model beats Farneb&auml;ck by about 0.08 K on the GOES-19 mesoscale test and by
+0.11&ndash;0.12 K on INSAT, in every seed; its uncertainty is calibrated overall; and a variant with
+64 % fewer parameters keeps more than 92 % of the advantage. The costs are reported alongside: the
+10-minute test-split claim was rejected and stays rejected, the uncertainty is slightly overconfident
+on deep convection, and on cyclone-dominant scenes&mdash;the case that matters most for
+warnings&mdash;the first result shows the margin shrinking to a metric-mixed tie. The defences that
+caught an 88 %-contaminated test score were pre-registration, frozen and provenance-stamped splits,
+and a willingness to report a rejection as a rejection.</p>
+
+<h2 class="unnum">Acknowledgment</h2>
+<p class="first">The authors thank their guide, Prof. Yashwant Dongre, for guidance throughout the
+project, and the Department of Computer Engineering, Vishwakarma Institute of Technology, Pune. GOES-19, Himawari-8/9,
+Derived Motion Wind and IBTrACS data were provided by NOAA; INSAT-3DR/3DS data were obtained from
+MOSDAC, Space Applications Centre, ISRO.</p>

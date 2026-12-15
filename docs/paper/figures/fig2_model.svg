@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" font-family="Times New Roman, Times, serif" fill="#191919">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a4a4a"/>
+    </marker>
+    <linearGradient id="ir" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a2a2a"/><stop offset="0.45" stop-color="#cfcfcf"/>
+      <stop offset="0.6" stop-color="#f5f5f5"/><stop offset="1" stop-color="#3a3a3a"/>
+    </linearGradient>
+    <style>
+      .p{fill:#eef4fc;stroke:#257de0;stroke-width:1.3}
+      .c{fill:#fff1e8;stroke:#f47230;stroke-width:1.3}
+      .g{fill:#e3f6f0;stroke:#00a383;stroke-width:1.3}
+      .box{fill:#ffffff;stroke:#257de0;stroke-width:1.1}
+      .frame{fill:#f7faff;stroke:#257de0;stroke-width:1.2;stroke-dasharray:6 3}
+      .t{font-size:13.5px;font-weight:bold;text-anchor:middle}
+      .s{font-size:11.6px;text-anchor:middle}
+      .m{font-size:12px;text-anchor:middle;font-style:italic}
+      .l{stroke:#4a4a4a;stroke-width:1.3;fill:none;marker-end:url(#a)}
+      .lt{stroke:#9a9a9a;stroke-width:1.1;fill:none;marker-end:url(#a)}
+      .lab{font-size:11px;font-style:italic;fill:#555}
+    </style>
+  </defs>
+
+  <!-- inputs -->
+  <rect x="10" y="44" width="70" height="70" rx="2" fill="url(#ir)" stroke="#555"/>
+  <text x="45" y="132" class="t">I₀</text><text x="45" y="146" class="s">real, t = 0</text>
+  <rect x="10" y="176" width="70" height="70" rx="2" fill="url(#ir)" stroke="#555" transform="rotate(0)"/>
+  <text x="45" y="264" class="t">I₂</text><text x="45" y="278" class="s">real, t = 1</text>
+  <path d="M80,79 L104,140" class="l"/>
+  <path d="M80,211 L104,170" class="l"/>
+
+  <!-- Farneback -->
+  <rect x="106" y="110" width="124" height="90" rx="5" class="c"/>
+  <text x="168" y="133" class="t">Farnebäck flow</text>
+  <text x="168" y="151" class="s">classical, OpenCV</text>
+  <text x="168" y="167" class="s">F₀→₂ and F₂→₀</text>
+  <text x="168" y="183" class="s">0 learned weights</text>
+  <path d="M230,155 L252,155" class="l"/>
+
+  <!-- init -->
+  <rect x="254" y="110" width="128" height="90" rx="5" class="p"/>
+  <text x="318" y="133" class="t">Linear-motion init</text>
+  <text x="318" y="153" class="m">F<tspan font-size="9" dy="3">t→0</tspan><tspan dy="-3"> = −t F</tspan><tspan font-size="9" dy="3">0→2</tspan></text>
+  <text x="318" y="172" class="m">F<tspan font-size="9" dy="3">t→2</tspan><tspan dy="-3"> = −(1−t) F</tspan><tspan font-size="9" dy="3">2→0</tspan></text>
+  <text x="318" y="190" class="s">t = 0.5 for ×2</text>
+  <path d="M382,155 L404,155" class="l"/>
+
+  <!-- IFNet container -->
+  <rect x="406" y="22" width="222" height="266" rx="7" class="frame"/>
+  <text x="517" y="42" class="t">IFNet (coarse-to-fine)</text>
+  <text x="517" y="57" class="s">64 ch, 4 ResBlocks per stage</text>
+  <rect x="420" y="68" width="194" height="52" rx="4" class="box"/>
+  <text x="517" y="89" class="t" font-size="12.5px">IFBlock at 1/4 scale</text>
+  <text x="517" y="106" class="s">large displacements</text>
+  <path d="M517,120 L517,134" class="l"/>
+  <rect x="420" y="136" width="194" height="52" rx="4" class="box"/>
+  <text x="517" y="157" class="t" font-size="12.5px">IFBlock at 1/2 scale</text>
+  <text x="517" y="174" class="s">+ΔF, +ΔM; re-warp</text>
+  <path d="M517,188 L517,202" class="l"/>
+  <rect x="420" y="204" width="194" height="52" rx="4" class="box"/>
+  <text x="517" y="225" class="t" font-size="12.5px">IFBlock at full scale</text>
+  <text x="517" y="242" class="s">fine detail</text>
+  <text x="517" y="277" class="lab" text-anchor="middle">in: W₀, W₂, t-map, M, F → out: ΔF, ΔM</text>
+
+  <!-- inputs feed warping -->
+  <path d="M80,60 L392,60 L392,94 L418,94" class="lt"/>
+  <path d="M80,230 L392,230 L392,230 L418,230" class="lt"/>
+  <text x="250" y="54" class="lab" text-anchor="middle">backward warping of I₀, I₂ after every stage</text>
+
+  <!-- fusion -->
+  <path d="M628,155 L652,155" class="l"/>
+  <rect x="654" y="104" width="118" height="102" rx="5" class="p"/>
+  <text x="713" y="127" class="t">Fusion</text>
+  <text x="713" y="148" class="m">Ĩ = σ(M) W₀</text>
+  <text x="713" y="166" class="m">+ (1 − σ(M)) W₂</text>
+  <text x="713" y="187" class="s">W = warped frame</text>
+
+  <!-- to refine and variance -->
+  <path d="M772,130 L794,74" class="l"/>
+  <path d="M772,182 L794,246" class="l"/>
+  <path d="M772,155 L860,155" class="l"/>
+  <text x="808" y="148" class="lab" text-anchor="middle">skip Ĩ</text>
+
+  <!-- RefineNet -->
+  <rect x="796" y="22" width="196" height="96" rx="5" class="p"/>
+  <text x="894" y="43" class="t">RefineNet (U-Net)</text>
+  <text x="894" y="61" class="s">2 levels, 32 ch; 7-ch input:</text>
+  <text x="894" y="76" class="s">I₀, I₂, W₀, W₂, Ĩ, σ(M), |W₀ − W₂|</text>
+  <text x="894" y="96" class="m">r = 0.5 · tanh(·)  (bounded)</text>
+  <text x="894" y="111" class="s">residual in normalised units</text>
+  <path d="M894,118 L894,136" class="l"/>
+
+  <!-- output -->
+  <circle cx="880" cy="155" r="0" fill="none"/>
+  <rect x="862" y="138" width="130" height="38" rx="5" class="g"/>
+  <text x="927" y="154" class="t" font-size="12.5px">Î₁ = clip(Ĩ + r, 0, 1)</text>
+  <text x="927" y="169" class="s">synthetic = 1 in file</text>
+
+  <!-- VarianceHead -->
+  <rect x="796" y="198" width="196" height="90" rx="5" class="c"/>
+  <text x="894" y="219" class="t">VarianceHead (optional)</text>
+  <text x="894" y="237" class="s">same 7-ch input, ≈10k parameters</text>
+  <text x="894" y="256" class="m">s = log σ² ∈ [−14, 1]</text>
+  <text x="894" y="275" class="m">σ<tspan font-size="9" dy="3">K</tspan><tspan dy="-3"> = 150 K · e</tspan><tspan font-size="9" dy="-5">s/2</tspan><tspan dy="5"> (floor 0.14 K)</tspan></text>
+
+  <!-- loss strip -->
+  <rect x="10" y="300" width="982" height="26" rx="4" fill="#f4f4f4" stroke="#bdbdbd"/>
+  <text x="501" y="318" class="s" font-size="12px">Training objective: 1.0 · Charbonnier (or Gaussian NLL when the VarianceHead is on) + 0.25 · (1 − SSIM) + 0.05 · edge-aware flow smoothness + 0.10 · warp consistency + 0.05 · radiometric</text>
+</svg>

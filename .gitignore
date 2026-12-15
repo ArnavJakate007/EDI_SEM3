@@ -13,6 +13,11 @@ __pycache__/
 *.h5
 *.npy
 /web/frontend/node_modules/
+# `tsc -b` emits .js beside every .ts/.tsx (tsconfig now sets noEmit); Vite resolves
+# .js first, so a stale copy silently shadows its source. Sources are TypeScript only.
+/web/frontend/src/**/*.js
+/web/frontend/vite.config.js
+*.tsbuildinfo
 # MOSDAC download API credentials (mdapi.py's config) -- never commit this.
 # config.example.json is the committed template.
 /config.json
@@ -46,3 +51,18 @@ experiments/*.log
 /Student_LogBook_*.docx
 /Student_LogBook_*.pdf
 /docx_logbook/
+
+# Vite build cache (regenerated on dev/build).
+/.vite/
+
+# Git worktree scratch directories created by Claude Code.
+/.worktrees/
+
+# Claude Code / browser-automation scratch notes -- not project files.
+/run_command.md
+
+# Hallmark (browser visual-regression) working directory.
+/web/frontend/.hallmark/
+
+# Stray root-level package-lock.json (real lock lives in web/frontend/).
+/package-lock.json

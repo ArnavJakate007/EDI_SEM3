@@ -1,0 +1,46 @@
+# Inference-only config for the dashboard's cyclone demo run (runs/insat-cyclone-fani).
+#
+# Identical to configs/insat_v4.yaml in everything the model sees -- sensor, cadence,
+# normalisation, tiling, flow source -- except the target grid, cut down to the strip
+# INSAT-3DR actually scanned on 2019-05-02. That day's half-hourly granules are sector
+# scans: outside roughly 5.25-22.8 N the files carry a constant 179.86 K fill value the
+# reader does not mask, which drew as the coldest cloud tops on Earth and filled 64% of
+# the frame. 6-22 N, 72-100 E sits wholly inside the scanned strip in every observed
+# frame and keeps Cyclone Fani near the centre with the Odisha/Andhra coast in view.
+#
+# Never used for training. The checkpoint is checkpoints/insat_v4_s1337/best.pt, whose
+# frozen split pins 2019-05-02 to test.
+#
+#   sattsr infer --config configs/demo_insat_cyclone_fani.yaml \
+#       --checkpoint checkpoints/insat_v4_s1337/best.pt \
+#       --input <folder of the twenty 3RIMG_02MAY2019_{00..09}{15,45} granules> \
+#       --out runs/insat-cyclone-fani --factor 2 --holdout
+#   sattsr render --run runs/insat-cyclone-fani
+#   python scripts/attach_storm_event.py --run runs/insat-cyclone-fani --sid 2019116N02090
+data:
+  sensor: insat3dr
+  raw_root: data/raw/insat
+  cache_root: cache/insat
+  cadence_minutes: 30
+  tolerance_minutes: 5
+  grid:
+    lat_min: 6.0
+    lat_max: 22.0
+    lon_min: 72.0
+    lon_max: 100.0
+    resolution_deg: 0.05
+  normalization:
+    bt_min: 180.0
+    bt_max: 330.0
+model:
+  flow_source: classical
+train:
+  tile_size: 256
+  tile_overlap: 32
+  batch_size: 4
+  lr: 5.0e-05
+  epochs: 10
+  amp: true
+  checkpoint_dir: checkpoints/insat_v4_s1337
+  freeze_prefixes: []
+  lr_head_multiplier: 10.0

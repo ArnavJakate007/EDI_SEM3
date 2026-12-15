@@ -100,6 +100,27 @@ def _dir_bytes(path: Path) -> int:
     return sum(f.stat().st_size for f in path.rglob("*") if f.is_file())
 
 
+# Walking a sensor's cache stats every file: seconds on a 40 GB folder, and the
+# Monitor tab polls every few seconds. The count is kept per folder and redone
+# when preprocessing rewrites the index (it does whenever it caches more), or
+# after _BYTES_TTL_S, so files that arrive any other way still show up.
+_BYTES_TTL_S = 300.0
+_BYTES_CACHE: dict[Path, tuple[int, float, int]] = {}   # folder -> (index mtime_ns, counted at, bytes)
+_BYTES_LOCK = Lock()
+
+
+def _cached_dir_bytes(path: Path, index_mtime_ns: int) -> int:
+    now = time.monotonic()
+    with _BYTES_LOCK:
+        hit = _BYTES_CACHE.get(path)
+    if hit is not None and hit[0] == index_mtime_ns and now - hit[1] < _BYTES_TTL_S:
+        return hit[2]
+    total = _dir_bytes(path)
+    with _BYTES_LOCK:
+        _BYTES_CACHE[path] = (index_mtime_ns, now, total)
+    return total
+
+
 def ingest_status(cache_dir: str | Path) -> list[dict[str, Any]]:
     """What is cached per sensor, read from the index preprocessing writes."""
     from sattsr.data.index import load_index
@@ -127,7 +148,7 @@ def ingest_status(cache_dir: str | Path) -> list[dict[str, Any]]:
             "last": stamps[-1].isoformat() if stamps else None,
             "days": len(days),
             "recent_days": days[-10:],
-            "bytes": _dir_bytes(entry),
+            "bytes": _cached_dir_bytes(entry, index_path.stat().st_mtime_ns),
             "index_updated": index_path.stat().st_mtime,
         })
     return out

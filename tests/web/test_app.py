@@ -509,6 +509,41 @@ def test_ingest_status_reads_the_cache_index(tmp_path):
     assert payload["recent"][0]["state"] == "cached"
 
 
+def test_ingest_status_counts_cache_bytes_once_per_index_version(tmp_path, monkeypatch):
+    # Walking a real cache stats every file (seconds on 40 GB) and the Monitor tab
+    # polls every few seconds, so the byte count is kept until the index changes.
+    import os
+    from datetime import datetime, timezone
+
+    import numpy as np
+
+    from sattsr import monitor
+    from sattsr.data.index import FrameRef, save_index
+
+    monitor._BYTES_CACHE.clear()
+    cache = tmp_path / "cache" / "goes19"
+    cache.mkdir(parents=True)
+    path = cache / "0.npy"
+    np.save(path, np.zeros((4, 4), dtype=np.float32))
+    index = cache / "index.json"
+    save_index([FrameRef(datetime(2025, 3, 1, tzinfo=timezone.utc), path, "goes19")], index)
+
+    walks = []
+    real_walk = monitor._dir_bytes
+    monkeypatch.setattr(monitor, "_dir_bytes", lambda p: walks.append(p) or real_walk(p))
+
+    first = monitor.ingest_status(tmp_path / "cache")[0]["bytes"]
+    assert monitor.ingest_status(tmp_path / "cache")[0]["bytes"] == first
+    assert len(walks) == 1
+
+    # Preprocessing rewrites the index when it caches more: the count follows.
+    np.save(cache / "1.npy", np.zeros((64, 64), dtype=np.float32))
+    stat = index.stat()
+    os.utime(index, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
+    assert monitor.ingest_status(tmp_path / "cache")[0]["bytes"] > first
+    assert len(walks) == 2
+
+
 def test_ingest_status_says_so_when_there_is_no_cache(tmp_path):
     client = TestClient(create_app(tmp_path / "runs", cache_dir=tmp_path / "nope"))
     payload = client.get("/api/ingest/status").json()
