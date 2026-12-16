@@ -52,6 +52,6 @@ def backwarp(x: Tensor, flow: Tensor) -> Tensor:
 
     norm_x = 2.0 * src_x / max(w - 1, 1) - 1.0
     norm_y = 2.0 * src_y / max(h - 1, 1) - 1.0
-    grid = torch.stack((norm_x, norm_y), dim=-1)          # (N, H, W, 2)
+    grid = torch.stack((norm_x, norm_y), dim=-1)  # (N, H, W, 2)
 
     return F.grid_sample(x, grid, mode="bilinear", padding_mode="border", align_corners=True)

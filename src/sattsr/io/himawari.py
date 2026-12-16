@@ -35,7 +35,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -97,7 +97,7 @@ def _isatss_timestamp(stamp: str) -> datetime:
     """Parse `YYYYDDDHHMMSS` into UTC, ignoring any trailing tenths digit."""
     year, doy = int(stamp[0:4]), int(stamp[4:7])
     hh, mm, ss = int(stamp[7:9]), int(stamp[9:11]), int(stamp[11:13])
-    base = datetime(year, 1, 1, tzinfo=timezone.utc)
+    base = datetime(year, 1, 1, tzinfo=UTC)
     return base + timedelta(days=doy - 1, hours=hh, minutes=mm, seconds=ss)
 
 
@@ -145,7 +145,7 @@ class HimawariReader(BaseReader):
         if m is None:
             raise ValueError(f"not a Himawari filename: {name}")
         return datetime.strptime(m.group("date") + m.group("time"), "%Y%m%d%H%M").replace(
-            tzinfo=timezone.utc
+            tzinfo=UTC
         )
 
     def discover(self, root: Path) -> list[Path]:
@@ -288,9 +288,7 @@ class HimawariReader(BaseReader):
             rows, cols = proj.angle_to_index(*angles)
 
             # Cheap rejection: most of the 76 tiles cover no part of the target grid.
-            if not np.any(
-                (rows > -1) & (rows < bt.shape[0]) & (cols > -1) & (cols < bt.shape[1])
-            ):
+            if not np.any((rows > -1) & (rows < bt.shape[0]) & (cols > -1) & (cols < bt.shape[1])):
                 continue
 
             sampled = bilinear_sample(_clip_physical(bt), rows, cols)
@@ -300,9 +298,12 @@ class HimawariReader(BaseReader):
 
         if used == 0:
             log.warning(
-                "no ISatSS tile of %s intersects the target grid (%.1f..%.1f N, "
-                "%.1f..%.1f E)", path.name, grid.lat_min, grid.lat_max,
-                grid.lon_min, grid.lon_max,
+                "no ISatSS tile of %s intersects the target grid (%.1f..%.1f N, %.1f..%.1f E)",
+                path.name,
+                grid.lat_min,
+                grid.lat_max,
+                grid.lon_min,
+                grid.lon_max,
             )
         else:
             log.debug("mosaicked %d of %d tile(s) for %s", used, len(tiles), path.name)

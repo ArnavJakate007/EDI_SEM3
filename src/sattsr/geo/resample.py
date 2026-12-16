@@ -52,8 +52,8 @@ class GeosProjection:
     semi_major_axis: float
     semi_minor_axis: float
     sweep_axis: str
-    x: np.ndarray          # scan angle along columns, radians, shape (W,)
-    y: np.ndarray          # scan angle along rows, radians, shape (H,)
+    x: np.ndarray  # scan angle along columns, radians, shape (W,)
+    y: np.ndarray  # scan angle along rows, radians, shape (H,)
 
     def _crs(self) -> pyproj.CRS:
         return pyproj.CRS.from_cf(
@@ -126,8 +126,8 @@ class MercatorProjection:
     semi_minor_axis: float
     false_easting: float
     false_northing: float
-    x: np.ndarray          # projected easting, metres, shape (W,)
-    y: np.ndarray          # projected northing, metres, shape (H,)
+    x: np.ndarray  # projected easting, metres, shape (W,)
+    y: np.ndarray  # projected northing, metres, shape (H,)
 
     def _crs(self) -> pyproj.CRS:
         return pyproj.CRS.from_cf(
@@ -148,7 +148,9 @@ class MercatorProjection:
         easting, northing = tf.transform(np.asarray(lon, float), np.asarray(lat, float))
         return np.asarray(easting, float), np.asarray(northing, float)
 
-    def xy_to_index(self, easting: np.ndarray, northing: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def xy_to_index(
+        self, easting: np.ndarray, northing: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray]:
         """Convert projected metres to fractional (row, col) in this array's own grid."""
         dx = float(self.x[1] - self.x[0])
         dy = float(self.y[1] - self.y[0])

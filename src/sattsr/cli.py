@@ -41,8 +41,9 @@ from sattsr.viz.frames import render_run_animations, render_run_frames
 
 app = typer.Typer(add_completion=False, help="Cross-sensor temporal super resolution.")
 
-ConfigOpt = typer.Option(..., "--config", "-c", exists=True, dir_okay=False,
-                         help="Path to a YAML config file.")
+ConfigOpt = typer.Option(
+    ..., "--config", "-c", exists=True, dir_okay=False, help="Path to a YAML config file."
+)
 DeviceOpt = typer.Option("auto", "--device", help="auto, cpu, cuda or cuda:N.")
 
 
@@ -78,8 +79,11 @@ def _cached_refs(config: Config, *, progress: bool = False) -> list[FrameRef]:
     if not raw_index:
         cached = load_or_scan_index(config.data.cache_root, config.data.sensor)
         if cached:
-            log.info("raw tree empty; using %d cached frame(s) from %s",
-                     len(cached), config.data.cache_root)
+            log.info(
+                "raw tree empty; using %d cached frame(s) from %s",
+                len(cached),
+                config.data.cache_root,
+            )
         return cached
 
     from_raw = prepare_cache(reader, raw_index, grid, config.data.cache_root, progress=progress)
@@ -146,7 +150,7 @@ def _train_val(config: Config, triplets) -> tuple[list, list]:
         seed=config.train.seed,
         block=config.train.split_block,
     )
-    if not val_t:                       # single-day dataset: hold out the tail
+    if not val_t:  # single-day dataset: hold out the tail
         cut = max(1, int(len(train_t) * 0.8))
         train_t, val_t = train_t[:cut], train_t[cut:] or train_t[-1:]
     return train_t, val_t
@@ -180,8 +184,11 @@ def build_datasets(config: Config) -> tuple[TripletDataset, TripletDataset]:
 
     def make(items: list, augment: bool) -> TripletDataset:
         return TripletDataset(
-            items, config.data.normalization, config.train.tile_size,
-            augment=augment, seed=config.train.seed,
+            items,
+            config.data.normalization,
+            config.train.tile_size,
+            augment=augment,
+            seed=config.train.seed,
             with_flow=config.model.flow_source == "classical",
             # Only training widens its gaps; validation scores every span on every
             # epoch, otherwise the curve measures a moving population, not progress.
@@ -277,9 +284,19 @@ def train(config: Path = ConfigOpt, device: str = DeviceOpt) -> None:
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=cfg.train.lr, weight_decay=cfg.train.weight_decay
     )
-    best = fit(model, train_loader, val_loader, CompositeLoss(cfg.loss), optimizer, dev,
-               epochs=cfg.train.epochs, checkpoint_dir=cfg.train.checkpoint_dir,
-               amp=cfg.train.amp, config=cfg, extra=training_provenance(cfg))
+    best = fit(
+        model,
+        train_loader,
+        val_loader,
+        CompositeLoss(cfg.loss),
+        optimizer,
+        dev,
+        epochs=cfg.train.epochs,
+        checkpoint_dir=cfg.train.checkpoint_dir,
+        amp=cfg.train.amp,
+        config=cfg,
+        extra=training_provenance(cfg),
+    )
     typer.echo(f"best checkpoint: {best}")
 
 
@@ -299,9 +316,19 @@ def finetune(
     optimizer = prepare_finetune(model, cfg.train)
 
     train_loader, val_loader = _loaders(cfg)
-    best = fit(model, train_loader, val_loader, CompositeLoss(cfg.loss), optimizer, dev,
-               epochs=cfg.train.epochs, checkpoint_dir=cfg.train.checkpoint_dir,
-               amp=cfg.train.amp, config=cfg, extra=training_provenance(cfg))
+    best = fit(
+        model,
+        train_loader,
+        val_loader,
+        CompositeLoss(cfg.loss),
+        optimizer,
+        dev,
+        epochs=cfg.train.epochs,
+        checkpoint_dir=cfg.train.checkpoint_dir,
+        amp=cfg.train.amp,
+        config=cfg,
+        extra=training_provenance(cfg),
+    )
     typer.echo(f"fine-tuned checkpoint: {best}")
 
 
@@ -373,14 +400,20 @@ def _git_commit() -> str | None:
 
     try:
         head = subprocess.run(
-            ["git", "rev-parse", "HEAD"], capture_output=True, text=True,
-            timeout=10, check=True,
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
         ).stdout.strip()
         dirty = subprocess.run(
-            ["git", "status", "--porcelain"], capture_output=True, text=True,
-            timeout=10, check=True,
+            ["git", "status", "--porcelain"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
         ).stdout.strip()
-    except Exception:                                   # not a repo, no git, timeout
+    except Exception:  # not a repo, no git, timeout
         return None
     return f"{head}-dirty" if dirty else head
 
@@ -446,20 +479,23 @@ def evaluate(
     device: str = DeviceOpt,
     limit: int | None = typer.Option(None, "--limit"),
     split: str = typer.Option(
-        "test", "--split",
+        "test",
+        "--split",
         help="Which split to score: test (nothing selected on it), val (chose the "
-             "checkpoint, so optimistic), train, or all. Only test is reportable.",
+        "checkpoint, so optimistic), train, or all. Only test is reportable.",
     ),
     score_all: bool = typer.Option(
-        False, "--score-all",
+        False,
+        "--score-all",
         help="Deprecated alias for --split all. Scores frames the model trained on; "
-             "diagnostic only, never a reported number.",
+        "diagnostic only, never a reported number.",
     ),
     methods: str = typer.Option(
-        ",".join(DEFAULT_METHODS), "--methods",
+        ",".join(DEFAULT_METHODS),
+        "--methods",
         help="Comma-separated methods to score. Baselines do not depend on the "
-             "checkpoint, so an ablation can score them once and its other arms "
-             "model-only on the same triplets.",
+        "checkpoint, so an ablation can score them once and its other arms "
+        "model-only on the same triplets.",
     ),
 ) -> None:
     """Score the model against both baselines on a named, independent split."""
@@ -484,12 +520,20 @@ def evaluate(
             fg=typer.colors.YELLOW,
         )
     results = evaluate_triplets(
-        model, triplets, device=dev, norm=cfg.data.normalization,
-        tile_size=cfg.train.tile_size, tile_overlap=cfg.train.tile_overlap,
-        limit=limit, progress=True, methods=wanted,
+        model,
+        triplets,
+        device=dev,
+        norm=cfg.data.normalization,
+        tile_size=cfg.train.tile_size,
+        tile_overlap=cfg.train.tile_overlap,
+        limit=limit,
+        progress=True,
+        methods=wanted,
     )
     report = write_report(
-        out, results, run_id=out.parent.name,
+        out,
+        results,
+        run_id=out.parent.name,
         config_summary={
             "sensor": cfg.data.sensor,
             "checkpoint": str(checkpoint),
@@ -504,7 +548,9 @@ def evaluate(
             # triplet's target time, unique per triplet, so the distinct times are
             # the count.
             "provenance": evaluation_provenance(
-                cfg, checkpoint=checkpoint, split=chosen,
+                cfg,
+                checkpoint=checkpoint,
+                split=chosen,
                 n_scored=len({r.timestamp for r in results}),
                 n_available=len(triplets),
             ),
@@ -524,22 +570,32 @@ def infer(
     device: str = DeviceOpt,
     limit: int | None = typer.Option(None, "--limit"),
     from_cache: bool = typer.Option(
-        False, "--from-cache",
+        False,
+        "--from-cache",
         help="Read regridded frames from the .npy cache instead of raw granules. "
-             "Required once --delete-raw-after-cache has reclaimed the raw files, "
-             "and faster regardless since no reader or regridding is needed.",
+        "Required once --delete-raw-after-cache has reclaimed the raw files, "
+        "and faster regardless since no reader or regridding is needed.",
     ),
     holdout: bool = typer.Option(
-        False, "--holdout",
+        False,
+        "--holdout",
         help="Validation run: give the model only every FACTOR-th frame and keep the "
-             "skipped observations as per-pixel ground truth (writes validation.nc).",
+        "skipped observations as per-pixel ground truth (writes validation.nc).",
     ),
 ) -> None:
     """Densify a series of observations and write a flagged NetCDF product."""
     cfg = load_config(config)
-    manifest = run_inference(cfg, input_dir=input_dir, output_dir=out, checkpoint=checkpoint,
-                             factor=factor, device=resolve_device(device), limit=limit,
-                             from_cache=from_cache, holdout=holdout)
+    manifest = run_inference(
+        cfg,
+        input_dir=input_dir,
+        output_dir=out,
+        checkpoint=checkpoint,
+        factor=factor,
+        device=resolve_device(device),
+        limit=limit,
+        from_cache=from_cache,
+        holdout=holdout,
+    )
     typer.echo(
         f"{manifest.n_original} observed + {manifest.n_synthetic} synthesized frames "
         f"at {manifest.output_cadence_minutes} min -> {out}"
@@ -565,13 +621,15 @@ def render(
 def serve(
     runs_dir: Path = typer.Option(Path("runs"), "--runs-dir"),
     cache_dir: Path = typer.Option(
-        Path("cache"), "--cache-dir",
+        Path("cache"),
+        "--cache-dir",
         help="Preprocessing cache the ingest monitor reads its status from.",
     ),
     dmw_dir: Path = typer.Option(
-        Path("data/dmw/goes19"), "--dmw-dir",
+        Path("data/dmw/goes19"),
+        "--dmw-dir",
         help="NOAA operational winds (ABI-L2-DMW) the derived winds are compared with. "
-             "Fetch them with scripts/fetch_dmw.py.",
+        "Fetch them with scripts/fetch_dmw.py.",
     ),
     host: str = typer.Option("127.0.0.1", "--host"),
     port: int = typer.Option(8000, "--port"),
@@ -581,17 +639,18 @@ def serve(
 
     from web.app import create_app
 
-    uvicorn.run(create_app(runs_dir, cache_dir=cache_dir, dmw_dir=dmw_dir),
-                host=host, port=port)
+    uvicorn.run(create_app(runs_dir, cache_dir=cache_dir, dmw_dir=dmw_dir), host=host, port=port)
 
 
 @app.command()
 def prune(
     config: Path = ConfigOpt,
-    keep_every: int = typer.Option(1, "--keep-every",
-                                   help="Keep every Nth frame; 1 keeps all of them."),
-    yes: bool = typer.Option(False, "--yes",
-                             help="Actually delete. Without this nothing is removed."),
+    keep_every: int = typer.Option(
+        1, "--keep-every", help="Keep every Nth frame; 1 keeps all of them."
+    ),
+    yes: bool = typer.Option(
+        False, "--yes", help="Actually delete. Without this nothing is removed."
+    ),
 ) -> None:
     """Bound storage by subsampling the archive and deleting verified raw files."""
     cfg = load_config(config)
@@ -617,9 +676,14 @@ def fetch_goes(
     """Download GOES-19 ABI Channel 13 files from the NOAA public bucket."""
     from sattsr.data.download import fetch_goes_c13
 
-    paths = fetch_goes_c13(dest, day=date.fromisoformat(day),
-                           hours=range(start_hour, end_hour), every=every,
-                           max_files=max_files, progress=True)
+    paths = fetch_goes_c13(
+        dest,
+        day=date.fromisoformat(day),
+        hours=range(start_hour, end_hour),
+        every=every,
+        max_files=max_files,
+        progress=True,
+    )
     typer.echo(f"downloaded {len(paths)} files to {dest}")
 
 

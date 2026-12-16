@@ -69,32 +69,45 @@ def arm_config(control: dict, changes: dict[str, dict], out_dir: Path) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("experiment", choices=list(EXPERIMENTS),
-                    help="Which pre-registered experiment's arms to train.")
-    ap.add_argument("--arms", nargs="+", default=None,
-                    help="Subset of the experiment's arms. Default: all of them.")
-    ap.add_argument("--seeds", type=int, nargs="+", default=list(SEEDS),
-                    help="Seeds; each must have a finished clean_classical control.")
-    ap.add_argument("--dry-run", action="store_true",
-                    help="Write and validate the arm configs, then stop.")
+    ap.add_argument(
+        "experiment",
+        choices=list(EXPERIMENTS),
+        help="Which pre-registered experiment's arms to train.",
+    )
+    ap.add_argument(
+        "--arms",
+        nargs="+",
+        default=None,
+        help="Subset of the experiment's arms. Default: all of them.",
+    )
+    ap.add_argument(
+        "--seeds",
+        type=int,
+        nargs="+",
+        default=list(SEEDS),
+        help="Seeds; each must have a finished clean_classical control.",
+    )
+    ap.add_argument(
+        "--dry-run", action="store_true", help="Write and validate the arm configs, then stop."
+    )
     args = ap.parse_args()
 
-    from sattsr.config import Config            # validate every config before any run
+    from sattsr.config import Config  # validate every config before any run
 
     arms = EXPERIMENTS[args.experiment]
     chosen = args.arms or list(arms)
     runs = []
     for seed in args.seeds:
-        control = torch.load(f"checkpoints/clean_classical_s{seed}/best.pt",
-                             map_location="cpu", weights_only=False)["config"]
+        control = torch.load(
+            f"checkpoints/clean_classical_s{seed}/best.pt", map_location="cpu", weights_only=False
+        )["config"]
         for arm in chosen:
             out_dir = Path(f"checkpoints/{arm}_s{seed}")
             cfg = arm_config(control, arms[arm], out_dir)
             Config.model_validate(cfg)
             path = Path(f"experiments/configs/{arm}_s{seed}.yaml")
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8",
-                            newline="\n")
+            path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8", newline="\n")
             runs.append((arm, seed, path, out_dir))
             print(f"{arm:9} seed {seed:5}: {arms[arm]} -> {out_dir}")
     if args.dry_run:
@@ -108,15 +121,28 @@ def main() -> int:
             continue
         print(f"[{i}/{len(runs)}] {arm} s{seed}", flush=True)
         started = time.time()
-        done = subprocess.run([sys.executable, "-m", "sattsr.cli", "train", "-c", str(path)],
-                              capture_output=True, text=True)
+        done = subprocess.run(
+            [sys.executable, "-m", "sattsr.cli", "train", "-c", str(path)],
+            capture_output=True,
+            text=True,
+        )
         minutes = (time.time() - started) / 60
         tail = (done.stdout or done.stderr).strip().splitlines()[-1:] or [""]
-        print(f"      {'ok' if done.returncode == 0 else 'FAILED'} in {minutes:.1f} min: "
-              f"{tail[0][:150]}", flush=True)
-        log.append({"arm": arm, "seed": seed, "config": str(path),
-                    "checkpoint_dir": str(out_dir), "returncode": done.returncode,
-                    "minutes": round(minutes, 2)})
+        print(
+            f"      {'ok' if done.returncode == 0 else 'FAILED'} in {minutes:.1f} min: "
+            f"{tail[0][:150]}",
+            flush=True,
+        )
+        log.append(
+            {
+                "arm": arm,
+                "seed": seed,
+                "config": str(path),
+                "checkpoint_dir": str(out_dir),
+                "returncode": done.returncode,
+                "minutes": round(minutes, 2),
+            }
+        )
         log_path.write_text(json.dumps(log, indent=2), encoding="utf-8")
     failed = [r for r in log if r["returncode"]]
     print(f"\n{len(log) - len(failed)}/{len(log)} runs ok")

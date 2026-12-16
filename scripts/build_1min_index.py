@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import argparse
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -27,11 +27,9 @@ log = logging.getLogger(__name__)
 def _parse_timestamp(path: Path) -> datetime | None:
     """Parse UTC timestamp from YYYYMMDD/HHMMSS.npy path components."""
     try:
-        date_str = path.parent.name   # YYYYMMDD
-        time_str = path.stem          # HHMMSS
-        return datetime.strptime(date_str + time_str, "%Y%m%d%H%M%S").replace(
-            tzinfo=timezone.utc
-        )
+        date_str = path.parent.name  # YYYYMMDD
+        time_str = path.stem  # HHMMSS
+        return datetime.strptime(date_str + time_str, "%Y%m%d%H%M%S").replace(tzinfo=UTC)
     except (ValueError, AttributeError):
         return None
 
@@ -61,14 +59,20 @@ def build_index(cache_root: Path) -> list[FrameRef]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--cache-root", default="cache/goes19_1min", type=Path,
-                    help="Root of the 1-minute cache (default: cache/goes19_1min)")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--cache-root",
+        default="cache/goes19_1min",
+        type=Path,
+        help="Root of the 1-minute cache (default: cache/goes19_1min)",
+    )
     args = ap.parse_args()
 
-    logging.basicConfig(level=logging.INFO,
-                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
 
     root = args.cache_root
     if not root.exists():

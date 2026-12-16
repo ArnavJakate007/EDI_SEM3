@@ -18,7 +18,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -78,18 +78,25 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--start", required=True, help="UTC start, e.g. 2025-01-05T00:00")
     parser.add_argument("--end", required=True, help="UTC end, inclusive")
-    parser.add_argument("--out", type=Path, default=Path("data/dmw/goes19"),
-                        help="Directory the granules are written to.")
-    parser.add_argument("--channel", default="C14",
-                        help="ABI band (default C14, 11.2 um: closest to the C13 imagery)")
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=Path("data/dmw/goes19"),
+        help="Directory the granules are written to.",
+    )
+    parser.add_argument(
+        "--channel",
+        default="C14",
+        help="ABI band (default C14, 11.2 um: closest to the C13 imagery)",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     args = parse_args(argv)
-    start = datetime.fromisoformat(args.start).replace(tzinfo=timezone.utc)
-    end = datetime.fromisoformat(args.end).replace(tzinfo=timezone.utc)
+    start = datetime.fromisoformat(args.start).replace(tzinfo=UTC)
+    end = datetime.fromisoformat(args.end).replace(tzinfo=UTC)
     files = download(start, end, args.out, args.channel)
     log.info("%d granule(s) in %s", len(files), args.out)
     return 0 if files else 1

@@ -29,12 +29,11 @@ import contextlib
 import json
 import sys
 from collections import defaultdict
-from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 
-from sattsr.eval.benchmark import HIGHER_IS_BETTER, block_bootstrap, block_of, pair_samples
+from sattsr.eval.benchmark import HIGHER_IS_BETTER, block_bootstrap, pair_samples
 
 ARMS = ("classical", "raft")
 #: Primary first. MAE in kelvin is the pre-registered primary: the question is
@@ -51,7 +50,7 @@ def discover(reports: Path) -> dict[int, dict[str, Path]]:
     """Seed -> arm -> report path, from whatever has actually been written."""
     found: dict[int, dict[str, Path]] = defaultdict(dict)
     for path in sorted(reports.glob("test_clean_*.json")):
-        stem = path.stem                      # test_clean_<arm>_s<seed>
+        stem = path.stem  # test_clean_<arm>_s<seed>
         try:
             arm, seed = stem.rsplit("_s", 1)
             found[int(seed)][arm.replace("test_clean_", "")] = path
@@ -72,9 +71,7 @@ def n_triplets(samples) -> int:
 
 def relabel(samples, method: str, as_name: str) -> list[dict]:
     """A report's `model` rows, renamed so two reports can be paired against each other."""
-    return [
-        dict(row, method=as_name) for row in samples if row["method"] == method
-    ]
+    return [dict(row, method=as_name) for row in samples if row["method"] == method]
 
 
 def interval_row(samples, *, a: str, b: str, seed: int) -> dict:
@@ -108,10 +105,18 @@ def per_week_direction(samples, *, a: str, b: str, metric: str = "mae"):
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--reports", type=Path, default=Path("reports"),
-                    help="Directory holding the test_clean_*.json reports.")
-    ap.add_argument("--out", type=Path, default=None,
-                    help="Write the markdown result here as well as to stdout.")
+    ap.add_argument(
+        "--reports",
+        type=Path,
+        default=Path("reports"),
+        help="Directory holding the test_clean_*.json reports.",
+    )
+    ap.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Write the markdown result here as well as to stdout.",
+    )
     args = ap.parse_args()
     with contextlib.suppress(Exception):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -130,9 +135,12 @@ def main() -> int:
     lines.append("")
 
     # --- H1: does the model beat Farneback, per seed, per arm ---------------------
-    lines += ["## H1 — model vs Farneback, on the frozen test split", "",
-              "| seed | arm | triplets | weeks | MAE (K) | RMSE (K) | PSNR (dB) | SSIM |",
-              "|---|---|---|---|---|---|---|---|"]
+    lines += [
+        "## H1 — model vs Farneback, on the frozen test split",
+        "",
+        "| seed | arm | triplets | weeks | MAE (K) | RMSE (K) | PSNR (dB) | SSIM |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
     h1: dict[tuple[int, str], dict] = {}
     for seed in sorted(found):
         for arm in ARMS:
@@ -148,32 +156,42 @@ def main() -> int:
             lines.append(
                 f"| {seed} | {arm} | {n_triplets(samples)} of {prov.get('n_available', '?')} | "
                 f"{any_iv.n_blocks if any_iv else '?'} | "
-                + " | ".join(fmt(row[m], 4 if m == "ssim" else 3) for m in METRICS) + " |"
+                + " | ".join(fmt(row[m], 4 if m == "ssim" else 3) for m in METRICS)
+                + " |"
             )
     lines.append("")
 
     # --- H2: classical vs raft, paired within each seed ---------------------------
-    lines += ["## H2 — classical vs learned RAFT-lite flow, paired within each seed", "",
-              "| seed | n | weeks | MAE (K) | RMSE (K) | PSNR (dB) | SSIM |",
-              "|---|---|---|---|---|---|---|"]
+    lines += [
+        "## H2 — classical vs learned RAFT-lite flow, paired within each seed",
+        "",
+        "| seed | n | weeks | MAE (K) | RMSE (K) | PSNR (dB) | SSIM |",
+        "|---|---|---|---|---|---|---|",
+    ]
     h2: dict[int, dict] = {}
     for seed in sorted(complete):
-        merged = (relabel(load(complete[seed]["classical"])["samples"], "model", "classical")
-                  + relabel(load(complete[seed]["raft"])["samples"], "model", "raft"))
+        merged = relabel(
+            load(complete[seed]["classical"])["samples"], "model", "classical"
+        ) + relabel(load(complete[seed]["raft"])["samples"], "model", "raft")
         row = interval_row(merged, a="classical", b="raft", seed=seed)
         h2[seed] = row
         any_iv = next((v for k, v in row.items() if k != "seed" and v is not None), None)
         lines.append(
             f"| {seed} | {any_iv.n_samples if any_iv else '?'} | "
             f"{any_iv.n_blocks if any_iv else '?'} | "
-            + " | ".join(fmt(row[m], 4 if m == "ssim" else 3) for m in METRICS) + " |"
+            + " | ".join(fmt(row[m], 4 if m == "ssim" else 3) for m in METRICS)
+            + " |"
         )
     lines.append("")
 
     # --- Cross-seed aggregation ---------------------------------------------------
     if len(h2) >= 2:
-        lines += ["### Across seeds", "",
-                  "| metric | per-seed deltas | mean | sd | sign test |", "|---|---|---|---|---|"]
+        lines += [
+            "### Across seeds",
+            "",
+            "| metric | per-seed deltas | mean | sd | sign test |",
+            "|---|---|---|---|---|",
+        ]
         for metric in METRICS:
             deltas = [h2[s][metric].estimate for s in sorted(h2) if h2[s][metric] is not None]
             if len(deltas) < 2:
@@ -183,10 +201,14 @@ def main() -> int:
             positive = int((arr > 0).sum())
             sign_p = (2.0 * 0.5 ** len(arr)) if positive in (0, len(arr)) else None
             lines.append(
-                f"| {metric} | " + ", ".join(f"{d:+.3f}" for d in deltas)
+                f"| {metric} | "
+                + ", ".join(f"{d:+.3f}" for d in deltas)
                 + f" | {arr.mean():+.3f} | {arr.std(ddof=1):.3f} | "
-                + (f"{positive}/{len(arr)} positive, p = {sign_p:.3f}"
-                   if sign_p is not None else f"{positive}/{len(arr)} positive")
+                + (
+                    f"{positive}/{len(arr)} positive, p = {sign_p:.3f}"
+                    if sign_p is not None
+                    else f"{positive}/{len(arr)} positive"
+                )
                 + " |"
             )
         lines.append("")
@@ -198,8 +220,12 @@ def main() -> int:
         lines.append("")
 
     # --- H3: per-week direction ---------------------------------------------------
-    lines += ["## H3 — per-week direction on MAE", "",
-              "| comparison | seed | weeks won | weeks total |", "|---|---|---|---|"]
+    lines += [
+        "## H3 — per-week direction on MAE",
+        "",
+        "| comparison | seed | weeks won | weeks total |",
+        "|---|---|---|---|",
+    ]
     for seed in sorted(found):
         for arm in ARMS:
             if arm not in found[seed]:
@@ -208,8 +234,9 @@ def main() -> int:
             wins, total = per_week_direction(samples, a="model", b="farneback")
             lines.append(f"| {arm} model vs Farneback | {seed} | {wins} | {total} |")
     for seed in sorted(complete):
-        merged = (relabel(load(complete[seed]["classical"])["samples"], "model", "classical")
-                  + relabel(load(complete[seed]["raft"])["samples"], "model", "raft"))
+        merged = relabel(
+            load(complete[seed]["classical"])["samples"], "model", "classical"
+        ) + relabel(load(complete[seed]["raft"])["samples"], "model", "raft")
         wins, total = per_week_direction(merged, a="classical", b="raft")
         lines.append(f"| classical vs raft | {seed} | {wins} | {total} |")
     lines.append("")
@@ -217,16 +244,25 @@ def main() -> int:
     # --- Verdict against the pre-registered rules --------------------------------
     lines += ["## Verdict against the pre-registered acceptance rules", ""]
     h1_pass = sum(
-        1 for seed in sorted(complete)
-        if all((h1.get((seed, "classical")) or {}).get(m) is not None
-               and h1[(seed, "classical")][m].excludes_zero
-               and h1[(seed, "classical")][m].estimate > 0 for m in PRIMARY)
+        1
+        for seed in sorted(complete)
+        if all(
+            (h1.get((seed, "classical")) or {}).get(m) is not None
+            and h1[(seed, "classical")][m].excludes_zero
+            and h1[(seed, "classical")][m].estimate > 0
+            for m in PRIMARY
+        )
     )
     lines.append(
         f"**H1** (classical model beats Farneback on MAE *and* RMSE, interval excluding "
         f"zero, in at least 2 of 3 seeds): **{h1_pass} of {len(complete)} seeds pass** — "
-        + ("ACCEPTED" if h1_pass >= 2 else "REJECTED" if len(complete) >= 3
-           else "UNRESOLVED, fewer than 3 seeds scored")
+        + (
+            "ACCEPTED"
+            if h1_pass >= 2
+            else "REJECTED"
+            if len(complete) >= 3
+            else "UNRESOLVED, fewer than 3 seeds scored"
+        )
     )
     if h2:
         psnr_deltas = [h2[s]["psnr"].estimate for s in sorted(h2) if h2[s]["psnr"] is not None]
@@ -237,12 +273,21 @@ def main() -> int:
             f"**H2** (all three per-seed PSNR deltas positive and mean > +0.3 dB): "
             f"all positive = {all_pos}, mean = "
             f"{(np.mean(psnr_deltas) if psnr_deltas else float('nan')):+.3f} dB — "
-            + ("ACCEPTED" if (all_pos and mean_ok and len(psnr_deltas) >= 3)
-               else "REJECTED" if len(psnr_deltas) >= 3 else "UNRESOLVED")
+            + (
+                "ACCEPTED"
+                if (all_pos and mean_ok and len(psnr_deltas) >= 3)
+                else "REJECTED"
+                if len(psnr_deltas) >= 3
+                else "UNRESOLVED"
+            )
         )
-    lines += ["", "Intervals are percentile block bootstrap over whole ISO weeks. With "
-              "8 or fewer weeks these are indicative spreads, not calibrated 95% "
-              "intervals, and 'excludes zero' is not a p-value.", ""]
+    lines += [
+        "",
+        "Intervals are percentile block bootstrap over whole ISO weeks. With "
+        "8 or fewer weeks these are indicative spreads, not calibrated 95% "
+        "intervals, and 'excludes zero' is not a p-value.",
+        "",
+    ]
 
     text = "\n".join(lines)
     print(text)

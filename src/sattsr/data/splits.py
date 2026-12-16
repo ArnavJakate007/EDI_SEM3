@@ -45,8 +45,9 @@ class ThreeWaySplit:
         return iter((self.train, self.val, self.test))
 
     def __getitem__(self, name: str) -> list[Triplet]:
-        return {"train": self.train, "val": self.val,
-                "test": self.test, "purged": self.purged}[name]
+        return {"train": self.train, "val": self.val, "test": self.test, "purged": self.purged}[
+            name
+        ]
 
     @property
     def counts(self) -> dict[str, int]:
@@ -92,9 +93,7 @@ def split_triplets_three_way(
     information across a boundary.
     """
     if order not in ("stratified", "chronological", "quota"):
-        raise ValueError(
-            f"order must be 'stratified', 'chronological' or 'quota', got {order!r}"
-        )
+        raise ValueError(f"order must be 'stratified', 'chronological' or 'quota', got {order!r}")
     if not 0.0 < val_fraction < 1.0 or not 0.0 < test_fraction < 1.0:
         raise ValueError("val_fraction and test_fraction must each be in (0, 1)")
     if val_fraction + test_fraction >= 1.0:
@@ -112,9 +111,14 @@ def split_triplets_three_way(
             "this archive cannot support an untouched test split"
         )
 
-    assignment = assign_blocks(units, val_fraction=val_fraction,
-                               test_fraction=test_fraction, seed=seed, order=order,
-                               pinned=pinned)
+    assignment = assign_blocks(
+        units,
+        val_fraction=val_fraction,
+        test_fraction=test_fraction,
+        seed=seed,
+        order=order,
+        pinned=pinned,
+    )
 
     # Frame-level ownership, so the buffer is checked against real observations rather
     # than against block edges. A frame used by triplets from two splits is itself the
@@ -152,8 +156,15 @@ def split_triplets_three_way(
     return ThreeWaySplit(out["train"], out["val"], out["test"], purged, assignment)
 
 
-def assign_blocks(units, *, val_fraction: float, test_fraction: float, seed: int,
-                  order: str, pinned: dict[object, str] | None = None) -> dict[object, str]:
+def assign_blocks(
+    units,
+    *,
+    val_fraction: float,
+    test_fraction: float,
+    seed: int,
+    order: str,
+    pinned: dict[object, str] | None = None,
+) -> dict[object, str]:
     """Block -> split name, for blocks already in chronological order.
 
     Public so an archive whose blocks are known before its data is -- the mesoscale
@@ -215,9 +226,7 @@ def _assign_quota(units, val_fraction, test_fraction, seed) -> dict[object, str]
     n_test = max(1, round(n * test_fraction))
     n_val = max(1, round(n * val_fraction))
     if n_test + n_val >= n:
-        raise ValueError(
-            f"{n_test} test + {n_val} val blocks of {n} leave nothing to train on"
-        )
+        raise ValueError(f"{n_test} test + {n_val} val blocks of {n} leave nothing to train on")
     return _assign_quota_counts(units, n_test, n_val, seed)
 
 
@@ -267,9 +276,7 @@ def _assign_stratified(units, val_fraction, test_fraction, seed) -> dict[object,
         n_test = min(max(1, round(len(chunk) * test_fraction)), len(chunk) - 2)
         n_val = min(max(1, round(len(chunk) * val_fraction)), len(chunk) - 1 - n_test)
         for i, unit in enumerate(chunk):
-            assignment[unit] = (
-                "test" if i < n_test else "val" if i < n_test + n_val else "train"
-            )
+            assignment[unit] = "test" if i < n_test else "val" if i < n_test + n_val else "train"
     _ensure_all_three(assignment, units)
     return assignment
 
@@ -378,20 +385,22 @@ def write_manifest(
     for name in (*SPLIT_NAMES, "purged"):
         for tri in split[name]:
             stamps = [ref.timestamp for ref in (tri.t0, tri.t1, tri.t2)]
-            rows.append({
-                "sample_id": sample_id(tri, sensor),
-                "sensor": sensor,
-                "split": name,
-                "t0": stamps[0].isoformat(),
-                "t1": stamps[1].isoformat(),
-                "t2": stamps[2].isoformat(),
-                "span_minutes": f"{tri.span.total_seconds() / 60:.4g}",
-                "t": f"{tri.t:.6f}",
-                "block": str(block_key(stamps[0], block)),
-                "valid_fraction": (
-                    "" if valid_fraction is None else f"{valid_fraction(tri):.6f}"
-                ),
-            })
+            rows.append(
+                {
+                    "sample_id": sample_id(tri, sensor),
+                    "sensor": sensor,
+                    "split": name,
+                    "t0": stamps[0].isoformat(),
+                    "t1": stamps[1].isoformat(),
+                    "t2": stamps[2].isoformat(),
+                    "span_minutes": f"{tri.span.total_seconds() / 60:.4g}",
+                    "t": f"{tri.t:.6f}",
+                    "block": str(block_key(stamps[0], block)),
+                    "valid_fraction": (
+                        "" if valid_fraction is None else f"{valid_fraction(tri):.6f}"
+                    ),
+                }
+            )
     rows.sort(key=lambda r: (r["split"], r["t0"]))
 
     # LF explicitly, on every platform. The returned SHA-256 covers these bytes and is
@@ -417,10 +426,7 @@ def write_manifest(
         # order "(2026, 7)" before "(2026, 10)" and make the listing read as a date
         # range it is not.
         "blocks": {
-            name: [
-                str(k)
-                for k in sorted(k for k, v in split.assignment.items() if v == name)
-            ]
+            name: [str(k) for k in sorted(k for k, v in split.assignment.items() if v == name)]
             for name in SPLIT_NAMES
         },
     }
@@ -433,9 +439,7 @@ def sample_id(tri: Triplet, sensor: str) -> str:
     held-out frames by position rather than timestamp -- so the id is derived from
     the observation times and nothing else.
     """
-    stamps = "_".join(
-        ref.timestamp.strftime("%Y%m%dT%H%M%S") for ref in (tri.t0, tri.t1, tri.t2)
-    )
+    stamps = "_".join(ref.timestamp.strftime("%Y%m%dT%H%M%S") for ref in (tri.t0, tri.t1, tri.t2))
     return f"{sensor}:{stamps}"
 
 

@@ -44,8 +44,8 @@ class AMV:
 
     lat: float
     lon: float
-    u: float          # eastward, m/s
-    v: float          # northward, m/s
+    u: float  # eastward, m/s
+    v: float  # northward, m/s
 
     @property
     def speed(self) -> float:
@@ -58,9 +58,12 @@ class AMV:
 
     def to_dict(self) -> dict[str, float]:
         return {
-            "lat": round(self.lat, 4), "lon": round(self.lon, 4),
-            "u": round(self.u, 3), "v": round(self.v, 3),
-            "speed": round(self.speed, 3), "direction": round(self.direction, 1),
+            "lat": round(self.lat, 4),
+            "lon": round(self.lon, 4),
+            "u": round(self.u, 3),
+            "v": round(self.v, 3),
+            "speed": round(self.speed, 3),
+            "direction": round(self.direction, 1),
         }
 
 
@@ -101,23 +104,27 @@ def extract_amvs(
     if a.shape != grid.shape:
         raise ValueError(f"frames {a.shape} do not match the grid {grid.shape}")
 
-    flow = farneback_flow(a, b, data_range=data_range)     # (H, W, 2), pixels
+    flow = farneback_flow(a, b, data_range=data_range)  # (H, W, 2), pixels
     lats, lons = grid.lats, grid.lons
     half = step // 2
 
     out: list[AMV] = []
     for row in range(half, a.shape[0] - half, step):
         for col in range(half, a.shape[1] - half, step):
-            window_a = a[row - half:row + half + 1, col - half:col + half + 1]
-            window_b = b[row - half:row + half + 1, col - half:col + half + 1]
+            window_a = a[row - half : row + half + 1, col - half : col + half + 1]
+            window_b = b[row - half : row + half + 1, col - half : col + half + 1]
             if not (np.isfinite(window_a).all() and np.isfinite(window_b).all()):
                 continue
-            if window_a.mean() > cloud_max_k:              # clear sky: nothing to track
+            if window_a.mean() > cloud_max_k:  # clear sky: nothing to track
                 continue
             dx = float(flow[row, col, 0])
             dy = float(flow[row, col, 1])
             u, v = pixel_flow_to_wind(
-                dx, dy, float(lats[row]), resolution_deg=grid.resolution_deg, dt_seconds=dt_seconds,
+                dx,
+                dy,
+                float(lats[row]),
+                resolution_deg=grid.resolution_deg,
+                dt_seconds=dt_seconds,
             )
             if math.hypot(u, v) > MAX_PLAUSIBLE_SPEED_MS:
                 continue
@@ -158,19 +165,29 @@ def compare_amvs(
                 best, best_km = r, km
         if best is None:
             continue
-        matches.append({
-            "lat": d.lat, "lon": d.lon, "distance_km": round(best_km, 2),
-            "speed_derived": d.speed, "speed_reference": best.speed,
-            "speed_difference": d.speed - best.speed,
-            "direction_difference": direction_difference(d.direction, best.direction),
-            "vector_difference": math.hypot(d.u - best.u, d.v - best.v),
-        })
+        matches.append(
+            {
+                "lat": d.lat,
+                "lon": d.lon,
+                "distance_km": round(best_km, 2),
+                "speed_derived": d.speed,
+                "speed_reference": best.speed,
+                "speed_difference": d.speed - best.speed,
+                "direction_difference": direction_difference(d.direction, best.direction),
+                "vector_difference": math.hypot(d.u - best.u, d.v - best.v),
+            }
+        )
 
     if not matches:
         return {
-            "matched": 0, "derived": len(derived), "reference": len(reference),
-            "speed_bias": None, "speed_mae": None, "direction_mae": None,
-            "vector_rmse": None, "radius_km": radius_km,
+            "matched": 0,
+            "derived": len(derived),
+            "reference": len(reference),
+            "speed_bias": None,
+            "speed_mae": None,
+            "direction_mae": None,
+            "vector_rmse": None,
+            "radius_km": radius_km,
         }
 
     speed_diff = np.array([m["speed_difference"] for m in matches])
@@ -207,7 +224,8 @@ def read_dmw(path: str | Path, grid: TargetGrid | None = None) -> list[AMV]:
         direction = np.asarray(ds["wind_direction"].values, dtype=np.float64).ravel()
         dqf = (
             np.asarray(ds["DQF"].values, dtype=np.float64).ravel()
-            if "DQF" in ds else np.zeros_like(speed)
+            if "DQF" in ds
+            else np.zeros_like(speed)
         )
 
     ok = np.isfinite(lat) & np.isfinite(lon) & np.isfinite(speed) & np.isfinite(direction)
@@ -219,8 +237,12 @@ def read_dmw(path: str | Path, grid: TargetGrid | None = None) -> list[AMV]:
     for la, lo, sp, di in zip(lat[ok], lon[ok], speed[ok], direction[ok], strict=True):
         # Direction is where the wind comes from; the vector points the other way.
         rad = math.radians(float(di))
-        out.append(AMV(
-            lat=float(la), lon=float(lo),
-            u=float(-sp * math.sin(rad)), v=float(-sp * math.cos(rad)),
-        ))
+        out.append(
+            AMV(
+                lat=float(la),
+                lon=float(lo),
+                u=float(-sp * math.sin(rad)),
+                v=float(-sp * math.cos(rad)),
+            )
+        )
     return out

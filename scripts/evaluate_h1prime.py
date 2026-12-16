@@ -23,7 +23,6 @@ import argparse
 import hashlib
 import json
 import subprocess
-import sys
 import time
 from datetime import timedelta
 from pathlib import Path
@@ -68,8 +67,9 @@ def grid_triplets(day_refs):
     """The pre-registered triplets for one day: t0 on every GRID-th frame."""
     ordered = sorted(day_refs, key=lambda r: r.timestamp)
     grid = {ordered[i].timestamp for i in range(0, len(ordered), GRID)}
-    return [t for t in build_triplets(ordered, step=STEP, tolerance=TOLERANCE)
-            if t.t0.timestamp in grid]
+    return [
+        t for t in build_triplets(ordered, step=STEP, tolerance=TOLERANCE) if t.t0.timestamp in grid
+    ]
 
 
 #: The one status that means the DATA is unavailable -- listings succeeded and no sector
@@ -105,10 +105,12 @@ def settled(test_days: list[str], cache: Path, log: Path) -> tuple[list[str], li
 
 def git_commit() -> str | None:
     try:
-        head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True,
-                              text=True, check=True).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain"], capture_output=True,
-                               text=True, check=True).stdout.strip()
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain"], capture_output=True, text=True, check=True
+        ).stdout.strip()
     except Exception:
         return None
     return f"{head}-dirty" if dirty else head
@@ -116,14 +118,25 @@ def git_commit() -> str | None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--smoke-day", default=None,
-                    help="A non-test day to check the evaluator on; not reportable.")
-    ap.add_argument("--limit", type=int, default=None,
-                    help="Smoke runs only: score at most this many triplets.")
-    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu",
-                    help="Torch device for the model.")
-    ap.add_argument("--arms", nargs="*", default=None,
-                    help="Smoke runs only: e.g. clean_classical_s1337. Default: all nine.")
+    ap.add_argument(
+        "--smoke-day",
+        default=None,
+        help="A non-test day to check the evaluator on; not reportable.",
+    )
+    ap.add_argument(
+        "--limit", type=int, default=None, help="Smoke runs only: score at most this many triplets."
+    )
+    ap.add_argument(
+        "--device",
+        default="cuda" if torch.cuda.is_available() else "cpu",
+        help="Torch device for the model.",
+    )
+    ap.add_argument(
+        "--arms",
+        nargs="*",
+        default=None,
+        help="Smoke runs only: e.g. clean_classical_s1337. Default: all nine.",
+    )
     args = ap.parse_args()
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -136,8 +149,10 @@ def main() -> int:
         out_dir = Path("reports/h1prime_smoke")
     else:
         if args.limit is not None or args.arms is not None:
-            print("--limit and --arms are for smoke runs; the reportable run scores "
-                  "every triplet with every arm")
+            print(
+                "--limit and --arms are for smoke runs; the reportable run scores "
+                "every triplet with every arm"
+            )
             return 1
         days, failed, pending = settled(manifest["test"], CACHE, FETCH_LOG)
         if pending:
@@ -152,12 +167,15 @@ def main() -> int:
         triplets += grid_triplets([r for r in refs if r.timestamp.date().isoformat() == day])
     if args.limit:
         triplets = triplets[: args.limit]
-    print(f"{len(days)} day(s), {len(triplets)} triplets"
-          + (f"; missing test days: {missing}" if missing else ""))
+    print(
+        f"{len(days)} day(s), {len(triplets)} triplets"
+        + (f"; missing test days: {missing}" if missing else "")
+    )
 
     audit = {r["arm"]: r["sha256"] for r in json.loads(AUDIT.read_text(encoding="utf-8"))}
-    audit |= {r["arm"]: r["sha256"]
-              for r in json.loads(H4_AUDIT.read_text(encoding="utf-8"))["arms"]}
+    audit |= {
+        r["arm"]: r["sha256"] for r in json.loads(H4_AUDIT.read_text(encoding="utf-8"))["arms"]
+    }
     wanted = RUNS if not args.arms else [n for n in RUNS if n in args.arms]
     out_dir.mkdir(parents=True, exist_ok=True)
     ids = sorted(sample_id(t, "goes19") for t in triplets)
@@ -174,9 +192,13 @@ def main() -> int:
         model.eval()
         started = time.time()
         results = evaluate_triplets(
-            model, triplets, device=torch.device(args.device),
-            norm=cfg.data.normalization, tile_size=cfg.train.tile_size,
-            tile_overlap=cfg.train.tile_overlap, methods=DEFAULT_METHODS,
+            model,
+            triplets,
+            device=torch.device(args.device),
+            norm=cfg.data.normalization,
+            tile_size=cfg.train.tile_size,
+            tile_overlap=cfg.train.tile_overlap,
+            methods=DEFAULT_METHODS,
         )
         provenance = {
             "git_commit": git_commit(),
@@ -192,9 +214,12 @@ def main() -> int:
             "n_available": len(triplets),
             "truncated": bool(args.limit),
         }
-        write_report(out_dir / f"test_{name}.json", results, run_id=out_dir.name,
-                     config_summary={"sensor": "goes19", "checkpoint": str(ckpt),
-                                     "provenance": provenance})
+        write_report(
+            out_dir / f"test_{name}.json",
+            results,
+            run_id=out_dir.name,
+            config_summary={"sensor": "goes19", "checkpoint": str(ckpt), "provenance": provenance},
+        )
         print(f"  {name}: {len(triplets)} triplets in {time.time() - started:.0f}s", flush=True)
     return 0
 

@@ -103,8 +103,7 @@ def expected_filename(day: date, hour: int, minute: int, scan_mode: str) -> str:
     Kept in one place so the manual instructions and any future automated fetch
     cannot drift apart from the reader's `_DDMONYYYY_HHMM` parser.
     """
-    months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-              "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+    months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
     stamp = f"{day.day:02d}{months[day.month - 1]}{day.year}_{hour:02d}{minute:02d}"
     suffix = "SEC_RAPID" if scan_mode == "rapid_scan" else "ASIA_MER"
     return f"3RIMG_{stamp}_L1C_{suffix}.h5"
@@ -120,9 +119,7 @@ def expected_filename_at(day: date, minutes_into_day: float, scan_mode: str) -> 
     return expected_filename(day, (total // 60) % 24, total % 60, scan_mode)
 
 
-def manual_instructions(
-    raw_root: str | Path, scan_mode: str, start: date, end: date
-) -> str:
+def manual_instructions(raw_root: str | Path, scan_mode: str, start: date, end: date) -> str:
     """Step-by-step manual download guidance for one scan mode and date range."""
     dest = target_dir(raw_root, scan_mode)
     product = SCAN_MODE_PRODUCTS[scan_mode]
@@ -222,7 +219,7 @@ class MosdacSession:
     def __init__(self, credentials: MosdacCredentials, *, base: str = MOSDAC_BASE) -> None:
         try:
             import requests
-        except ImportError as exc:                      # pragma: no cover - env dependent
+        except ImportError as exc:  # pragma: no cover - env dependent
             raise MosdacError(
                 "the 'requests' package is required for MOSDAC access; "
                 'install the download extra:  pip install -e ".[download]"'
@@ -247,7 +244,7 @@ class MosdacSession:
                 timeout=60,
                 allow_redirects=True,
             )
-        except Exception as exc:                        # noqa: BLE001 - network surface
+        except Exception as exc:  # noqa: BLE001 - network surface
             raise MosdacError(f"could not reach MOSDAC at {url}: {exc}") from exc
 
         if response.status_code >= 400:

@@ -33,7 +33,7 @@ import csv
 import json
 import sys
 import time
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from sattsr.io import mesoscale as ms
@@ -77,33 +77,74 @@ def build_plan(n: int, start: date, end: date, taken: set[tuple[int, int]]) -> l
     plan = []
     for i, d in enumerate(days):
         h0, h1 = ms.hour_window(i)
-        plan.append({"index": i, "day": d.isoformat(), "iso_week": list(ms.iso_week(d)),
-                     "hours": [h0, h1], "sectors": [1, 2] if i % 2 == 0 else [2, 1]})
+        plan.append(
+            {
+                "index": i,
+                "day": d.isoformat(),
+                "iso_week": list(ms.iso_week(d)),
+                "hours": [h0, h1],
+                "sectors": [1, 2] if i % 2 == 0 else [2, 1],
+            }
+        )
     return plan
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--cache", type=Path, default=Path("cache/goes19_1min"),
-                    help="Cache root; frames land in <cache>/<YYYYMMDD>/<HHMMSS>.npy.")
-    ap.add_argument("--raw", type=Path, default=Path("data/raw/goes19_mesoscale"),
-                    help="Scratch for downloaded granules, deleted after each day.")
-    ap.add_argument("--plan", type=Path, default=Path("experiments/mesoscale_plan.json"),
-                    help="Frozen day plan. Written on first run, read on every later one.")
-    ap.add_argument("--log", type=Path, default=Path("experiments/mesoscale_fetch.jsonl"),
-                    help="One JSON line per attempted day, appended.")
-    ap.add_argument("--days", type=int, default=51,
-                    help="New days to plan. Used only when the plan does not exist yet.")
-    ap.add_argument("--start", type=date.fromisoformat, default=OPERATIONAL_FROM,
-                    help="First eligible day (GOES-19 operational as GOES-East).")
-    ap.add_argument("--end", type=date.fromisoformat, default=date(2026, 10, 21),
-                    help="Last eligible day.")
-    ap.add_argument("--min-frames", type=int, default=120,
-                    help="Shortest stable run worth keeping, in one-minute frames.")
-    ap.add_argument("--limit", type=int, default=None,
-                    help="Fetch at most this many planned days that are not done yet.")
-    ap.add_argument("--dry-run", action="store_true",
-                    help="Print the plan and what is already done, then stop.")
+    ap.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("cache/goes19_1min"),
+        help="Cache root; frames land in <cache>/<YYYYMMDD>/<HHMMSS>.npy.",
+    )
+    ap.add_argument(
+        "--raw",
+        type=Path,
+        default=Path("data/raw/goes19_mesoscale"),
+        help="Scratch for downloaded granules, deleted after each day.",
+    )
+    ap.add_argument(
+        "--plan",
+        type=Path,
+        default=Path("experiments/mesoscale_plan.json"),
+        help="Frozen day plan. Written on first run, read on every later one.",
+    )
+    ap.add_argument(
+        "--log",
+        type=Path,
+        default=Path("experiments/mesoscale_fetch.jsonl"),
+        help="One JSON line per attempted day, appended.",
+    )
+    ap.add_argument(
+        "--days",
+        type=int,
+        default=51,
+        help="New days to plan. Used only when the plan does not exist yet.",
+    )
+    ap.add_argument(
+        "--start",
+        type=date.fromisoformat,
+        default=OPERATIONAL_FROM,
+        help="First eligible day (GOES-19 operational as GOES-East).",
+    )
+    ap.add_argument(
+        "--end", type=date.fromisoformat, default=date(2026, 10, 21), help="Last eligible day."
+    )
+    ap.add_argument(
+        "--min-frames",
+        type=int,
+        default=120,
+        help="Shortest stable run worth keeping, in one-minute frames.",
+    )
+    ap.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Fetch at most this many planned days that are not done yet.",
+    )
+    ap.add_argument(
+        "--dry-run", action="store_true", help="Print the plan and what is already done, then stop."
+    )
     args = ap.parse_args()
     with contextlib.suppress(Exception):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -117,23 +158,35 @@ def main() -> int:
         if len(plan) < args.days:
             print(f"only {len(plan)} eligible weeks for {args.days} requested days")
         args.plan.parent.mkdir(parents=True, exist_ok=True)
-        args.plan.write_text(json.dumps({
-            "created": datetime.now(timezone.utc).isoformat(),
-            "start": args.start.isoformat(), "end": args.end.isoformat(),
-            "excluded_weeks": sorted(list(w) for w in taken),
-            "rule": "no ISO week touched by any 10-minute split manifest or legacy G4 day",
-            "days": plan,
-        }, indent=1), encoding="utf-8", newline="\n")
-        print(f"plan: {len(plan)} days written to {args.plan} "
-              f"({len(taken)} weeks excluded by the leakage rule)")
+        args.plan.write_text(
+            json.dumps(
+                {
+                    "created": datetime.now(UTC).isoformat(),
+                    "start": args.start.isoformat(),
+                    "end": args.end.isoformat(),
+                    "excluded_weeks": sorted(list(w) for w in taken),
+                    "rule": "no ISO week touched by any 10-minute split manifest or legacy G4 day",
+                    "days": plan,
+                },
+                indent=1,
+            ),
+            encoding="utf-8",
+            newline="\n",
+        )
+        print(
+            f"plan: {len(plan)} days written to {args.plan} "
+            f"({len(taken)} weeks excluded by the leakage rule)"
+        )
 
     pending = [p for p in plan if not (args.cache / p["day"].replace("-", "")).exists()]
     print(f"done: {len(plan) - len(pending)}   pending: {len(pending)}")
     if args.dry_run:
         for p in plan:
             state = "pending" if p in pending else "present"
-            print(f"  {p['day']}  wk {p['iso_week'][0]}-{p['iso_week'][1]:02d}  "
-                  f"{p['hours'][0]:02d}-{p['hours'][1]:02d}Z  M{p['sectors'][0]} first  {state}")
+            print(
+                f"  {p['day']}  wk {p['iso_week'][0]}-{p['iso_week'][1]:02d}  "
+                f"{p['hours'][0]:02d}-{p['hours'][1]:02d}Z  M{p['sectors'][0]} first  {state}"
+            )
         return 0
 
     import s3fs
@@ -149,11 +202,16 @@ def main() -> int:
         started = time.time()
         try:
             rec = ms.fetch_day(
-                fs, date.fromisoformat(p["day"]), hours=range(*p["hours"]),
-                sectors=p["sectors"], cache_root=args.cache, raw_root=args.raw,
-                reader=reader, min_frames=args.min_frames,
+                fs,
+                date.fromisoformat(p["day"]),
+                hours=range(*p["hours"]),
+                sectors=p["sectors"],
+                cache_root=args.cache,
+                raw_root=args.raw,
+                reader=reader,
+                min_frames=args.min_frames,
             )
-        except Exception as exc:                           # record, never abort the run
+        except Exception as exc:  # record, never abort the run
             rec = {"day": p["day"], "status": f"FAILED {type(exc).__name__}: {exc}"}
         rec["seconds"] = round(time.time() - started, 1)
         with args.log.open("a", encoding="utf-8") as fh:
@@ -161,13 +219,17 @@ def main() -> int:
         if rec.get("status") == "ok":
             ok += 1
             frames += rec["frames"]
-            print(f"[{k}/{len(todo)}] {p['day']} M{rec['sector']} {rec['frames']} frames "
-                  f"{rec['first'][11:16]}-{rec['last'][11:16]}Z "
-                  f"finite {rec['finite_mean']:.3f} runs {rec['attempts'][-1]['runs'][:4]} "
-                  f"({rec['seconds']:.0f}s)", flush=True)
+            print(
+                f"[{k}/{len(todo)}] {p['day']} M{rec['sector']} {rec['frames']} frames "
+                f"{rec['first'][11:16]}-{rec['last'][11:16]}Z "
+                f"finite {rec['finite_mean']:.3f} runs {rec['attempts'][-1]['runs'][:4]} "
+                f"({rec['seconds']:.0f}s)",
+                flush=True,
+            )
         else:
-            print(f"[{k}/{len(todo)}] {p['day']} {rec['status']} ({rec['seconds']:.0f}s)",
-                  flush=True)
+            print(
+                f"[{k}/{len(todo)}] {p['day']} {rec['status']} ({rec['seconds']:.0f}s)", flush=True
+            )
 
     print(f"\n{ok}/{len(todo)} days ok, {frames} frames written")
     return 0 if ok == len(todo) else 1

@@ -94,8 +94,7 @@ def pool_by_scene(
                 buckets[scene].append(values)
 
     return {
-        s: (np.concatenate(v) if v else np.empty(0, dtype=np.float32))
-        for s, v in buckets.items()
+        s: (np.concatenate(v) if v else np.empty(0, dtype=np.float32)) for s, v in buckets.items()
     }
 
 
@@ -113,8 +112,10 @@ def sensor_context(sensor: str, configs_dir: Path) -> tuple[Path | None, dict, s
     root = root if root.is_absolute() else REPO_ROOT / root
     g = cfg.data.grid
     bounds = {
-        "lat_min": float(g.lat_min), "lat_max": float(g.lat_max),
-        "lon_min": float(g.lon_min), "lon_max": float(g.lon_max),
+        "lat_min": float(g.lat_min),
+        "lat_max": float(g.lat_max),
+        "lon_min": float(g.lon_min),
+        "lon_max": float(g.lon_max),
     }
     return root, bounds, name
 
@@ -136,46 +137,61 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "--reference-sensor", default="goes19", choices=sorted(SENSOR_CONFIGS),
+        "--reference-sensor",
+        default="goes19",
+        choices=sorted(SENSOR_CONFIGS),
         help="Sensor whose radiometry every other sensor is mapped onto. Default goes19.",
     )
     parser.add_argument(
-        "--sensors", default=None,
+        "--sensors",
+        default=None,
         help="Comma-separated sensors to fit. Default: every non-reference sensor "
-             "that has cached frames.",
+        "that has cached frames.",
     )
     parser.add_argument(
-        "--scenes", default=",".join(SCENE_CATEGORIES),
+        "--scenes",
+        default=",".join(SCENE_CATEGORIES),
         help=f"Comma-separated scene categories to fit. Default: all of "
-             f"{','.join(SCENE_CATEGORIES)}. 'clear_warm' alone is the most "
-             f"defensible anchor, since its BT tracks the surface rather than "
-             f"cloud tops.",
+        f"{','.join(SCENE_CATEGORIES)}. 'clear_warm' alone is the most "
+        f"defensible anchor, since its BT tracks the surface rather than "
+        f"cloud tops.",
     )
     parser.add_argument(
-        "--n-samples-per-sensor", type=int, default=200,
+        "--n-samples-per-sensor",
+        type=int,
+        default=200,
         help="How many cached frames to pool BT samples from, per sensor. Frames are "
-             "sampled randomly, not taken in chronological order. Default 200.",
+        "sampled randomly, not taken in chronological order. Default 200.",
     )
     parser.add_argument(
-        "--n-quantiles", type=int, default=256,
+        "--n-quantiles",
+        type=int,
+        default=256,
         help="Number of quantile breakpoints in the fitted map. Default 256.",
     )
     parser.add_argument(
-        "--max-shift-k", type=float, default=PLAUSIBLE_MEDIAN_SHIFT_K,
+        "--max-shift-k",
+        type=float,
+        default=PLAUSIBLE_MEDIAN_SHIFT_K,
         help=f"Median-shift plausibility limit in Kelvin (default "
-             f"{PLAUSIBLE_MEDIAN_SHIFT_K:g}). Beyond this a fit is almost certainly "
-             f"scene-confounded rather than a calibration correction.",
+        f"{PLAUSIBLE_MEDIAN_SHIFT_K:g}). Beyond this a fit is almost certainly "
+        f"scene-confounded rather than a calibration correction.",
     )
     parser.add_argument(
-        "--configs-dir", type=Path, default=REPO_ROOT / "configs",
+        "--configs-dir",
+        type=Path,
+        default=REPO_ROOT / "configs",
         help="Directory holding the per-sensor config YAMLs.",
     )
     parser.add_argument(
-        "--out-dir", type=Path, default=REPO_ROOT / "configs" / "renorm",
+        "--out-dir",
+        type=Path,
+        default=REPO_ROOT / "configs" / "renorm",
         help="Where to write the registry. Default configs/renorm/.",
     )
     parser.add_argument(
-        "--note", default="",
+        "--note",
+        default="",
         help="Free-text note recorded in every fitted map's provenance.",
     )
     parser.add_argument("--seed", type=int, default=1337, help="Sampling seed.")
@@ -198,17 +214,28 @@ def main(argv: list[str] | None = None) -> int:
     if not ref_frames:
         log.error(
             "reference sensor %s has no cached frames under %s -- run "
-            "scripts/preprocess.py --sensor %s first", ref, ref_root, ref,
+            "scripts/preprocess.py --sensor %s first",
+            ref,
+            ref_root,
+            ref,
         )
         return 2
 
     if len(ref_frames) < args.n_samples_per_sensor:
-        log.warning("reference %s has only %d cached frame(s) (< %d requested); using all",
-                    ref, len(ref_frames), args.n_samples_per_sensor)
+        log.warning(
+            "reference %s has only %d cached frame(s) (< %d requested); using all",
+            ref,
+            len(ref_frames),
+            args.n_samples_per_sensor,
+        )
     ref_by_scene = pool_by_scene(ref_frames, args.n_samples_per_sensor, rng=rng)
     ref_dates = date_span(ref_root, ref)
-    log.info("reference %s: %d frame(s); samples per scene: %s", ref, len(ref_frames),
-             {s: int(v.size) for s, v in ref_by_scene.items()})
+    log.info(
+        "reference %s: %d frame(s); samples per scene: %s",
+        ref,
+        len(ref_frames),
+        {s: int(v.size) for s, v in ref_by_scene.items()},
+    )
 
     targets = (
         [s.strip() for s in args.sensors.split(",") if s.strip()]
@@ -232,8 +259,12 @@ def main(argv: list[str] | None = None) -> int:
             log.warning("skipping %s: no cached frames under %s", sensor, root)
             continue
         if len(frames) < args.n_samples_per_sensor:
-            log.warning("%s has only %d cached frame(s) (< %d requested); using all",
-                        sensor, len(frames), args.n_samples_per_sensor)
+            log.warning(
+                "%s has only %d cached frame(s) (< %d requested); using all",
+                sensor,
+                len(frames),
+                args.n_samples_per_sensor,
+            )
 
         by_scene = pool_by_scene(frames, args.n_samples_per_sensor, rng=rng)
         provenance = Provenance(
@@ -254,8 +285,13 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             try:
                 qmap = fit_quantile_map(
-                    src, dst, sensor=sensor, reference=ref,
-                    n_quantiles=args.n_quantiles, scene=scene, provenance=provenance,
+                    src,
+                    dst,
+                    sensor=sensor,
+                    reference=ref,
+                    n_quantiles=args.n_quantiles,
+                    scene=scene,
+                    provenance=provenance,
                 )
             except ValueError as exc:
                 log.warning("  [%s] not fitted: %s", scene, exc)
@@ -264,10 +300,14 @@ def main(argv: list[str] | None = None) -> int:
             registry.add(qmap)
             s = qmap.summary()
             log.info(
-                "  [%-11s] %8d vs %8d samples | median %.2f -> %.2f K (%+.2f K) | "
-                "IQR ratio %.3f",
-                scene, src.size, dst.size, s["median_source_k"],
-                s["median_reference_k"], s["median_shift_k"], s["iqr_ratio"],
+                "  [%-11s] %8d vs %8d samples | median %.2f -> %.2f K (%+.2f K) | IQR ratio %.3f",
+                scene,
+                src.size,
+                dst.size,
+                s["median_source_k"],
+                s["median_reference_k"],
+                s["median_shift_k"],
+                s["iqr_ratio"],
             )
             for reason in qmap.implausibility(max_shift_k=args.max_shift_k):
                 log.warning("      IMPLAUSIBLE: %s", reason)
@@ -286,7 +326,9 @@ def main(argv: list[str] | None = None) -> int:
             "These look like SCENE differences, not sensor calibration. "
             "preprocess.py --renorm require will refuse to use them; pass "
             "--renorm auto to apply anyway (and see each map's provenance block).",
-            len(set(flagged)), args.max_shift_k, ", ".join(sorted(set(flagged))),
+            len(set(flagged)),
+            args.max_shift_k,
+            ", ".join(sorted(set(flagged))),
         )
     return 0
 

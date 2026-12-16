@@ -75,8 +75,14 @@ def ssim(pred: np.ndarray, target: np.ndarray, *, data_range: float) -> float:
     a_f = np.where(mask, a, fill)
     b_f = np.where(mask, b, fill)
     _, smap = structural_similarity(
-        a_f, b_f, data_range=data_range, gaussian_weights=True, sigma=_SSIM_SIGMA,
-        truncate=_SSIM_TRUNCATE, use_sample_covariance=False, full=True,
+        a_f,
+        b_f,
+        data_range=data_range,
+        gaussian_weights=True,
+        sigma=_SSIM_SIGMA,
+        truncate=_SSIM_TRUNCATE,
+        use_sample_covariance=False,
+        full=True,
     )
 
     pad = _SSIM_PAD
@@ -102,7 +108,7 @@ def _log_gabor_and_riesz(
     u2 = np.fft.ifftshift(u2)
     radius[0, 0] = 1.0
 
-    low_pass = 1.0 / (1.0 + (radius / 0.45) ** 30)     # Butterworth, kills corner artefacts
+    low_pass = 1.0 / (1.0 + (radius / 0.45) ** 30)  # Butterworth, kills corner artefacts
     filters = []
     for scale in range(n_scales):
         f0 = 1.0 / (min_wavelength * (mult**scale))

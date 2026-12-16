@@ -51,8 +51,11 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess:
     started = time.time()
     done = subprocess.run(cmd, capture_output=True, text=True)
     tail = (done.stdout or done.stderr).strip().splitlines()[-1:] or [""]
-    print(f"    {'FAILED' if done.returncode else 'ok'} "
-          f"in {(time.time() - started) / 60:.1f} min: {tail[0][:140]}", flush=True)
+    print(
+        f"    {'FAILED' if done.returncode else 'ok'} "
+        f"in {(time.time() - started) / 60:.1f} min: {tail[0][:140]}",
+        flush=True,
+    )
     return done
 
 
@@ -72,11 +75,24 @@ def main() -> int:
             lr, head_mult, ckpt_dir, Path(f"experiments/configs/insat_hparam_{name}.yaml")
         )
 
-        ft = run([sys.executable, "-m", "sattsr.cli", "finetune",
-                  "-c", str(cfg_path), "--checkpoint", str(START_CHECKPOINT)])
+        ft = run(
+            [
+                sys.executable,
+                "-m",
+                "sattsr.cli",
+                "finetune",
+                "-c",
+                str(cfg_path),
+                "--checkpoint",
+                str(START_CHECKPOINT),
+            ]
+        )
         entry = {
-            "lr": lr, "lr_head_multiplier": head_mult, "config": str(cfg_path),
-            "checkpoint_dir": str(ckpt_dir), "finetune_returncode": ft.returncode,
+            "lr": lr,
+            "lr_head_multiplier": head_mult,
+            "config": str(cfg_path),
+            "checkpoint_dir": str(ckpt_dir),
+            "finetune_returncode": ft.returncode,
         }
         if ft.returncode != 0:
             failed.append(name)
@@ -88,8 +104,10 @@ def main() -> int:
         state = torch.load(best_path, map_location="cpu", weights_only=False)
         entry["best_val_psnr"] = state["best_metric"]
         entry["best_epoch"] = state["epoch"]
-        print(f"    best_val_psnr={entry['best_val_psnr']:.3f} "
-              f"at epoch {entry['best_epoch'] + 1}", flush=True)
+        print(
+            f"    best_val_psnr={entry['best_val_psnr']:.3f} at epoch {entry['best_epoch'] + 1}",
+            flush=True,
+        )
         log.append(entry)
         LOG.write_text(json.dumps(log, indent=2), encoding="utf-8")
 

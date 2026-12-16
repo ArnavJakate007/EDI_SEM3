@@ -59,9 +59,7 @@ class RefineNet(nn.Module):
     reproduce the original shallow refiner exactly so existing runs are unchanged.
     """
 
-    def __init__(
-        self, in_ch: int, channels: int = 32, blocks: int = 1, levels: int = 2
-    ) -> None:
+    def __init__(self, in_ch: int, channels: int = 32, blocks: int = 1, levels: int = 2) -> None:
         super().__init__()
         if levels < 1 or blocks < 1:
             raise ValueError("levels and blocks must both be >= 1")
@@ -152,9 +150,7 @@ class FrameInterpolator(nn.Module):
         f_t0 = -tt * flow_02
         f_t2 = -(1.0 - tt) * flow_20
         coarse = torch.cat([f_t0, f_t2], dim=1)
-        return (
-            F.interpolate(coarse, size=i0.shape[-2:], mode="bilinear", align_corners=False) * 8.0
-        )
+        return F.interpolate(coarse, size=i0.shape[-2:], mode="bilinear", align_corners=False) * 8.0
 
     def forward(
         self,
@@ -180,7 +176,12 @@ class FrameInterpolator(nn.Module):
         out = self.ifnet(i0, i2, t, flow_init=init)
         shared = torch.cat(
             [
-                i0, i2, out["warped0"], out["warped2"], out["merged"], out["mask"],
+                i0,
+                i2,
+                out["warped0"],
+                out["warped2"],
+                out["merged"],
+                out["mask"],
                 (out["warped0"] - out["warped2"]).abs(),
             ],
             dim=1,

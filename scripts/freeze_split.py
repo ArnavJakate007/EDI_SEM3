@@ -49,21 +49,35 @@ def _valid_fraction(tri) -> float:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("-c", "--config", required=True, type=Path,
-                    help="YAML config whose split parameters define the manifest.")
-    ap.add_argument("--out", required=True, type=Path,
-                    help="CSV to write; a .json sidecar beside it records the hash.")
     ap.add_argument(
-        "--order", default=None, choices=["stratified", "chronological"],
+        "-c",
+        "--config",
+        required=True,
+        type=Path,
+        help="YAML config whose split parameters define the manifest.",
+    )
+    ap.add_argument(
+        "--out",
+        required=True,
+        type=Path,
+        help="CSV to write; a .json sidecar beside it records the hash.",
+    )
+    ap.add_argument(
+        "--order",
+        default=None,
+        choices=["stratified", "chronological"],
         help="Override the config's split order, for writing the robustness variant.",
     )
     ap.add_argument(
-        "--seed", type=int, default=None,
+        "--seed",
+        type=int,
+        default=None,
         help="Override the config's seed. The seed sets BOTH weight init and which "
-             "weeks are held out, so each seed has its own split and its own manifest.",
+        "weeks are held out, so each seed has its own split and its own manifest.",
     )
     ap.add_argument(
-        "--no-valid-fraction", action="store_true",
+        "--no-valid-fraction",
+        action="store_true",
         help="Skip reading target frames; faster, leaves the column blank.",
     )
     args = ap.parse_args()
@@ -89,7 +103,8 @@ def main() -> None:
     assert_independent(split, buffer_minutes=cfg.train.split_buffer_minutes)
 
     meta = write_manifest(
-        args.out, split,
+        args.out,
+        split,
         sensor=cfg.data.sensor,
         block=cfg.train.split_block,
         order=order,

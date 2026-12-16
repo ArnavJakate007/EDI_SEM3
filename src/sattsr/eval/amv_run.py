@@ -52,7 +52,9 @@ class WindSet:
         return {
             "label": self.label,
             "count": len(self.winds),
-            "mean_speed": round(float(np.mean([w.speed for w in self.winds])), 3) if self.winds else None,
+            "mean_speed": round(float(np.mean([w.speed for w in self.winds])), 3)
+            if self.winds
+            else None,
             "comparison": self.comparison,
             **({"winds": [w.to_dict() for w in self.winds]} if include_vectors else {}),
         }
@@ -102,9 +104,15 @@ def amv_report(
         synthetic = [bool(v) for v in ds["synthetic"].values]
         left = max(k for k in range(index) if not synthetic[k])
         right = min(k for k in range(index + 1, len(synthetic)) if not synthetic[k])
-        frame_left = np.asarray(ds["brightness_temperature"].isel(time=left).values, dtype=np.float32)
-        frame_right = np.asarray(ds["brightness_temperature"].isel(time=right).values, dtype=np.float32)
-        frame_mid = np.asarray(ds["brightness_temperature"].isel(time=index).values, dtype=np.float32)
+        frame_left = np.asarray(
+            ds["brightness_temperature"].isel(time=left).values, dtype=np.float32
+        )
+        frame_right = np.asarray(
+            ds["brightness_temperature"].isel(time=right).values, dtype=np.float32
+        )
+        frame_mid = np.asarray(
+            ds["brightness_temperature"].isel(time=index).values, dtype=np.float32
+        )
 
     dt_pair = (times[right] - times[left]).total_seconds()
     dt_mid = (times[index] - times[left]).total_seconds()
@@ -113,10 +121,20 @@ def amv_report(
     reference = read_dmw(reference_path, grid) if reference_path else []
 
     sets = [
-        WindSet("observed", extract_amvs(frame_left, frame_right, grid, dt_seconds=dt_pair,
-                                         data_range=data_range, step=step), {}),
-        WindSet("model", extract_amvs(frame_left, frame_mid, grid, dt_seconds=dt_mid,
-                                      data_range=data_range, step=step), {}),
+        WindSet(
+            "observed",
+            extract_amvs(
+                frame_left, frame_right, grid, dt_seconds=dt_pair, data_range=data_range, step=step
+            ),
+            {},
+        ),
+        WindSet(
+            "model",
+            extract_amvs(
+                frame_left, frame_mid, grid, dt_seconds=dt_mid, data_range=data_range, step=step
+            ),
+            {},
+        ),
     ]
 
     truth_path = root / "validation.nc"
@@ -124,8 +142,20 @@ def amv_report(
         with xr.open_dataset(truth_path) as vs:
             if int(vs["has_truth"].values[index]):
                 truth = np.asarray(vs["truth"].isel(time=index).values, dtype=np.float32)
-                sets.append(WindSet("truth", extract_amvs(
-                    frame_left, truth, grid, dt_seconds=dt_mid, data_range=data_range, step=step), {}))
+                sets.append(
+                    WindSet(
+                        "truth",
+                        extract_amvs(
+                            frame_left,
+                            truth,
+                            grid,
+                            dt_seconds=dt_mid,
+                            data_range=data_range,
+                            step=step,
+                        ),
+                        {},
+                    )
+                )
 
     scored = [WindSet(s.label, s.winds, compare_amvs(s.winds, reference)) for s in sets]
     return {
@@ -139,7 +169,9 @@ def amv_report(
             "count": len(reference),
             # Scored against all of them; only an even sample is drawn.
             "winds": [w.to_dict() for w in _sample(reference, MAX_REFERENCE_VECTORS)],
-            "note": None if reference_path else (
+            "note": None
+            if reference_path
+            else (
                 "no operational granule within "
                 f"{MAX_REFERENCE_AGE_MINUTES:.0f} minutes; run scripts/fetch_dmw.py"
             ),
@@ -149,7 +181,12 @@ def amv_report(
 
 
 def cached_amv_report(
-    run_dir: str | Path, index: int, grid: TargetGrid, *, dmw_dir: str | Path, data_range: float,
+    run_dir: str | Path,
+    index: int,
+    grid: TargetGrid,
+    *,
+    dmw_dir: str | Path,
+    data_range: float,
 ) -> dict[str, Any]:
     """`amv_report`, memoised on disk: tracking a 875x1125 pair is seconds of work."""
     root = Path(run_dir)

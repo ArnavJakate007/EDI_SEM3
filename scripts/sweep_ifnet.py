@@ -61,12 +61,25 @@ def arm_config(control: dict, arm: str, out_dir: Path) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--arms", nargs="+", default=list(ARMS), choices=list(ARMS),
-                    help="Which pre-registered arms to train.")
-    ap.add_argument("--seeds", type=int, nargs="+", default=list(SEEDS),
-                    help="Seeds; each must have a finished clean_classical control.")
-    ap.add_argument("--dry-run", action="store_true",
-                    help="Write the arm configs and show what differs, then stop.")
+    ap.add_argument(
+        "--arms",
+        nargs="+",
+        default=list(ARMS),
+        choices=list(ARMS),
+        help="Which pre-registered arms to train.",
+    )
+    ap.add_argument(
+        "--seeds",
+        type=int,
+        nargs="+",
+        default=list(SEEDS),
+        help="Seeds; each must have a finished clean_classical control.",
+    )
+    ap.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Write the arm configs and show what differs, then stop.",
+    )
     args = ap.parse_args()
 
     runs = []
@@ -79,8 +92,7 @@ def main() -> int:
             cfg = arm_config(control, arm, out_dir)
             path = Path(f"experiments/configs/ifnet_{arm}_s{seed}.yaml")
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8",
-                            newline="\n")
+            path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8", newline="\n")
             runs.append((arm, seed, path, out_dir))
             print(f"{arm:7} seed {seed:5}: {ARMS[arm]}  -> {out_dir}")
     if args.dry_run:
@@ -93,17 +105,29 @@ def main() -> int:
             continue
         print(f"[{i}/{len(runs)}] {arm} s{seed}", flush=True)
         started = time.time()
-        done = subprocess.run([sys.executable, "-m", "sattsr.cli", "train", "-c", str(path)],
-                              capture_output=True, text=True)
+        done = subprocess.run(
+            [sys.executable, "-m", "sattsr.cli", "train", "-c", str(path)],
+            capture_output=True,
+            text=True,
+        )
         minutes = (time.time() - started) / 60
         tail = (done.stdout or done.stderr).strip().splitlines()[-1:] or [""]
-        print(f"      {'ok' if done.returncode == 0 else 'FAILED'} in {minutes:.1f} min: "
-              f"{tail[0][:150]}", flush=True)
-        log.append({"arm": arm, "seed": seed, "config": str(path),
-                    "checkpoint_dir": str(out_dir), "returncode": done.returncode,
-                    "minutes": round(minutes, 2)})
-        Path("experiments/sweep_ifnet.json").write_text(json.dumps(log, indent=2),
-                                                         encoding="utf-8")
+        print(
+            f"      {'ok' if done.returncode == 0 else 'FAILED'} in {minutes:.1f} min: "
+            f"{tail[0][:150]}",
+            flush=True,
+        )
+        log.append(
+            {
+                "arm": arm,
+                "seed": seed,
+                "config": str(path),
+                "checkpoint_dir": str(out_dir),
+                "returncode": done.returncode,
+                "minutes": round(minutes, 2),
+            }
+        )
+        Path("experiments/sweep_ifnet.json").write_text(json.dumps(log, indent=2), encoding="utf-8")
     failed = [r for r in log if r["returncode"]]
     print(f"\n{len(log) - len(failed)}/{len(log)} runs ok")
     return 1 if failed else 0

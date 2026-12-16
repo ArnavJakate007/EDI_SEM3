@@ -16,10 +16,9 @@ from __future__ import annotations
 
 import argparse
 import csv
-import json
 import sys
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -72,16 +71,19 @@ def read_track(csv_path: Path, sid: str) -> tuple[dict, list[dict]]:
     fixes = []
     for row in rows:
         grade = row[col["NEWDELHI_GRADE"]].strip().upper() or None
-        fixes.append({
-            "time": datetime.strptime(row[col["ISO_TIME"]].strip(), "%Y-%m-%d %H:%M:%S")
-                    .replace(tzinfo=timezone.utc).isoformat(),
-            "lat": float(row[col["LAT"]]),
-            "lon": float(row[col["LON"]]),
-            "wind_kt": _num(row[col["NEWDELHI_WIND"]]),
-            "pressure_hpa": _num(row[col["NEWDELHI_PRES"]]),
-            "grade": grade,
-            "dist2land_km": _num(row[col["DIST2LAND"]]),
-        })
+        fixes.append(
+            {
+                "time": datetime.strptime(row[col["ISO_TIME"]].strip(), "%Y-%m-%d %H:%M:%S")
+                .replace(tzinfo=UTC)
+                .isoformat(),
+                "lat": float(row[col["LAT"]]),
+                "lon": float(row[col["LON"]]),
+                "wind_kt": _num(row[col["NEWDELHI_WIND"]]),
+                "pressure_hpa": _num(row[col["NEWDELHI_PRES"]]),
+                "grade": grade,
+                "dist2land_km": _num(row[col["DIST2LAND"]]),
+            }
+        )
     fixes.sort(key=lambda fix: fix["time"])
     return identity, fixes
 
@@ -121,12 +123,17 @@ def build_event(sid: str, identity: dict, fixes: list[dict], run_start: str) -> 
 
 
 def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--run", type=Path, required=True, help="Run directory with manifest.json.")
     ap.add_argument("--sid", required=True, help="IBTrACS storm id, e.g. 2019116N02090.")
-    ap.add_argument("--csv", type=Path, default=REPO_ROOT / "experiments" / "_ibtracs_ni.csv",
-                    help="IBTrACS North Indian CSV (fetched by find_cyclone_candidates.py).")
+    ap.add_argument(
+        "--csv",
+        type=Path,
+        default=REPO_ROOT / "experiments" / "_ibtracs_ni.csv",
+        help="IBTrACS North Indian CSV (fetched by find_cyclone_candidates.py).",
+    )
     args = ap.parse_args(argv)
 
     manifest = read_manifest(args.run)
@@ -137,8 +144,10 @@ def main(argv: list[str] | None = None) -> None:
     identity, fixes = read_track(args.csv, args.sid)
     event = build_event(args.sid, identity, fixes, run_start)
     write_manifest(args.run, replace(manifest, event=event))
-    print(f"{event['name']} ({event['sid']}): {len(fixes)} fixes, peak {event['peak_wind_kt']} kt"
-          f", first fix over land {event['over_land']['time'] if event['over_land'] else 'none'}")
+    print(
+        f"{event['name']} ({event['sid']}): {len(fixes)} fixes, peak {event['peak_wind_kt']} kt"
+        f", first fix over land {event['over_land']['time'] if event['over_land'] else 'none'}"
+    )
 
 
 if __name__ == "__main__":

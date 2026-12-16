@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -63,7 +63,7 @@ class RunManifest:
     def to_dict(self) -> dict[str, Any]:
         """JSON-ready representation."""
         payload = asdict(self)
-        payload["created_at"] = self.created_at.astimezone(timezone.utc).isoformat()
+        payload["created_at"] = self.created_at.astimezone(UTC).isoformat()
         return payload
 
     @classmethod
@@ -108,9 +108,7 @@ def frames_from_cache(
         except (OSError, ValueError) as exc:
             log.warning("skipping unreadable cache frame %s: %s", ref.path.name, exc)
             continue
-        frames.append(
-            Frame(timestamp=ref.timestamp, bt=bt, sensor=sensor, source_path=ref.path)
-        )
+        frames.append(Frame(timestamp=ref.timestamp, bt=bt, sensor=sensor, source_path=ref.path))
     return frames
 
 
@@ -149,9 +147,7 @@ def run_inference(
         source_desc = f"raw {input_dir}"
 
     if len(originals) < 2:
-        raise ValueError(
-            f"need at least two input frames in {source_desc}, found {len(originals)}"
-        )
+        raise ValueError(f"need at least two input frames in {source_desc}, found {len(originals)}")
     log.info("read %d frames from %s", len(originals), source_desc)
 
     held_out: list[Frame] = []
@@ -173,9 +169,13 @@ def run_inference(
     model.eval().to(device)
 
     frames, flags, variances = densify(
-        originals, model,
-        factor=factor, device=device, norm=config.data.normalization,
-        tile_size=config.train.tile_size, tile_overlap=config.train.tile_overlap,
+        originals,
+        model,
+        factor=factor,
+        device=device,
+        norm=config.data.normalization,
+        tile_size=config.train.tile_size,
+        tile_overlap=config.train.tile_overlap,
         want_variance=model.variance is not None,
     )
 
@@ -184,13 +184,15 @@ def run_inference(
     variance_stack: np.ndarray | None = None
     if any(v is not None for v in variances):
         shape = frames[0].bt.shape
-        variance_stack = np.stack([
-            v if v is not None else np.zeros(shape, dtype=np.float32) for v in variances
-        ])
+        variance_stack = np.stack(
+            [v if v is not None else np.zeros(shape, dtype=np.float32) for v in variances]
+        )
 
     output_nc = run_dir / "output.nc"
     write_frames_nc(
-        output_nc, frames, grid,
+        output_nc,
+        frames,
+        grid,
         synthetic=flags,
         model_version=__version__,
         extra_attrs={
@@ -204,21 +206,30 @@ def run_inference(
     validation_nc: str | None = None
     if holdout:
         truth, farneback, records, reliability = build_validation(
-            frames, flags, held_out,
-            cadence_minutes=cadence, data_range=config.data.normalization.data_range,
+            frames,
+            flags,
+            held_out,
+            cadence_minutes=cadence,
+            data_range=config.data.normalization.data_range,
             variance=variance_stack,
         )
         validation_nc = write_validation(
-            run_dir, frames, truth, farneback, records, grid,
-            factor=factor, cadence_minutes=cadence, reliability=reliability,
+            run_dir,
+            frames,
+            truth,
+            farneback,
+            records,
+            grid,
+            factor=factor,
+            cadence_minutes=cadence,
+            reliability=reliability,
         ).name
-        log.info("holdout: ground truth for %d of %d synthetic frames",
-                 len(records), sum(flags))
+        log.info("holdout: ground truth for %d of %d synthetic frames", len(records), sum(flags))
 
     manifest = RunManifest(
         run_id=run_id or run_dir.name,
         sensor=config.data.sensor,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         input_cadence_minutes=input_cadence,
         output_cadence_minutes=input_cadence / factor,
         factor=int(factor),
@@ -228,7 +239,7 @@ def run_inference(
         frames=[
             {
                 "index": i,
-                "timestamp": frame.timestamp.astimezone(timezone.utc).isoformat(),
+                "timestamp": frame.timestamp.astimezone(UTC).isoformat(),
                 "synthetic": bool(flag),
             }
             for i, (frame, flag) in enumerate(zip(frames, flags, strict=True))

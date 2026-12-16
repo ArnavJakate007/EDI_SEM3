@@ -42,7 +42,7 @@ def tile_positions(shape: tuple[int, int], size: int, overlap: int) -> list[Tile
 
 def extract_tile(arr: np.ndarray, spec: TileSpec) -> np.ndarray:
     """Copy one tile out of `arr`."""
-    return np.asarray(arr)[spec.row:spec.row + spec.size, spec.col:spec.col + spec.size].copy()
+    return np.asarray(arr)[spec.row : spec.row + spec.size, spec.col : spec.col + spec.size].copy()
 
 
 def hann_weight(size: int, overlap: int) -> np.ndarray:
@@ -54,10 +54,10 @@ def hann_weight(size: int, overlap: int) -> np.ndarray:
     if overlap <= 0:
         return np.ones((size, size), dtype=np.float32)
 
-    ramp = np.hanning(2 * overlap + 3)[1:overlap + 2]     # rises from >0 to exactly 1
+    ramp = np.hanning(2 * overlap + 3)[1 : overlap + 2]  # rises from >0 to exactly 1
     profile = np.ones(size, dtype=np.float64)
-    profile[:overlap + 1] = ramp
-    profile[size - overlap - 1:] = ramp[::-1]
+    profile[: overlap + 1] = ramp
+    profile[size - overlap - 1 :] = ramp[::-1]
     return np.outer(profile, profile).astype(np.float32)
 
 

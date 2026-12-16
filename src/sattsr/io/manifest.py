@@ -15,7 +15,7 @@ import csv
 import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sattsr.io.registry import get_reader
@@ -64,10 +64,10 @@ class ManifestRow:
             try:
                 path = path.resolve().relative_to(Path(base).resolve())
             except ValueError:
-                path = self.path            # different drive or outside base
+                path = self.path  # different drive or outside base
         return {
             "path": path.as_posix(),
-            "timestamp_utc": self.timestamp_utc.astimezone(timezone.utc).isoformat(),
+            "timestamp_utc": self.timestamp_utc.astimezone(UTC).isoformat(),
             "sensor": self.sensor,
             "scan_mode": self.scan_mode,
         }
@@ -154,7 +154,7 @@ def scan_raw_files(
     by_timestamp: dict[datetime, list[Path]] = defaultdict(list)
     for path in reader.discover(root):
         ts = reader.timestamp_of(path)
-        ts = ts.astimezone(timezone.utc) if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
+        ts = ts.astimezone(UTC) if ts.tzinfo else ts.replace(tzinfo=UTC)
         by_timestamp[ts].append(path)
         report.rows.append(
             ManifestRow(

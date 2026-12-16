@@ -13,9 +13,7 @@ from sattsr.io.writer import read_frames_nc
 from sattsr.viz.colormap import bt_to_rgb
 
 
-def save_png(
-    bt: np.ndarray, path: str | Path, *, vmin: float = 180.0, vmax: float = 310.0
-) -> Path:
+def save_png(bt: np.ndarray, path: str | Path, *, vmin: float = 180.0, vmax: float = 310.0) -> Path:
     """Write one brightness-temperature array as a colour PNG."""
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -46,7 +44,7 @@ class FrameLabel:
     """What an animation frame must say about itself: run, time and provenance."""
 
     run_id: str
-    timestamp: str          # ISO-8601, UTC
+    timestamp: str  # ISO-8601, UTC
     synthetic: bool
 
 
@@ -85,7 +83,7 @@ def stamp_image(image: Image.Image, label: FrameLabel) -> Image.Image:
     draw = ImageDraw.Draw(out)
     font = ImageFont.load_default(size=size)
     colour = _SYNTHETIC_RGB if label.synthetic else _OBSERVED_RGB
-    if label.synthetic:                      # dashed rule: never colour alone
+    if label.synthetic:  # dashed rule: never colour alone
         y = height - bar_h + 1
         for x in range(0, width, 20):
             draw.line([(x, y), (min(x + 12, width), y)], fill=_SYNTHETIC_RGB, width=3)
@@ -95,7 +93,10 @@ def stamp_image(image: Image.Image, label: FrameLabel) -> Image.Image:
 
 
 def make_animation(
-    png_paths: Sequence[str | Path], out_path: str | Path, *, fps: int = 6,
+    png_paths: Sequence[str | Path],
+    out_path: str | Path,
+    *,
+    fps: int = 6,
     labels: Sequence[FrameLabel] | None = None,
 ) -> Path:
     """Combine PNGs into a looping animated GIF.
@@ -142,7 +143,8 @@ def render_run_animations(run_dir: str | Path, *, fps: int = 6) -> dict[str, Pat
     if not frames_dir.exists():
         render_run_frames(root)
     labels = [
-        FrameLabel(root.name, f.timestamp.isoformat(), bool(s)) for f, s in zip(frames, flags, strict=True)
+        FrameLabel(root.name, f.timestamp.isoformat(), bool(s))
+        for f, s in zip(frames, flags, strict=True)
     ]
 
     all_pngs = [frames_dir / f"{i:03d}.png" for i in range(len(frames))]
@@ -151,7 +153,10 @@ def render_run_animations(run_dir: str | Path, *, fps: int = 6) -> dict[str, Pat
 
     animations_dir = root / "animations"
     return {
-        "original": make_animation(observed, animations_dir / "original.gif", fps=fps, labels=observed_labels),
+        "original": make_animation(
+            observed, animations_dir / "original.gif", fps=fps, labels=observed_labels
+        ),
         "interpolated": make_animation(
-            all_pngs, animations_dir / "interpolated.gif", fps=fps, labels=labels),
+            all_pngs, animations_dir / "interpolated.gif", fps=fps, labels=labels
+        ),
     }

@@ -86,15 +86,30 @@ def audit(checkpoint: Path) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--arms", nargs="*", default=None,
-                    help="Checkpoint directory names. Default: every checkpoints/clean_*.")
-    ap.add_argument("--limit", type=int, default=160,
-                    help="Test samples per arm, spread evenly. Pre-registered at 160.")
+    ap.add_argument(
+        "--arms",
+        nargs="*",
+        default=None,
+        help="Checkpoint directory names. Default: every checkpoints/clean_*.",
+    )
+    ap.add_argument(
+        "--limit",
+        type=int,
+        default=160,
+        help="Test samples per arm, spread evenly. Pre-registered at 160.",
+    )
     ap.add_argument("--device", default="auto", help="Passed through to the CLI.")
-    ap.add_argument("--out-dir", type=Path, default=Path("reports"),
-                    help="Where the per-arm report JSONs are written.")
-    ap.add_argument("--audit-only", action="store_true",
-                    help="Print the integrity table and stop without scoring anything.")
+    ap.add_argument(
+        "--out-dir",
+        type=Path,
+        default=Path("reports"),
+        help="Where the per-arm report JSONs are written.",
+    )
+    ap.add_argument(
+        "--audit-only",
+        action="store_true",
+        help="Print the integrity table and stop without scoring anything.",
+    )
     args = ap.parse_args()
 
     names = args.arms or sorted(
@@ -124,26 +139,32 @@ def main() -> int:
     for row in rows:
         by_seed.setdefault(row["seed"], set()).add(row["test_digest"])
 
-    head = (f"{'arm':26} {'flow':10} {'seed':>5} {'ch':>3} {'epochs':>7} "
-            f"{'valPSNR':>8} status")
+    head = f"{'arm':26} {'flow':10} {'seed':>5} {'ch':>3} {'epochs':>7} {'valPSNR':>8} status"
     print(head)
     print("-" * len(head))
     for row in rows:
         if not row["digest_matches"]:
             status = "EXCLUDED: trained against a different test split"
         elif not row["finished"]:
-            status = (f"EXCLUDED: still training "
-                      f"({row['epochs_reached']}/{row['epochs_planned']} epochs)")
+            status = (
+                f"EXCLUDED: still training ({row['epochs_reached']}/{row['epochs_planned']} epochs)"
+            )
         else:
             status = "ok"
         epochs = f"{row['epochs_reached']}/{row['epochs_planned']}"
-        print(f"{row['arm']:26} {str(row['flow_source']):10} {str(row['seed']):>5} "
-              f"{str(row['refine_in_ch']):>3} {epochs:>7} "
-              f"{(row['val_psnr'] or float('nan')):>8.3f} {status}")
+        print(
+            f"{row['arm']:26} {str(row['flow_source']):10} {str(row['seed']):>5} "
+            f"{str(row['refine_in_ch']):>3} {epochs:>7} "
+            f"{(row['val_psnr'] or float('nan')):>8.3f} {status}"
+        )
 
     distinct = {
         "channels": {r["refine_in_ch"] for r in rows if r["digest_matches"] and r["finished"]},
-        "losses": {json.dumps(r["loss"], sort_keys=True) for r in rows if r["digest_matches"] and r["finished"]},
+        "losses": {
+            json.dumps(r["loss"], sort_keys=True)
+            for r in rows
+            if r["digest_matches"] and r["finished"]
+        },
         "commits": {r["git_commit"] for r in rows if r["digest_matches"] and r["finished"]},
     }
     print("\nper-seed pairing (both arms of a seed must share one test split):")
@@ -153,11 +174,15 @@ def main() -> int:
         verdict = "PAIRED" if len(digests) == 1 else f"NOT PAIRED ({len(digests)} splits)"
         print(f"  seed {str(seed):>5}: {verdict:22} {', '.join(arms)}")
 
-    print(f"\nacross runnable arms: channels={distinct['channels']} "
-          f"loss_variants={len(distinct['losses'])} commits={len(distinct['commits'])}")
+    print(
+        f"\nacross runnable arms: channels={distinct['channels']} "
+        f"loss_variants={len(distinct['losses'])} commits={len(distinct['commits'])}"
+    )
     if len(distinct["channels"]) > 1:
-        print("  !! arms differ in refiner input width -- NOT an architecture-controlled "
-              "comparison, which is the confound that invalidated seed 1337 before")
+        print(
+            "  !! arms differ in refiner input width -- NOT an architecture-controlled "
+            "comparison, which is the confound that invalidated seed 1337 before"
+        )
     if len(distinct["losses"]) > 1:
         print("  !! arms differ in loss weights -- the comparison varies more than one factor")
 
@@ -178,22 +203,42 @@ def main() -> int:
         print(f"\n[{i}/{len(runnable)}] {name} -> {out}", flush=True)
         started = time.time()
         done = subprocess.run(
-            [sys.executable, "-m", "sattsr.cli", "evaluate",
-             "-c", str(cfg), "--checkpoint", str(Path("checkpoints") / name / "best.pt"),
-             "--out", str(out), "--split", "test",
-             "--limit", str(args.limit), "--device", args.device],
-            capture_output=True, text=True,
+            [
+                sys.executable,
+                "-m",
+                "sattsr.cli",
+                "evaluate",
+                "-c",
+                str(cfg),
+                "--checkpoint",
+                str(Path("checkpoints") / name / "best.pt"),
+                "--out",
+                str(out),
+                "--split",
+                "test",
+                "--limit",
+                str(args.limit),
+                "--device",
+                args.device,
+            ],
+            capture_output=True,
+            text=True,
         )
         tail = [ln for ln in (done.stdout or "").splitlines() if "psnr=" in ln]
-        print(f"      {'ok' if not done.returncode else 'FAILED'} "
-              f"in {(time.time() - started) / 60:.1f} min", flush=True)
+        print(
+            f"      {'ok' if not done.returncode else 'FAILED'} "
+            f"in {(time.time() - started) / 60:.1f} min",
+            flush=True,
+        )
         for line in tail:
             print(f"      {line}")
         if done.returncode:
             print((done.stderr or "").strip()[-500:])
 
-    print(f"\n{len(runnable)} of {len(rows)} arms scored. "
-          "Build the table with scripts/benchmark_table.py reports/test_*.json")
+    print(
+        f"\n{len(runnable)} of {len(rows)} arms scored. "
+        "Build the table with scripts/benchmark_table.py reports/test_*.json"
+    )
     return 0
 
 

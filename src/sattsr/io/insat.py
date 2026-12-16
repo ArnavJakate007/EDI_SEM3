@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import h5py
@@ -59,7 +59,7 @@ class InsatReader(BaseReader):
             int(m.group("day")),
             int(hhmm[:2]),
             int(hhmm[2:]),
-            tzinfo=timezone.utc,
+            tzinfo=UTC,
         )
 
     def read(self, path: Path, grid: TargetGrid) -> Frame:

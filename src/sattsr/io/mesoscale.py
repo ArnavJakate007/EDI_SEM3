@@ -36,7 +36,7 @@ import time
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -58,9 +58,7 @@ BOX_SHAPE = (210, 210)
 #: Mesoscale granules arrive every 60 s; a wider gap means at least one is missing.
 MAX_GAP_S = 90.0
 
-_KEY_RE = re.compile(
-    r"OR_ABI-L1b-RadM(?P<sector>[12])-M(?P<mode>\d)C13_G19_s(?P<stamp>\d{14})_"
-)
+_KEY_RE = re.compile(r"OR_ABI-L1b-RadM(?P<sector>[12])-M(?P<mode>\d)C13_G19_s(?P<stamp>\d{14})_")
 
 
 def parse_key(key: str) -> tuple[int, datetime] | None:
@@ -74,7 +72,7 @@ def parse_key(key: str) -> tuple[int, datetime] | None:
     if m is None:
         return None
     s = m.group("stamp")
-    base = datetime(int(s[0:4]), 1, 1, tzinfo=timezone.utc)
+    base = datetime(int(s[0:4]), 1, 1, tzinfo=UTC)
     stamp = base + timedelta(
         days=int(s[4:7]) - 1, hours=int(s[7:9]), minutes=int(s[9:11]), seconds=int(s[11:13])
     )
@@ -88,8 +86,10 @@ def hour_listing(day: date, hour: int, sector: int) -> tuple[str, str]:
     (16 channels x 2 sectors x 60 minutes), the prefix returns the 60 that are wanted.
     """
     doy = day.timetuple().tm_yday
-    return (f"{BUCKET}/{PRODUCT}/{day.year}/{doy:03d}/{hour:02d}/",
-            f"OR_ABI-L1b-RadM{sector}-M6C13_G19")
+    return (
+        f"{BUCKET}/{PRODUCT}/{day.year}/{doy:03d}/{hour:02d}/",
+        f"OR_ABI-L1b-RadM{sector}-M6C13_G19",
+    )
 
 
 @dataclass(frozen=True)
@@ -109,8 +109,12 @@ class Footprint:
         tol = min(self.tol, other.tol)
         return all(
             abs(a - b) <= tol
-            for a, b in ((self.x0, other.x0), (self.x1, other.x1),
-                         (self.y0, other.y0), (self.y1, other.y1))
+            for a, b in (
+                (self.x0, other.x0),
+                (self.x1, other.x1),
+                (self.y0, other.y0),
+                (self.y1, other.y1),
+            )
         )
 
 
@@ -158,8 +162,13 @@ def classify_breaks(
     for prev, nxt in zip(runs, runs[1:], strict=False):
         a, b = stamps[prev[-1]], stamps[nxt[0]]
         gap = (b - a).total_seconds()
-        out.append({"at": b.isoformat(), "kind": "gap" if gap > max_gap_s else "move",
-                    "seconds": round(gap, 1)})
+        out.append(
+            {
+                "at": b.isoformat(),
+                "kind": "gap" if gap > max_gap_s else "move",
+                "seconds": round(gap, 1),
+            }
+        )
     return out
 
 
@@ -175,8 +184,9 @@ def angle_to_latlon(proj: GeosProjection, sy: np.ndarray, sx: np.ndarray):
     inverse cannot drift from the forward transform the regridding uses.
     """
     tf = pyproj.Transformer.from_crs(proj._crs(), "EPSG:4326", always_xy=True)
-    lon, lat = tf.transform(np.asarray(sx, float) * proj.satellite_height,
-                            np.asarray(sy, float) * proj.satellite_height)
+    lon, lat = tf.transform(
+        np.asarray(sx, float) * proj.satellite_height, np.asarray(sy, float) * proj.satellite_height
+    )
     return np.asarray(lat, float), np.asarray(lon, float)
 
 
@@ -191,9 +201,13 @@ def sector_centre(proj: GeosProjection) -> tuple[float, float]:
 
 
 def box_around(lat: float, lon: float) -> TargetGrid:
-    grid = TargetGrid(lat_min=lat - HALF_SPAN_DEG, lat_max=lat + HALF_SPAN_DEG,
-                      lon_min=lon - HALF_SPAN_DEG, lon_max=lon + HALF_SPAN_DEG,
-                      resolution_deg=RES_DEG)
+    grid = TargetGrid(
+        lat_min=lat - HALF_SPAN_DEG,
+        lat_max=lat + HALF_SPAN_DEG,
+        lon_min=lon - HALF_SPAN_DEG,
+        lon_max=lon + HALF_SPAN_DEG,
+        resolution_deg=RES_DEG,
+    )
     if grid.shape != BOX_SHAPE:
         raise ValueError(f"box came out {grid.shape}, expected {BOX_SHAPE}")
     return grid
@@ -231,7 +245,11 @@ MIN_GAP_DAYS = 5
 
 
 def pick_days(
-    weeks: Sequence[tuple[int, int]], n: int, *, start: date, end: date,
+    weeks: Sequence[tuple[int, int]],
+    n: int,
+    *,
+    start: date,
+    end: date,
     min_gap_days: int = MIN_GAP_DAYS,
 ) -> list[date]:
     """`n` days, one per week, spread evenly across `weeks`, inside [start, end].
@@ -307,14 +325,18 @@ def list_keys(fs, day: date, hours: range, sector: int) -> dict[str, int]:
     Sizes come from the same listing call, at no extra cost, and are what lets a
     resumed download tell a complete granule from one cut off mid-write.
     """
+
     def one(hour: int) -> dict[str, int]:
         directory, prefix = hour_listing(day, hour, sector)
         try:
             found = _retry(fs.find, directory, prefix=prefix, detail=True)
         except FileNotFoundError:
             return {}
-        return {k: int(info["size"]) for k, info in found.items()
-                if (p := parse_key(k)) is not None and p[0] == sector}
+        return {
+            k: int(info["size"])
+            for k, info in found.items()
+            if (p := parse_key(k)) is not None and p[0] == sector
+        }
 
     with ThreadPoolExecutor(max_workers=8) as ex:
         merged: dict[str, int] = {}
@@ -374,8 +396,12 @@ def fetch_day(
     skipped day is reported rather than silently missing.
     """
     tag = day.strftime("%Y%m%d")
-    record: dict = {"day": day.isoformat(), "hours": [hours.start, hours.stop],
-                    "status": None, "attempts": []}
+    record: dict = {
+        "day": day.isoformat(),
+        "hours": [hours.start, hours.stop],
+        "status": None,
+        "attempts": [],
+    }
     final = Path(cache_root) / tag
     if final.exists():
         record["status"] = "skipped: day directory already exists"
@@ -419,20 +445,27 @@ def fetch_day(
                 np.save(partial / f"{stamps[i].strftime('%H%M%S')}.npy", bt)
                 finite.append(float(np.isfinite(bt).mean()))
 
-            record.update({
-                "status": "ok",
-                "sector": sector,
-                "frames": len(best),
-                "first": stamps[best[0]].isoformat(),
-                "last": stamps[best[-1]].isoformat(),
-                "centre_lat": round(lat, 4),
-                "centre_lon": round(lon, 4),
-                "box": {"lat_min": grid.lat_min, "lat_max": grid.lat_max,
-                        "lon_min": grid.lon_min, "lon_max": grid.lon_max,
-                        "resolution_deg": RES_DEG, "shape": list(BOX_SHAPE)},
-                "finite_min": round(min(finite), 4),
-                "finite_mean": round(float(np.mean(finite)), 4),
-            })
+            record.update(
+                {
+                    "status": "ok",
+                    "sector": sector,
+                    "frames": len(best),
+                    "first": stamps[best[0]].isoformat(),
+                    "last": stamps[best[-1]].isoformat(),
+                    "centre_lat": round(lat, 4),
+                    "centre_lon": round(lon, 4),
+                    "box": {
+                        "lat_min": grid.lat_min,
+                        "lat_max": grid.lat_max,
+                        "lon_min": grid.lon_min,
+                        "lon_max": grid.lon_max,
+                        "resolution_deg": RES_DEG,
+                        "shape": list(BOX_SHAPE),
+                    },
+                    "finite_min": round(min(finite), 4),
+                    "finite_mean": round(float(np.mean(finite)), 4),
+                }
+            )
             (partial / "segment.json").write_text(json.dumps(record, indent=1), encoding="utf-8")
             partial.rename(final)
             attempt["result"] = "ok"

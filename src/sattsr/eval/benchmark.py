@@ -100,7 +100,7 @@ def pair_samples(
     out = Paired(metric=metric, a=a, b=b)
     for stamp, methods in by_time.items():
         if a not in methods or b not in methods:
-            continue          # a scene only one method scored cannot be paired
+            continue  # a scene only one method scored cannot be paired
         key = block_of(datetime.fromisoformat(stamp), block)
         out.blocks.setdefault(key, []).append((methods[a], methods[b]))
     return out
@@ -109,10 +109,7 @@ def pair_samples(
 def margins(paired: Paired) -> dict[object, list[float]]:
     """Per-scene margin of `a` over `b`, signed so positive always means `a` is better."""
     sign = 1.0 if paired.metric in HIGHER_IS_BETTER else -1.0
-    return {
-        key: [sign * (va - vb) for va, vb in rows]
-        for key, rows in paired.blocks.items()
-    }
+    return {key: [sign * (va - vb) for va, vb in rows] for key, rows in paired.blocks.items()}
 
 
 def block_bootstrap(
@@ -144,7 +141,10 @@ def block_bootstrap(
 
 
 def method_table(
-    samples: Sequence[dict], *, metrics: Sequence[str], methods: Sequence[str],
+    samples: Sequence[dict],
+    *,
+    metrics: Sequence[str],
+    methods: Sequence[str],
     block: str = "week",
 ) -> dict[str, dict[str, Interval | None]]:
     """Per-method absolute scores, each with a block-bootstrap interval.
@@ -183,18 +183,26 @@ def method_table(
                 sign * interval.estimate,
                 min(sign * interval.lo, sign * interval.hi),
                 max(sign * interval.lo, sign * interval.hi),
-                interval.n_blocks, interval.n_samples,
+                interval.n_blocks,
+                interval.n_samples,
             )
         out[method] = row
     return out
 
 
 def compare(
-    samples: Sequence[dict], *, metric: str, a: str, b: str, block: str = "week",
-    n_resamples: int = 10_000, seed: int = 1337,
+    samples: Sequence[dict],
+    *,
+    metric: str,
+    a: str,
+    b: str,
+    block: str = "week",
+    n_resamples: int = 10_000,
+    seed: int = 1337,
 ) -> Interval:
     """Convenience: pair two methods on one metric and bootstrap the margin."""
     return block_bootstrap(
         pair_samples(samples, metric=metric, a=a, b=b, block=block),
-        n_resamples=n_resamples, seed=seed,
+        n_resamples=n_resamples,
+        seed=seed,
     )

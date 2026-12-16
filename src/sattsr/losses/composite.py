@@ -36,16 +36,15 @@ class CompositeLoss(nn.Module):
         # keeping Charbonnier would let the model satisfy it while ignoring log_var.
         use_nll = cfg.w_nll > 0 and "log_var" in out
         recon = (
-            gaussian_nll(pred, target, out["log_var"], mask=mask) if use_nll
+            gaussian_nll(pred, target, out["log_var"], mask=mask)
+            if use_nll
             else charbonnier(pred, target, mask=mask)
         )
         w_recon = cfg.w_nll if use_nll else cfg.w_recon
         ssim = self.ssim_loss(pred, target)
         smooth = flow_smoothness(out["flow"], target)
         consistency = warp_consistency(out["warped0"], out["warped2"], mask=mask)
-        radiometric = radiometric_consistency(
-            pred, batch["i0"], batch["i2"], batch["t"], mask=mask
-        )
+        radiometric = radiometric_consistency(pred, batch["i0"], batch["i2"], batch["t"], mask=mask)
 
         total = (
             w_recon * recon

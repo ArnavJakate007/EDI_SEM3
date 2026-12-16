@@ -34,10 +34,10 @@ import json
 import logging
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 import torch
-from collections import Counter
 from torch.utils.data import DataLoader
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -54,8 +54,7 @@ from sattsr.train.loop import EpochResult, seed_everything, train_one_epoch, val
 
 log = logging.getLogger("pretrain")
 
-CSV_BASE_COLUMNS = ("epoch", "lr", "seconds", "train_loss", "train_psnr",
-                    "val_loss", "val_psnr")
+CSV_BASE_COLUMNS = ("epoch", "lr", "seconds", "train_loss", "train_psnr", "val_loss", "val_psnr")
 
 
 def loss_component_names(config: PretrainConfig) -> list[str]:
@@ -97,11 +96,11 @@ def load_renorm(config: PretrainConfig, repo_root: Path) -> RenormRegistry | Non
     except FileNotFoundError:
         log.warning(
             "no renorm registry at %s -- continuing without cross-sensor "
-            "renormalisation (run scripts/fit_renorm.py to create it)", path,
+            "renormalisation (run scripts/fit_renorm.py to create it)",
+            path,
         )
         return None
-    log.info("loaded renorm registry (%d map(s), reference %s)", len(registry),
-             registry.reference)
+    log.info("loaded renorm registry (%d map(s), reference %s)", len(registry), registry.reference)
     return registry
 
 
@@ -122,9 +121,13 @@ class CsvLogger:
         self, epoch: int, lr: float, seconds: float, train: EpochResult, val: EpochResult
     ) -> None:
         row = {
-            "epoch": epoch, "lr": lr, "seconds": round(seconds, 2),
-            "train_loss": train.loss, "train_psnr": train.psnr,
-            "val_loss": val.loss, "val_psnr": val.psnr,
+            "epoch": epoch,
+            "lr": lr,
+            "seconds": round(seconds, 2),
+            "train_loss": train.loss,
+            "train_psnr": train.psnr,
+            "val_loss": val.loss,
+            "val_psnr": val.psnr,
         }
         for name, value in train.components.items():
             row[f"train_{name}"] = value
@@ -145,8 +148,12 @@ def log_batch_composition(loader, name: str, n_batches: int = 4) -> None:
         log.info("%s loader: uniform sampling (no sensor balancing)", name)
         return
 
-    log.info("%s loader: %d batch(es)/epoch, balanced across %s",
-             name, len(sampler), ", ".join(sampler.sensors))
+    log.info(
+        "%s loader: %d batch(es)/epoch, balanced across %s",
+        name,
+        len(sampler),
+        ", ".join(sampler.sensors),
+    )
     for i, batch in enumerate(sampler):
         if i >= n_batches:
             break
@@ -156,20 +163,28 @@ def log_batch_composition(loader, name: str, n_batches: int = 4) -> None:
     log.info("    whole epoch: %s", dict(sorted(total.items())))
 
 
-def log_epoch(epoch: int, epochs: int, lr: float, seconds: float,
-              train: EpochResult, val: EpochResult) -> None:
+def log_epoch(
+    epoch: int, epochs: int, lr: float, seconds: float, train: EpochResult, val: EpochResult
+) -> None:
     """Per-epoch summary, with each loss component named individually."""
     log.info(
-        "epoch %d/%d  lr=%.2e  %.1fs  train_loss=%.4f train_psnr=%.2f  "
-        "val_loss=%.4f val_psnr=%.2f",
-        epoch + 1, epochs, lr, seconds, train.loss, train.psnr, val.loss, val.psnr,
+        "epoch %d/%d  lr=%.2e  %.1fs  train_loss=%.4f train_psnr=%.2f  val_loss=%.4f val_psnr=%.2f",
+        epoch + 1,
+        epochs,
+        lr,
+        seconds,
+        train.loss,
+        train.psnr,
+        val.loss,
+        val.psnr,
     )
     for name in sorted(set(train.components) | set(val.components)):
         if name == "total":
             continue
         log.info(
             "    %-13s train=%.5f  val=%.5f",
-            name, train.components.get(name, float("nan")),
+            name,
+            train.components.get(name, float("nan")),
             val.components.get(name, float("nan")),
         )
 
@@ -229,12 +244,17 @@ def run(
         else:
             for _ in range(start_epoch):
                 scheduler.step()
-            log.warning("checkpoint carried no scheduler state; fast-forwarded %d step(s)",
-                        start_epoch)
+            log.warning(
+                "checkpoint carried no scheduler state; fast-forwarded %d step(s)", start_epoch
+            )
 
-        log.info("resumed from %s at epoch %d (best_psnr=%.2f, lr=%.2e)",
-                 resume_from, start_epoch, best_psnr,
-                 optimizer.param_groups[0]["lr"])
+        log.info(
+            "resumed from %s at epoch %d (best_psnr=%.2f, lr=%.2e)",
+            resume_from,
+            start_epoch,
+            best_psnr,
+            optimizer.param_groups[0]["lr"],
+        )
         if payload.get("extra", {}).get("config_hash") not in (None, config_hash(config)):
             log.warning(
                 "checkpoint was written with a different config than the one loaded; "
@@ -279,8 +299,13 @@ def run(
                 sampler.set_epoch(epoch)
 
         train_result = train_one_epoch(
-            model, train_loader, criterion, optimizer, device,
-            scaler=scaler, grad_clip=1.0,
+            model,
+            train_loader,
+            criterion,
+            optimizer,
+            device,
+            scaler=scaler,
+            grad_clip=1.0,
         )
         val_result = validate(model, val_loader, criterion, device)
         lr = optimizer.param_groups[0]["lr"]
@@ -302,11 +327,25 @@ def run(
 
         # last.pt must carry the updated best, or resuming from it would reset the
         # high-water mark and let the next epoch overwrite a better best.pt.
-        save_checkpoint(ckpt_dir / "last.pt", model=model, optimizer=optimizer,
-                        epoch=epoch, best_metric=best_psnr, config=config, extra=extra)
+        save_checkpoint(
+            ckpt_dir / "last.pt",
+            model=model,
+            optimizer=optimizer,
+            epoch=epoch,
+            best_metric=best_psnr,
+            config=config,
+            extra=extra,
+        )
         if improved:
-            save_checkpoint(best_path, model=model, optimizer=optimizer, epoch=epoch,
-                            best_metric=best_psnr, config=config, extra=extra)
+            save_checkpoint(
+                best_path,
+                model=model,
+                optimizer=optimizer,
+                epoch=epoch,
+                best_metric=best_psnr,
+                config=config,
+                extra=extra,
+            )
             log.info("    new best val_psnr=%.2f -> %s", best_psnr, best_path)
 
     log.info("done. best checkpoint: %s (val_psnr=%.2f)", best_path, best_psnr)
@@ -339,23 +378,33 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "--config", type=Path, default=REPO_ROOT / "configs" / "train.yaml",
+        "--config",
+        type=Path,
+        default=REPO_ROOT / "configs" / "train.yaml",
         help="Training plan YAML (default: configs/train.yaml). Supplies the split "
-             "sources, loader settings, model/loss hyperparameters and LR schedule.",
+        "sources, loader settings, model/loss hyperparameters and LR schedule.",
     )
     parser.add_argument(
-        "--epochs", type=int, default=None,
+        "--epochs",
+        type=int,
+        default=None,
         help="Override the config's epoch count. Useful for a one-epoch smoke test.",
     )
     parser.add_argument(
-        "--device", default="auto", help="auto (default), cpu, or cuda.",
+        "--device",
+        default="auto",
+        help="auto (default), cpu, or cuda.",
     )
     parser.add_argument(
-        "--resume-from", type=Path, default=None,
+        "--resume-from",
+        type=Path,
+        default=None,
         help="Checkpoint to restore model and optimizer state from before training.",
     )
     parser.add_argument(
-        "--limit-batches", type=int, default=None,
+        "--limit-batches",
+        type=int,
+        default=None,
         help="Process at most N batches per epoch. For smoke tests, not real runs.",
     )
     return parser.parse_args(argv)
@@ -371,8 +420,13 @@ def main(argv: list[str] | None = None) -> int:
 
     config = load_pretrain_config(args.config)
     try:
-        run(config, epochs=args.epochs, device_name=args.device,
-            resume_from=args.resume_from, limit_batches=args.limit_batches)
+        run(
+            config,
+            epochs=args.epochs,
+            device_name=args.device,
+            resume_from=args.resume_from,
+            limit_batches=args.limit_batches,
+        )
     except RuntimeError as exc:
         log.error("%s", exc)
         return 1
@@ -384,5 +438,4 @@ if __name__ == "__main__":
 
 
 # Re-exported for tests and callers that want the pieces rather than the CLI.
-__all__ = ["CsvLogger", "config_hash", "loss_component_names", "main",
-           "resolve_device", "run"]
+__all__ = ["CsvLogger", "config_hash", "loss_component_names", "main", "resolve_device", "run"]

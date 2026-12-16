@@ -39,18 +39,29 @@ def frame_finite(stamp: datetime, cache: Path) -> float:
 
 
 def per_sample(report: dict) -> dict[tuple[str, str], float]:
-    return {(s["timestamp"], s["method"]): s["metrics"].get("mae")
-            for s in report["samples"]}
+    return {(s["timestamp"], s["method"]): s["metrics"].get("mae") for s in report["samples"]}
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--original", type=Path, default=Path("reports"),
-                    help="Directory with the first run's test_clean_*.json.")
-    ap.add_argument("--fixed", type=Path, default=Path("reports/test_fixed"),
-                    help="Directory with the protocol-corrected re-score.")
-    ap.add_argument("--cache", type=Path, default=Path("cache/goes19"),
-                    help="Frame cache, to measure each frame's finite fraction.")
+    ap.add_argument(
+        "--original",
+        type=Path,
+        default=Path("reports"),
+        help="Directory with the first run's test_clean_*.json.",
+    )
+    ap.add_argument(
+        "--fixed",
+        type=Path,
+        default=Path("reports/test_fixed"),
+        help="Directory with the protocol-corrected re-score.",
+    )
+    ap.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("cache/goes19"),
+        help="Frame cache, to measure each frame's finite fraction.",
+    )
     args = ap.parse_args()
     with contextlib.suppress(Exception):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -58,9 +69,14 @@ def main() -> int:
     void = incomplete = False
     for seed in (1337, 2024, 7):
         with open(f"experiments/manifests/final_split_v1_s{seed}.csv", encoding="utf-8") as fh:
-            stamps = {datetime.fromisoformat(r["t1"]): (datetime.fromisoformat(r["t0"]),
-                                                        datetime.fromisoformat(r["t2"]))
-                      for r in csv.DictReader(fh) if r["split"] == "test"}
+            stamps = {
+                datetime.fromisoformat(r["t1"]): (
+                    datetime.fromisoformat(r["t0"]),
+                    datetime.fromisoformat(r["t2"]),
+                )
+                for r in csv.DictReader(fh)
+                if r["split"] == "test"
+            }
         for arm in ("classical", "raft"):
             name = f"test_clean_{arm}_s{seed}.json"
             orig_p, fix_p = args.original / name, args.fixed / name
@@ -93,11 +109,15 @@ def main() -> int:
 
             ok = clean_dev < TOLERANCE_K and base_dev == 0.0
             void |= not ok
-            print(f"{name}: {n_clean} clean triplets, max |dMAE| {clean_dev:.2e} K; "
-                  f"baselines max |dMAE| {base_dev:.2e} K -> {'ok' if ok else 'VOID'}")
+            print(
+                f"{name}: {n_clean} clean triplets, max |dMAE| {clean_dev:.2e} K; "
+                f"baselines max |dMAE| {base_dev:.2e} K -> {'ok' if ok else 'VOID'}"
+            )
             for ts, finite, mae_o, mae_f in degraded:
-                print(f"    degraded {ts}  min finite {finite:.2f}  "
-                      f"model MAE {mae_o:.3f} -> {mae_f:.3f} K")
+                print(
+                    f"    degraded {ts}  min finite {finite:.2f}  "
+                    f"model MAE {mae_o:.3f} -> {mae_f:.3f} K"
+                )
 
     # Three outcomes, never two: a run with nothing to compare must not read as VALID.
     if void:

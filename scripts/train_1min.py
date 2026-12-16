@@ -19,7 +19,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import torch
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader
 
 from sattsr.cli import _cached_refs, _train_val, training_provenance
 from sattsr.config import load_config
@@ -42,21 +42,21 @@ def resolve_device(name: str) -> torch.device:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--config", default=str(CONFIG), type=Path)
     ap.add_argument("--seed", type=int, default=1337)
-    ap.add_argument("--epochs", type=int, default=None,
-                    help="Override config epoch count")
+    ap.add_argument("--epochs", type=int, default=None, help="Override config epoch count")
     ap.add_argument("--batch-size", type=int, default=None)
     ap.add_argument("--device", default="auto")
     ap.add_argument("--num-workers", type=int, default=4)
-    ap.add_argument("--smoke", action="store_true",
-                    help="1 epoch, 4 triplets, for CI smoke test")
+    ap.add_argument("--smoke", action="store_true", help="1 epoch, 4 triplets, for CI smoke test")
     args = ap.parse_args()
 
-    logging.basicConfig(level=logging.INFO,
-                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
 
     cfg = load_config(args.config)
     cfg.train.seed = args.seed
@@ -90,8 +90,11 @@ def main() -> None:
 
     def make_ds(items, augment: bool) -> TripletDataset:
         return TripletDataset(
-            items, cfg.data.normalization, cfg.train.tile_size,
-            augment=augment, seed=cfg.train.seed,
+            items,
+            cfg.data.normalization,
+            cfg.train.tile_size,
+            augment=augment,
+            seed=cfg.train.seed,
             with_flow=cfg.model.flow_source == "classical",
         )
 
@@ -99,22 +102,27 @@ def main() -> None:
     val_ds = make_ds(val_triplets, augment=False)
 
     common = {"num_workers": cfg.train.num_workers, "pin_memory": False}
-    train_loader = DataLoader(train_ds, batch_size=cfg.train.batch_size,
-                              shuffle=True, **common)
-    val_loader = DataLoader(val_ds, batch_size=cfg.train.batch_size,
-                            shuffle=False, **common)
+    train_loader = DataLoader(train_ds, batch_size=cfg.train.batch_size, shuffle=True, **common)
+    val_loader = DataLoader(val_ds, batch_size=cfg.train.batch_size, shuffle=False, **common)
 
     model = build_model(cfg.model)
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=cfg.train.lr, weight_decay=cfg.train.weight_decay
     )
 
-    best = fit(model, train_loader, val_loader, CompositeLoss(cfg.loss),
-               optimizer, dev,
-               epochs=cfg.train.epochs,
-               checkpoint_dir=cfg.train.checkpoint_dir,
-               amp=cfg.train.amp and not args.smoke,
-               config=cfg, extra=training_provenance(cfg))
+    best = fit(
+        model,
+        train_loader,
+        val_loader,
+        CompositeLoss(cfg.loss),
+        optimizer,
+        dev,
+        epochs=cfg.train.epochs,
+        checkpoint_dir=cfg.train.checkpoint_dir,
+        amp=cfg.train.amp and not args.smoke,
+        config=cfg,
+        extra=training_provenance(cfg),
+    )
     print(f"best checkpoint: {best}")
 
 

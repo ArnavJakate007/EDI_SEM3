@@ -129,9 +129,7 @@ class MSSSIM(nn.Module):
 class MSSSIMLoss(nn.Module):
     """1 - MS-SSIM, so lower is better."""
 
-    def __init__(
-        self, window_size: int = 11, sigma: float = 1.5, data_range: float = 1.0
-    ) -> None:
+    def __init__(self, window_size: int = 11, sigma: float = 1.5, data_range: float = 1.0) -> None:
         super().__init__()
         self.ms_ssim = MSSSIM(window_size, sigma, data_range)
 

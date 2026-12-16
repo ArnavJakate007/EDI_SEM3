@@ -74,40 +74,82 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--start", required=True, type=date.fromisoformat,
-                        help="First UTC date to fetch (YYYY-MM-DD).")
-    parser.add_argument("--end", required=True, type=date.fromisoformat,
-                        help="Last UTC date to fetch, inclusive (YYYY-MM-DD).")
     parser.add_argument(
-        "--source", choices=("aws", "jaxa"), default="aws",
-        help="aws = anonymous NOAA mirror, AHI-L2-FLDK-ISatSS tiled NetCDF (default). "
-             "jaxa = P-Tree gridded NC_H08_* over FTP, needs HIMAWARI_USER/PASS.",
+        "--start",
+        required=True,
+        type=date.fromisoformat,
+        help="First UTC date to fetch (YYYY-MM-DD).",
     )
-    parser.add_argument("--out-dir", type=Path,
-                        default=REPO_ROOT / "data" / "raw" / "himawari8",
-                        help="Destination directory (default: data/raw/himawari8).")
-    parser.add_argument("--hours", type=parse_hours, default="0-23",
-                        help="UTC hours as a range '0-5' or list '0,6,12'. Default all.")
-    parser.add_argument("--every", type=int, default=1,
-                        help="Keep every Nth 10-minute SLOT, not every Nth tile "
-                             "(AWS source only). Default 1.")
-    parser.add_argument("--max-slots", type=int, default=None,
-                        help="Stop after this many 10-minute slots per day. Each slot "
-                             "is one frame (76 tiles, ~30 MB). Use this, not "
-                             "--max-files, to fetch a few complete frames.")
-    parser.add_argument("--channel", type=int, default=13,
-                        help="AHI channel to fetch (AWS/ISatSS only). Default 13 "
-                             "(10.4 um thermal IR).")
-    parser.add_argument("--max-files", type=int, default=None,
-                        help="Stop after this many files per day (quick smoke test).")
-    parser.add_argument("--satellite", choices=sorted(HIMAWARI_BUCKETS), default="himawari8",
-                        help="Which spacecraft's AWS bucket to use (aws source only).")
-    parser.add_argument("--jobs", type=int, default=12,
-                        help="Concurrent download threads (AWS source). A scan is 76+ "
-                             "small tiles and each request is latency-bound, so this "
-                             "is the main throughput lever. Default 12.")
-    parser.add_argument("--product", default=HIMAWARI_DEFAULT_PRODUCT,
-                        help=f"AWS product prefix (default: {HIMAWARI_DEFAULT_PRODUCT}).")
+    parser.add_argument(
+        "--end",
+        required=True,
+        type=date.fromisoformat,
+        help="Last UTC date to fetch, inclusive (YYYY-MM-DD).",
+    )
+    parser.add_argument(
+        "--source",
+        choices=("aws", "jaxa"),
+        default="aws",
+        help="aws = anonymous NOAA mirror, AHI-L2-FLDK-ISatSS tiled NetCDF (default). "
+        "jaxa = P-Tree gridded NC_H08_* over FTP, needs HIMAWARI_USER/PASS.",
+    )
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=REPO_ROOT / "data" / "raw" / "himawari8",
+        help="Destination directory (default: data/raw/himawari8).",
+    )
+    parser.add_argument(
+        "--hours",
+        type=parse_hours,
+        default="0-23",
+        help="UTC hours as a range '0-5' or list '0,6,12'. Default all.",
+    )
+    parser.add_argument(
+        "--every",
+        type=int,
+        default=1,
+        help="Keep every Nth 10-minute SLOT, not every Nth tile (AWS source only). Default 1.",
+    )
+    parser.add_argument(
+        "--max-slots",
+        type=int,
+        default=None,
+        help="Stop after this many 10-minute slots per day. Each slot "
+        "is one frame (76 tiles, ~30 MB). Use this, not "
+        "--max-files, to fetch a few complete frames.",
+    )
+    parser.add_argument(
+        "--channel",
+        type=int,
+        default=13,
+        help="AHI channel to fetch (AWS/ISatSS only). Default 13 (10.4 um thermal IR).",
+    )
+    parser.add_argument(
+        "--max-files",
+        type=int,
+        default=None,
+        help="Stop after this many files per day (quick smoke test).",
+    )
+    parser.add_argument(
+        "--satellite",
+        choices=sorted(HIMAWARI_BUCKETS),
+        default="himawari8",
+        help="Which spacecraft's AWS bucket to use (aws source only).",
+    )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=12,
+        help="Concurrent download threads (AWS source). A scan is 76+ "
+        "small tiles and each request is latency-bound, so this "
+        "is the main throughput lever. Default 12.",
+    )
+    parser.add_argument(
+        "--product",
+        default=HIMAWARI_DEFAULT_PRODUCT,
+        help=f"AWS product prefix (default: {HIMAWARI_DEFAULT_PRODUCT}).",
+    )
     return parser.parse_args(argv)
 
 
@@ -129,7 +171,8 @@ def main(argv: list[str] | None = None) -> int:
             "  or re-run with --source aws to use the anonymous NOAA mirror -- but note\n"
             "  the reader caveat above.\n"
             "NEEDS YOUR INPUT: nothing was downloaded.",
-            USER_ENV, PASS_ENV,
+            USER_ENV,
+            PASS_ENV,
         )
         return 2
 
@@ -137,16 +180,26 @@ def main(argv: list[str] | None = None) -> int:
     for day in days:
         if args.source == "jaxa":
             stats = fetch_himawari_b13_ptree(
-                args.out_dir, day=day, hours=args.hours,
-                user=user, password=password,
-                max_files=args.max_files, progress=True,
+                args.out_dir,
+                day=day,
+                hours=args.hours,
+                user=user,
+                password=password,
+                max_files=args.max_files,
+                progress=True,
             )
         else:
             stats = fetch_himawari_b13_aws(
-                args.out_dir, day=day, hours=args.hours,
-                bucket=HIMAWARI_BUCKETS[args.satellite], product=args.product,
-                channel=args.channel, max_files=args.max_files,
-                max_slots=args.max_slots, every=args.every, progress=True,
+                args.out_dir,
+                day=day,
+                hours=args.hours,
+                bucket=HIMAWARI_BUCKETS[args.satellite],
+                product=args.product,
+                channel=args.channel,
+                max_files=args.max_files,
+                max_slots=args.max_slots,
+                every=args.every,
+                progress=True,
                 jobs=args.jobs,
             )
         total.found += stats.found

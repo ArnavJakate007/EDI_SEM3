@@ -48,16 +48,32 @@ def write_arm_config(base: Path, *, seed: int, order: str, out_dir: Path, tmp: P
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--seeds", type=int, nargs="+", default=[1337, 2024, 7],
-                    help="Seeds to run. The seed sets both weight init and the split.")
-    ap.add_argument("--order", default="stratified",
-                    choices=["stratified", "chronological"],
-                    help="Split order; chronological is the robustness variant.")
-    ap.add_argument("--arms", nargs="+", default=list(ARMS), choices=list(ARMS),
-                    help="Which flow sources to train. Both, for a paired comparison.")
+    ap.add_argument(
+        "--seeds",
+        type=int,
+        nargs="+",
+        default=[1337, 2024, 7],
+        help="Seeds to run. The seed sets both weight init and the split.",
+    )
+    ap.add_argument(
+        "--order",
+        default="stratified",
+        choices=["stratified", "chronological"],
+        help="Split order; chronological is the robustness variant.",
+    )
+    ap.add_argument(
+        "--arms",
+        nargs="+",
+        default=list(ARMS),
+        choices=list(ARMS),
+        help="Which flow sources to train. Both, for a paired comparison.",
+    )
     ap.add_argument("--tag", default="clean", help="Prefix for the checkpoint directory.")
-    ap.add_argument("--dry-run", action="store_true",
-                    help="List the runs and their checkpoint directories, then stop.")
+    ap.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="List the runs and their checkpoint directories, then stop.",
+    )
     args = ap.parse_args()
 
     suffix = "" if args.order == "stratified" else f"_{args.order[:5]}"
@@ -75,24 +91,36 @@ def main() -> int:
     log: list[dict] = []
     for i, (arm, seed, out) in enumerate(runs, 1):
         cfg_path = write_arm_config(
-            Path(ARMS[arm]), seed=seed, order=args.order, out_dir=out,
+            Path(ARMS[arm]),
+            seed=seed,
+            order=args.order,
+            out_dir=out,
             tmp=Path(f"experiments/configs/{out.name}.yaml"),
         )
         print(f"\n[{i}/{len(runs)}] {arm} seed {seed} -> {out}", flush=True)
         started = time.time()
         done = subprocess.run(
             [sys.executable, "-m", "sattsr.cli", "train", "-c", str(cfg_path)],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
         )
         tail = (done.stdout or done.stderr).strip().splitlines()[-1:] or [""]
-        print(f"      {done.returncode and 'FAILED' or 'ok'} "
-              f"in {(time.time() - started) / 60:.1f} min: {tail[0][:120]}", flush=True)
-        log.append({
-            "arm": arm, "seed": seed, "order": args.order,
-            "checkpoint_dir": str(out), "config": str(cfg_path),
-            "returncode": done.returncode,
-            "minutes": round((time.time() - started) / 60, 2),
-        })
+        print(
+            f"      {done.returncode and 'FAILED' or 'ok'} "
+            f"in {(time.time() - started) / 60:.1f} min: {tail[0][:120]}",
+            flush=True,
+        )
+        log.append(
+            {
+                "arm": arm,
+                "seed": seed,
+                "order": args.order,
+                "checkpoint_dir": str(out),
+                "config": str(cfg_path),
+                "returncode": done.returncode,
+                "minutes": round((time.time() - started) / 60, 2),
+            }
+        )
         Path("experiments/sweep_flow_source.json").write_text(
             json.dumps(log, indent=2), encoding="utf-8"
         )

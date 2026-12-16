@@ -16,10 +16,10 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
+from sattsr.cli import _train_val, training_provenance
 from sattsr.config import load_config
 from sattsr.data.dataset import TripletDataset
 from sattsr.data.index import build_index, prepare_cache, save_index
-from sattsr.cli import _train_val, training_provenance
 from sattsr.data.triplets import build_triplets
 from sattsr.geo.grid import TargetGrid
 from sattsr.io.registry import get_reader
@@ -35,31 +35,43 @@ def main() -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "--config", default="configs/goes19.yaml",
+        "--config",
+        default="configs/goes19.yaml",
         help="Sensor config YAML (default: configs/goes19.yaml).",
     )
     parser.add_argument(
-        "--epochs", type=int, default=None,
+        "--epochs",
+        type=int,
+        default=None,
         help="Override the config's epoch count.",
     )
     parser.add_argument(
-        "--batch-size", type=int, default=None,
+        "--batch-size",
+        type=int,
+        default=None,
         help="Override the config's batch size.",
     )
     parser.add_argument(
-        "--tile-size", type=int, default=None,
+        "--tile-size",
+        type=int,
+        default=None,
         help="Override the training tile edge length in pixels. Must be a multiple "
-             "of the model's coarsest scale.",
+        "of the model's coarsest scale.",
     )
     parser.add_argument(
-        "--device", default="auto", help="auto (default), cpu, or cuda.",
+        "--device",
+        default="auto",
+        help="auto (default), cpu, or cuda.",
     )
     parser.add_argument(
-        "--num-workers", type=int, default=4,
+        "--num-workers",
+        type=int,
+        default=4,
         help="DataLoader worker processes (default 4).",
     )
     parser.add_argument(
-        "--skip-prepare", action="store_true",
+        "--skip-prepare",
+        action="store_true",
         help="Assume the cache is already built and go straight to training.",
     )
     args = parser.parse_args()
@@ -78,8 +90,7 @@ def main() -> int:
     cfg.train.num_workers = args.num_workers
 
     device = torch.device(
-        ("cuda" if torch.cuda.is_available() else "cpu") if args.device == "auto"
-        else args.device
+        ("cuda" if torch.cuda.is_available() else "cpu") if args.device == "auto" else args.device
     )
     log.info("device=%s", device)
     seed_everything(cfg.train.seed)
@@ -93,8 +104,7 @@ def main() -> int:
         from sattsr.data.index import cache_path_for
 
         refs = [
-            type(r)(r.timestamp, cache_path_for(cfg.data.cache_root, r), r.sensor)
-            for r in refs
+            type(r)(r.timestamp, cache_path_for(cfg.data.cache_root, r), r.sensor) for r in refs
         ]
         refs = [r for r in refs if r.path.exists()]
     else:
@@ -119,16 +129,28 @@ def main() -> int:
 
     def make(items, augment):
         return TripletDataset(
-            items, cfg.data.normalization, cfg.train.tile_size,
-            augment=augment, seed=cfg.train.seed,
+            items,
+            cfg.data.normalization,
+            cfg.train.tile_size,
+            augment=augment,
+            seed=cfg.train.seed,
         )
 
-    common = {"num_workers": cfg.train.num_workers, "pin_memory": device.type == "cuda",
-              "persistent_workers": cfg.train.num_workers > 0}
-    train_loader = DataLoader(make(train_t, True), batch_size=cfg.train.batch_size,
-                              shuffle=True, drop_last=False, **common)
-    val_loader = DataLoader(make(val_t, False), batch_size=cfg.train.batch_size,
-                            shuffle=False, **common)
+    common = {
+        "num_workers": cfg.train.num_workers,
+        "pin_memory": device.type == "cuda",
+        "persistent_workers": cfg.train.num_workers > 0,
+    }
+    train_loader = DataLoader(
+        make(train_t, True),
+        batch_size=cfg.train.batch_size,
+        shuffle=True,
+        drop_last=False,
+        **common,
+    )
+    val_loader = DataLoader(
+        make(val_t, False), batch_size=cfg.train.batch_size, shuffle=False, **common
+    )
 
     model = build_model(cfg.model)
     n_params = sum(p.numel() for p in model.parameters())
@@ -142,10 +164,15 @@ def main() -> int:
     history: list[dict[str, float]] = []
 
     def on_epoch(epoch, tr, va):
-        history.append({
-            "epoch": epoch, "train_loss": tr.loss, "train_psnr": tr.psnr,
-            "val_loss": va.loss, "val_psnr": va.psnr,
-        })
+        history.append(
+            {
+                "epoch": epoch,
+                "train_loss": tr.loss,
+                "train_psnr": tr.psnr,
+                "val_loss": va.loss,
+                "val_psnr": va.psnr,
+            }
+        )
         Path(cfg.train.checkpoint_dir).mkdir(parents=True, exist_ok=True)
         (Path(cfg.train.checkpoint_dir) / "history.json").write_text(
             json.dumps(history, indent=2), encoding="utf-8"
@@ -158,9 +185,18 @@ def main() -> int:
         )
 
     best = fit(
-        model, train_loader, val_loader, CompositeLoss(cfg.loss), optimizer, device,
-        epochs=cfg.train.epochs, checkpoint_dir=cfg.train.checkpoint_dir,
-        amp=cfg.train.amp, config=cfg, scheduler=scheduler, on_epoch=on_epoch,
+        model,
+        train_loader,
+        val_loader,
+        CompositeLoss(cfg.loss),
+        optimizer,
+        device,
+        epochs=cfg.train.epochs,
+        checkpoint_dir=cfg.train.checkpoint_dir,
+        amp=cfg.train.amp,
+        config=cfg,
+        scheduler=scheduler,
+        on_epoch=on_epoch,
         extra=training_provenance(cfg),
     )
     best_psnr = max((h["val_psnr"] for h in history), default=float("nan"))

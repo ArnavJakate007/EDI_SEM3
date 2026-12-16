@@ -55,45 +55,65 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
-        "--start", required=True, type=date.fromisoformat,
+        "--start",
+        required=True,
+        type=date.fromisoformat,
         help="First UTC date to fetch, ISO format (YYYY-MM-DD).",
     )
     parser.add_argument(
-        "--end", required=True, type=date.fromisoformat,
+        "--end",
+        required=True,
+        type=date.fromisoformat,
         help="Last UTC date to fetch, inclusive, ISO format (YYYY-MM-DD).",
     )
     parser.add_argument(
-        "--out-dir", type=Path, default=REPO_ROOT / "data" / "raw" / "goes19",
+        "--out-dir",
+        type=Path,
+        default=REPO_ROOT / "data" / "raw" / "goes19",
         help="Destination directory (default: data/raw/goes19).",
     )
     parser.add_argument(
-        "--hours", type=parse_hours, default="0-23",
+        "--hours",
+        type=parse_hours,
+        default="0-23",
         help="UTC hours to fetch, as a range '16-23' or a list '0,6,12'. Default all.",
     )
     parser.add_argument(
-        "--every", type=int, default=1,
+        "--every",
+        type=int,
+        default=1,
         help="Keep every Nth file. ABI full-disc is 10-minutely, so 3 gives the "
-             "30-minute cadence this project targets. Default 1 (keep all).",
+        "30-minute cadence this project targets. Default 1 (keep all).",
     )
     parser.add_argument(
-        "--max-files", type=int, default=None,
+        "--max-files",
+        type=int,
+        default=None,
         help="Stop after this many files per day. Useful for a quick smoke test.",
     )
     parser.add_argument(
-        "--bucket", default=DEFAULT_BUCKET, help=f"S3 bucket (default: {DEFAULT_BUCKET}).",
+        "--bucket",
+        default=DEFAULT_BUCKET,
+        help=f"S3 bucket (default: {DEFAULT_BUCKET}).",
     )
     parser.add_argument(
-        "--product", default=DEFAULT_PRODUCT,
+        "--product",
+        default=DEFAULT_PRODUCT,
         help=f"ABI product level (default: {DEFAULT_PRODUCT}). Use ABI-L2-CMIPF for "
-             "the L2 cloud-and-moisture product; the reader handles both Rad and CMI.",
+        "the L2 cloud-and-moisture product; the reader handles both Rad and CMI.",
     )
     parser.add_argument(
-        "--retries", type=int, default=3, help="Attempts per file (default 3).",
+        "--retries",
+        type=int,
+        default=3,
+        help="Attempts per file (default 3).",
     )
     parser.add_argument(
-        "--jobs", type=int, default=8,
+        "--jobs",
+        type=int,
+        default=8,
         help="Concurrent download threads. The workload is latency-bound, so "
-             "this scales well past the core count. Default 8.",
+        "this scales well past the core count. Default 8.",
     )
     parser.add_argument("--dry-run", action="store_true", help="List keys, download nothing.")
     return parser.parse_args(argv)
@@ -113,9 +133,9 @@ def main(argv: list[str] | None = None) -> int:
     total = DownloadStats()
 
     for day in days:
-        keys = list_goes_keys(
-            day, args.hours, bucket=args.bucket, product=args.product, fs=fs
-        )[:: args.every]
+        keys = list_goes_keys(day, args.hours, bucket=args.bucket, product=args.product, fs=fs)[
+            :: args.every
+        ]
         if args.max_files is not None:
             keys = keys[: args.max_files]
 
@@ -125,8 +145,13 @@ def main(argv: list[str] | None = None) -> int:
             continue
 
         stats = download_keys(
-            fs, keys, args.out_dir, progress=True,
-            label=f"GOES {day}", attempts=args.retries, jobs=args.jobs,
+            fs,
+            keys,
+            args.out_dir,
+            progress=True,
+            label=f"GOES {day}",
+            attempts=args.retries,
+            jobs=args.jobs,
         )
         stats.log_summary(f"GOES-19 {day}")
         total.found += stats.found

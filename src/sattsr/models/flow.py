@@ -10,7 +10,6 @@ from torch import Tensor, nn
 from sattsr.config import ModelConfig
 from sattsr.models.blocks import ResBlock, backwarp, conv_block
 
-
 #: Below this spread the pair carries no usable structure, and stretching it to the
 #: full byte range would amplify sensor noise into spurious motion.
 _MIN_CONTRAST = 1e-3
@@ -34,7 +33,7 @@ def classical_flow_pair(
     reports that PWC-Net and FlowNet "did not work in weather observation satellites",
     and this project's own Farneback baseline outscores its RAFT-lite model.
     """
-    from sattsr.eval.motion import farneback_flow      # local: avoids an import cycle
+    from sattsr.eval.motion import farneback_flow  # local: avoids an import cycle
 
     if data_range is None:
         finite = [a[np.isfinite(a)] for a in (np.asarray(i0), np.asarray(i2))]

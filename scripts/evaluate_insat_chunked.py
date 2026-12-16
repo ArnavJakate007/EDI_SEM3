@@ -23,7 +23,7 @@ import argparse
 import json
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sattsr.cli import (
@@ -62,13 +62,18 @@ def _worker(args: argparse.Namespace) -> int:
     chunk = triplets[args.start : args.start + args.count]
     methods = args.methods.split(",")
     results = evaluate_triplets(
-        model, chunk, device=dev, norm=cfg.data.normalization,
-        tile_size=cfg.train.tile_size, tile_overlap=cfg.train.tile_overlap,
-        methods=methods, progress=False,
+        model,
+        chunk,
+        device=dev,
+        norm=cfg.data.normalization,
+        tile_size=cfg.train.tile_size,
+        tile_overlap=cfg.train.tile_overlap,
+        methods=methods,
+        progress=False,
     )
     payload = [
         {
-            "timestamp": r.timestamp.astimezone(timezone.utc).isoformat(),
+            "timestamp": r.timestamp.astimezone(UTC).isoformat(),
             "category": r.category.value,
             "method": r.method,
             "metrics": r.metrics,
@@ -96,20 +101,33 @@ def _load_chunk(path: Path) -> list[SampleResult]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--config", type=Path, required=True,
-                    help="experiment YAML, e.g. configs/insat_v4.yaml")
-    ap.add_argument("--checkpoint", type=Path, required=True,
-                    help="model checkpoint to score (best.pt)")
-    ap.add_argument("--out", type=Path, required=True,
-                    help="merged report JSON; per-chunk partials are written beside it")
-    ap.add_argument("--split", default="test",
-                    help="split to score (default: test)")
-    ap.add_argument("--device", default="auto",
-                    help="torch device: auto, cpu or cuda (default: auto)")
-    ap.add_argument("--chunk-size", type=int, default=150,
-                    help="triplets per fresh worker process (default: 150)")
-    ap.add_argument("--methods", default=",".join(DEFAULT_METHODS),
-                    help="comma-separated methods to score (default: %(default)s)")
+    ap.add_argument(
+        "--config", type=Path, required=True, help="experiment YAML, e.g. configs/insat_v4.yaml"
+    )
+    ap.add_argument(
+        "--checkpoint", type=Path, required=True, help="model checkpoint to score (best.pt)"
+    )
+    ap.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="merged report JSON; per-chunk partials are written beside it",
+    )
+    ap.add_argument("--split", default="test", help="split to score (default: test)")
+    ap.add_argument(
+        "--device", default="auto", help="torch device: auto, cpu or cuda (default: auto)"
+    )
+    ap.add_argument(
+        "--chunk-size",
+        type=int,
+        default=150,
+        help="triplets per fresh worker process (default: 150)",
+    )
+    ap.add_argument(
+        "--methods",
+        default=",".join(DEFAULT_METHODS),
+        help="comma-separated methods to score (default: %(default)s)",
+    )
     # Internal: invoked by this same script, as a fresh subprocess, to score one chunk.
     ap.add_argument("--_worker", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--start", type=int, help=argparse.SUPPRESS)
@@ -132,17 +150,38 @@ def main() -> int:
         if chunk_out.exists():
             print(f"[{i}/{len(starts)}] {chunk_out.name} already scored, skipping")
             continue
-        print(f"[{i}/{len(starts)}] scoring triplets[{start}:{start + count}] "
-              f"-> {chunk_out.name}", flush=True)
-        proc = subprocess.run([
-            sys.executable, __file__, "--_worker",
-            "--config", str(args.config), "--checkpoint", str(args.checkpoint),
-            "--split", args.split, "--device", args.device, "--methods", args.methods,
-            "--start", str(start), "--count", str(count), "--chunk-out", str(chunk_out),
-        ])
+        print(
+            f"[{i}/{len(starts)}] scoring triplets[{start}:{start + count}] -> {chunk_out.name}",
+            flush=True,
+        )
+        proc = subprocess.run(
+            [
+                sys.executable,
+                __file__,
+                "--_worker",
+                "--config",
+                str(args.config),
+                "--checkpoint",
+                str(args.checkpoint),
+                "--split",
+                args.split,
+                "--device",
+                args.device,
+                "--methods",
+                args.methods,
+                "--start",
+                str(start),
+                "--count",
+                str(count),
+                "--chunk-out",
+                str(chunk_out),
+            ]
+        )
         if proc.returncode != 0:
-            print(f"chunk starting at {start} failed (exit {proc.returncode}); "
-                  "re-run this same command to retry just this chunk")
+            print(
+                f"chunk starting at {start} failed (exit {proc.returncode}); "
+                "re-run this same command to retry just this chunk"
+            )
             return 1
 
     results: list[SampleResult] = []
@@ -150,12 +189,16 @@ def main() -> int:
         results.extend(_load_chunk(chunk_dir / f"{start:06d}.json"))
 
     report = write_report(
-        args.out, results, run_id=args.out.parent.name,
+        args.out,
+        results,
+        run_id=args.out.parent.name,
         config_summary={
             "sensor": cfg.data.sensor,
             "checkpoint": str(args.checkpoint),
             "provenance": evaluation_provenance(
-                cfg, checkpoint=args.checkpoint, split=args.split,
+                cfg,
+                checkpoint=args.checkpoint,
+                split=args.split,
                 n_scored=len({r.timestamp for r in results}),
                 n_available=n,
             ),

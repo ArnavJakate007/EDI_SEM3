@@ -6,7 +6,7 @@ import json
 import logging
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -43,7 +43,7 @@ def save_index(refs: Sequence[FrameRef], path: str | Path) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     payload = [
         {
-            "timestamp": r.timestamp.astimezone(timezone.utc).isoformat(),
+            "timestamp": r.timestamp.astimezone(UTC).isoformat(),
             "path": str(r.path),
             "sensor": r.sensor,
         }
@@ -57,8 +57,7 @@ def load_index(path: str | Path) -> list[FrameRef]:
     """Read an index written by `save_index`."""
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
     return [
-        FrameRef(datetime.fromisoformat(e["timestamp"]), Path(e["path"]), e["sensor"])
-        for e in raw
+        FrameRef(datetime.fromisoformat(e["timestamp"]), Path(e["path"]), e["sensor"]) for e in raw
     ]
 
 
@@ -68,7 +67,7 @@ def cache_path_for(cache_root: str | Path, ref: FrameRef) -> Path:
     A `cache_root` that already ends in the sensor name -- as `configs/goes19.yaml`
     does with `cache/goes19` -- keeps that segment rather than gaining a second one.
     """
-    ts = ref.timestamp.astimezone(timezone.utc)
+    ts = ref.timestamp.astimezone(UTC)
     root = Path(cache_root)
     if root.name != ref.sensor:
         root = root / ref.sensor
@@ -127,7 +126,7 @@ def timestamp_from_cache_path(path: str | Path) -> datetime:
         stamp = datetime.strptime(f"{p.parent.name}{p.stem}", "%Y%m%d%H%M%S")
     except ValueError as exc:
         raise ValueError(f"not a cache frame path: {p}") from exc
-    return stamp.replace(tzinfo=timezone.utc)
+    return stamp.replace(tzinfo=UTC)
 
 
 def scan_cache(cache_root: str | Path, sensor: str) -> list[FrameRef]:

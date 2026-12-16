@@ -6,7 +6,7 @@ import bisect
 import random
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
 from sattsr.data.index import FrameRef
 
@@ -70,9 +70,8 @@ def build_triplets(
             continue
         t1 = ordered[mid]
         t2 = ordered[end]
-        deviation = (
-            abs((t1.timestamp - step - ref.timestamp).total_seconds())
-            + abs((t2.timestamp - (t1.timestamp + step)).total_seconds())
+        deviation = abs((t1.timestamp - step - ref.timestamp).total_seconds()) + abs(
+            (t2.timestamp - (t1.timestamp + step)).total_seconds()
         )
         best = by_target.get(t1.timestamp)
         if best is None or deviation < best[0]:
@@ -150,9 +149,7 @@ def span_bucket(span: timedelta, *, minutes: float = 1.0) -> timedelta:
     return timedelta(seconds=round(span.total_seconds() / step) * step)
 
 
-def curriculum_spans(
-    *, epoch: int, epochs: int, spans: Sequence[timedelta]
-) -> list[timedelta]:
+def curriculum_spans(*, epoch: int, epochs: int, spans: Sequence[timedelta]) -> list[timedelta]:
     """The gap widths active at `epoch`, narrowest first, widening monotonically.
 
     The full set is reached by the final third of training, so the model spends real
@@ -207,7 +204,7 @@ def split_triplets(
     rng.shuffle(shuffled)
 
     n_val = max(1, round(len(units) * val_fraction))
-    n_val = min(n_val, len(units) - 1)         # always leave a training unit
+    n_val = min(n_val, len(units) - 1)  # always leave a training unit
     val_units = set(shuffled[:n_val])
 
     train = [t for u in units if u not in val_units for t in grouped[u]]

@@ -15,7 +15,6 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from collections import Counter
 from pathlib import Path
 
 import pandas as pd
@@ -35,10 +34,15 @@ def main() -> None:
     # --order is omitted: the config sets split_order=quota and freeze_split.py
     # falls back to that when no CLI override is given.
     result = subprocess.run(
-        [sys.executable, "scripts/freeze_split.py",
-         "-c", str(CONFIG),
-         "--out", str(OUT),
-         "--no-valid-fraction"],   # skip per-frame validity check for speed
+        [
+            sys.executable,
+            "scripts/freeze_split.py",
+            "-c",
+            str(CONFIG),
+            "--out",
+            str(OUT),
+            "--no-valid-fraction",
+        ],  # skip per-frame validity check for speed
         check=True,
     )
 

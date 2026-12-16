@@ -105,7 +105,10 @@ def resolve_renorm(
         s = qmap.summary()
         log.info(
             "  renorm %s [%s]: median %+.2f K, IQR ratio %.3f  (%s)",
-            sensor, scene, s["median_shift_k"], s["iqr_ratio"],
+            sensor,
+            scene,
+            s["median_shift_k"],
+            s["iqr_ratio"],
             qmap.provenance.describe(),
         )
 
@@ -123,8 +126,7 @@ def resolve_renorm(
             raise ValueError(f"--renorm require refuses to use it: {message}")
         log.warning("%s Applying anyway because --renorm auto was requested.", message)
 
-    log.info("applying scene-stratified renorm %s -> %s before caching",
-             sensor, registry.reference)
+    log.info("applying scene-stratified renorm %s -> %s before caching", sensor, registry.reference)
     return renorm
 
 
@@ -134,67 +136,87 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
-        "--sensor", required=True, choices=sorted(READERS),
+        "--sensor",
+        required=True,
+        choices=sorted(READERS),
         help="Which sensor to preprocess. Selects the reader and the default config.",
     )
     parser.add_argument(
-        "--config", type=Path, default=None,
+        "--config",
+        type=Path,
+        default=None,
         help="Config YAML supplying the target grid and cache_root. "
-             "Default: configs/<sensor>.yaml. Use an explicit path for the INSAT "
-             "scan-mode configs (configs/insat_staggered.yaml, insat_rapidscan.yaml).",
+        "Default: configs/<sensor>.yaml. Use an explicit path for the INSAT "
+        "scan-mode configs (configs/insat_staggered.yaml, insat_rapidscan.yaml).",
     )
     parser.add_argument(
-        "--manifest", type=Path, default=None,
+        "--manifest",
+        type=Path,
+        default=None,
         help="Manifest CSV to read. Default: <raw_root>/manifest.csv from the config.",
     )
     parser.add_argument(
-        "--workers", type=int, default=1,
+        "--workers",
+        type=int,
+        default=1,
         help="Parallel worker processes. Regridding is CPU-bound, so this scales with "
-             "physical cores. Default 1 (in-process, readable tracebacks).",
+        "physical cores. Default 1 (in-process, readable tracebacks).",
     )
     parser.add_argument(
-        "--min-coverage", type=float, default=0.5,
+        "--min-coverage",
+        type=float,
+        default=0.5,
         help="Minimum fraction of valid (non-NaN) pixels a regridded frame must have "
-             "to be cached. Default 0.5. Frames below it are logged and skipped.",
+        "to be cached. Default 0.5. Frames below it are logged and skipped.",
     )
     parser.add_argument(
-        "--force", action="store_true",
+        "--force",
+        action="store_true",
         help="Re-regrid and overwrite frames that are already cached.",
     )
     parser.add_argument(
-        "--limit", type=int, default=None,
+        "--limit",
+        type=int,
+        default=None,
         help="Only process the first N manifest rows (quick smoke test).",
     )
     parser.add_argument(
-        "--renorm", choices=("auto", "require", "off"), default="auto",
+        "--renorm",
+        choices=("auto", "require", "off"),
+        default="auto",
         help="Apply the fitted cross-sensor renormalisation map before caching. "
-             "'auto' (default) applies it when a registry exists and this sensor is "
-             "not the reference, and proceeds with a log line when it does not. "
-             "'require' fails if no registry or no map for this sensor is present. "
-             "'off' skips it entirely. NOTE: renormalisation is baked into the "
-             "cached .npy, so changing it means re-running with --force.",
+        "'auto' (default) applies it when a registry exists and this sensor is "
+        "not the reference, and proceeds with a log line when it does not. "
+        "'require' fails if no registry or no map for this sensor is present. "
+        "'off' skips it entirely. NOTE: renormalisation is baked into the "
+        "cached .npy, so changing it means re-running with --force.",
     )
     parser.add_argument(
-        "--renorm-dir", type=Path, default=REPO_ROOT / "configs" / "renorm",
-        help="Directory holding the registry from scripts/fit_renorm.py "
-             "(default: configs/renorm).",
+        "--renorm-dir",
+        type=Path,
+        default=REPO_ROOT / "configs" / "renorm",
+        help="Directory holding the registry from scripts/fit_renorm.py (default: configs/renorm).",
     )
     parser.add_argument(
-        "--delete-raw-after-cache", action="store_true",
+        "--delete-raw-after-cache",
+        action="store_true",
         help="Delete each raw file once its regridded frame is confirmed written to "
-             "the cache. Bounds PEAK disk usage: raw and cache never coexist for more "
-             "than one batch. A frame that fails to read, fails the coverage gate, or "
-             "whose .npy is missing/empty keeps its raw file so it can be retried. "
-             "For Himawari the whole ~88-tile group for that scan is removed together.",
+        "the cache. Bounds PEAK disk usage: raw and cache never coexist for more "
+        "than one batch. A frame that fails to read, fails the coverage gate, or "
+        "whose .npy is missing/empty keeps its raw file so it can be retried. "
+        "For Himawari the whole ~88-tile group for that scan is removed together.",
     )
     parser.add_argument(
-        "--max-shift-k", type=float, default=PLAUSIBLE_MEDIAN_SHIFT_K,
+        "--max-shift-k",
+        type=float,
+        default=PLAUSIBLE_MEDIAN_SHIFT_K,
         help=f"Median-shift plausibility limit in Kelvin (default "
-             f"{PLAUSIBLE_MEDIAN_SHIFT_K:g}). --renorm require refuses a map that "
-             f"exceeds it; --renorm auto warns loudly and proceeds.",
+        f"{PLAUSIBLE_MEDIAN_SHIFT_K:g}). --renorm require refuses a map that "
+        f"exceeds it; --renorm auto warns loudly and proceeds.",
     )
     parser.add_argument(
-        "--no-index", action="store_true",
+        "--no-index",
+        action="store_true",
         help="Skip writing <cache_root>/index.json alongside the cached frames.",
     )
     return parser.parse_args(argv)
@@ -220,7 +242,8 @@ def main(argv: list[str] | None = None) -> int:
     if not manifest_path.exists():
         log.error(
             "no manifest at %s -- run: python scripts/build_manifest.py --sensor %s",
-            manifest_path, args.sensor,
+            manifest_path,
+            args.sensor,
         )
         return 2
 
@@ -228,8 +251,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.limit is not None:
         rows = rows[: args.limit]
     if not rows:
-        log.warning("manifest %s has no rows for sensor %s; nothing to do",
-                    manifest_path, args.sensor)
+        log.warning(
+            "manifest %s has no rows for sensor %s; nothing to do", manifest_path, args.sensor
+        )
         return 0
 
     cache_root = Path(cfg.data.cache_root)
@@ -244,8 +268,12 @@ def main(argv: list[str] | None = None) -> int:
         log.error("%s", exc)
         return 2
 
-    log.info("preprocessing %d frame(s) from %s with %d worker(s)",
-             len(rows), manifest_path, args.workers)
+    log.info(
+        "preprocessing %d frame(s) from %s with %d worker(s)",
+        len(rows),
+        manifest_path,
+        args.workers,
+    )
 
     tasks = build_tasks(
         rows,

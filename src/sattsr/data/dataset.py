@@ -67,9 +67,7 @@ class TripletDataset(Dataset):
                     epoch=self._epoch, epochs=self.curriculum_epochs, spans=self._spans
                 )
             )
-            self._active = [
-                tr for tr in self.triplets if span_bucket(tr.span) in allowed
-            ]
+            self._active = [tr for tr in self.triplets if span_bucket(tr.span) in allowed]
         return self._active
 
     def __len__(self) -> int:
@@ -78,9 +76,7 @@ class TripletDataset(Dataset):
     def _rng(self, idx: int) -> np.random.Generator:
         return np.random.default_rng((self.seed, self._epoch, idx))
 
-    def _pick_tile(
-        self, frames: list[np.ndarray], rng: np.random.Generator, idx: int
-    ) -> TileSpec:
+    def _pick_tile(self, frames: list[np.ndarray], rng: np.random.Generator, idx: int) -> TileSpec:
         specs = tile_positions(frames[0].shape, self.tile_size, overlap=0)
         if not self.augment:
             # Deterministic, but cycled by sample index so a validation pass covers the
@@ -129,7 +125,7 @@ class TripletDataset(Dataset):
             if k:
                 images = [np.ascontiguousarray(np.rot90(a, k)) for a in images]
                 valid = np.ascontiguousarray(np.rot90(valid, k))
-            if rng.random() < 0.5:                       # reverse time
+            if rng.random() < 0.5:  # reverse time
                 images = [images[2], images[1], images[0]]
                 t_value = 1.0 - t_value
 

@@ -43,16 +43,24 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess:
     started = time.time()
     done = subprocess.run(cmd, capture_output=True, text=True)
     tail = (done.stdout or done.stderr).strip().splitlines()[-1:] or [""]
-    print(f"    {'FAILED' if done.returncode else 'ok'} "
-          f"in {(time.time() - started) / 60:.1f} min: {tail[0][:140]}", flush=True)
+    print(
+        f"    {'FAILED' if done.returncode else 'ok'} "
+        f"in {(time.time() - started) / 60:.1f} min: {tail[0][:140]}",
+        flush=True,
+    )
     return done
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--seeds", type=int, nargs="+", default=[1337, 2024, 7],
-                    help="Seeds to replicate over; each sets both RAFT init and the "
-                         "day-quota split, matching the classical arm's own seed.")
+    ap.add_argument(
+        "--seeds",
+        type=int,
+        nargs="+",
+        default=[1337, 2024, 7],
+        help="Seeds to replicate over; each sets both RAFT init and the "
+        "day-quota split, matching the classical arm's own seed.",
+    )
     args = ap.parse_args()
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
@@ -68,8 +76,18 @@ def main() -> int:
         start_ckpt = Path(f"checkpoints/clean_raft_s{seed}/best.pt")
 
         print("  fine-tune:", flush=True)
-        ft = run([sys.executable, "-m", "sattsr.cli", "finetune",
-                  "-c", str(cfg_path), "--checkpoint", str(start_ckpt)])
+        ft = run(
+            [
+                sys.executable,
+                "-m",
+                "sattsr.cli",
+                "finetune",
+                "-c",
+                str(cfg_path),
+                "--checkpoint",
+                str(start_ckpt),
+            ]
+        )
         entry = {"seed": seed, "config": str(cfg_path), "finetune_returncode": ft.returncode}
         if ft.returncode != 0:
             failed_seeds.append(seed)
@@ -79,9 +97,22 @@ def main() -> int:
 
         print("  evaluate RAFT-lite fine-tuned (model only, farneback reused):", flush=True)
         report = REPORT_DIR / f"raft_s{seed}.json"
-        ev = run([sys.executable, "-m", "sattsr.cli", "evaluate",
-                  "-c", str(cfg_path), "--checkpoint", str(ckpt_dir / "best.pt"),
-                  "--methods", "model", "--out", str(report)])
+        ev = run(
+            [
+                sys.executable,
+                "-m",
+                "sattsr.cli",
+                "evaluate",
+                "-c",
+                str(cfg_path),
+                "--checkpoint",
+                str(ckpt_dir / "best.pt"),
+                "--methods",
+                "model",
+                "--out",
+                str(report),
+            ]
+        )
         entry["eval_returncode"] = ev.returncode
         entry["report"] = str(report)
         if ev.returncode != 0:

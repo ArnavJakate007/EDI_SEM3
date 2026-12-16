@@ -62,12 +62,24 @@ def fmt(iv, digits=3) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--classical-dir", type=Path, default=CLASSICAL_DIR,
-                    help="Directory holding the frozen classical-arm reports.")
-    ap.add_argument("--raft-dir", type=Path, default=RAFT_DIR,
-                    help="Directory holding scripts/insat_raft_multiseed.py's reports.")
-    ap.add_argument("--out", type=Path, default=None,
-                    help="Where to write the result doc; printed only if omitted.")
+    ap.add_argument(
+        "--classical-dir",
+        type=Path,
+        default=CLASSICAL_DIR,
+        help="Directory holding the frozen classical-arm reports.",
+    )
+    ap.add_argument(
+        "--raft-dir",
+        type=Path,
+        default=RAFT_DIR,
+        help="Directory holding scripts/insat_raft_multiseed.py's reports.",
+    )
+    ap.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Where to write the result doc; printed only if omitted.",
+    )
     args = ap.parse_args()
     with contextlib.suppress(Exception):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -81,31 +93,44 @@ def main() -> int:
         print(f"no complete seed pairs ({args.classical_dir} / {args.raft_dir})")
         return 1
 
-    lines: list[str] = ["# INSAT RAFT-lite multi-seed replication result", "",
-                        f"Seeds fully scored: {sorted(complete)}. "
-                        f"Missing: {sorted(set(found) - set(complete)) or 'none'}.", ""]
+    lines: list[str] = [
+        "# INSAT RAFT-lite multi-seed replication result",
+        "",
+        f"Seeds fully scored: {sorted(complete)}. "
+        f"Missing: {sorted(set(found) - set(complete)) or 'none'}.",
+        "",
+    ]
 
-    lines += ["## H2-INSAT-RAFT — classical vs RAFT-lite, paired within each seed", "",
-              "| seed | n | days | MAE (K) | RMSE (K) | PSNR (dB) | SSIM |",
-              "|---|---|---|---|---|---|---|"]
+    lines += [
+        "## H2-INSAT-RAFT — classical vs RAFT-lite, paired within each seed",
+        "",
+        "| seed | n | days | MAE (K) | RMSE (K) | PSNR (dB) | SSIM |",
+        "|---|---|---|---|---|---|---|",
+    ]
     h2: dict[int, dict] = {}
     for seed in sorted(complete):
         classical_path, raft_path = complete[seed]
-        merged = (relabel(load(classical_path)["samples"], "model", "classical")
-                  + relabel(load(raft_path)["samples"], "model", "raft"))
+        merged = relabel(load(classical_path)["samples"], "model", "classical") + relabel(
+            load(raft_path)["samples"], "model", "raft"
+        )
         row = interval_row(merged, a="classical", b="raft", seed=seed)
         h2[seed] = row
         any_iv = next((v for k, v in row.items() if k != "seed" and v is not None), None)
         lines.append(
             f"| {seed} | {any_iv.n_samples if any_iv else '?'} | "
             f"{any_iv.n_blocks if any_iv else '?'} | "
-            + " | ".join(fmt(row[m], 4 if m == "ssim" else 3) for m in METRICS) + " |"
+            + " | ".join(fmt(row[m], 4 if m == "ssim" else 3) for m in METRICS)
+            + " |"
         )
     lines.append("")
 
     if len(h2) >= 2:
-        lines += ["### Across seeds", "",
-                  "| metric | per-seed deltas | mean | sd | sign test |", "|---|---|---|---|---|"]
+        lines += [
+            "### Across seeds",
+            "",
+            "| metric | per-seed deltas | mean | sd | sign test |",
+            "|---|---|---|---|---|",
+        ]
         for metric in METRICS:
             deltas = [h2[s][metric].estimate for s in sorted(h2) if h2[s][metric] is not None]
             if len(deltas) < 2:
@@ -115,10 +140,14 @@ def main() -> int:
             positive = int((arr > 0).sum())
             sign_p = (2.0 * 0.5 ** len(arr)) if positive in (0, len(arr)) else None
             lines.append(
-                f"| {metric} | " + ", ".join(f"{d:+.3f}" for d in deltas)
+                f"| {metric} | "
+                + ", ".join(f"{d:+.3f}" for d in deltas)
                 + f" | {arr.mean():+.3f} | {arr.std(ddof=1):.3f} | "
-                + (f"{positive}/{len(arr)} positive, p = {sign_p:.3f}"
-                   if sign_p is not None else f"{positive}/{len(arr)} positive")
+                + (
+                    f"{positive}/{len(arr)} positive, p = {sign_p:.3f}"
+                    if sign_p is not None
+                    else f"{positive}/{len(arr)} positive"
+                )
                 + " |"
             )
         lines.append("")
@@ -132,16 +161,25 @@ def main() -> int:
             f"**H2-INSAT-RAFT** (classical beats RAFT-lite: all three per-seed PSNR "
             f"deltas positive, mean > +0.07 dB): all positive = {all_pos}, mean = "
             f"{(np.mean(psnr_deltas) if psnr_deltas else float('nan')):+.3f} dB -- "
-            + ("ACCEPTED" if (all_pos and mean_ok and len(psnr_deltas) >= 3)
-               else "REJECTED" if len(psnr_deltas) >= 3 else "UNRESOLVED")
+            + (
+                "ACCEPTED"
+                if (all_pos and mean_ok and len(psnr_deltas) >= 3)
+                else "REJECTED"
+                if len(psnr_deltas) >= 3
+                else "UNRESOLVED"
+            )
         )
-    lines += ["", "Intervals are percentile block bootstrap over whole test days (10 "
-              "days per seed). At this block count these are indicative spreads, not "
-              "calibrated 95% intervals. Each seed holds its own day-quota split, so "
-              "per-seed numbers are not comparable to each other -- only the sign and "
-              "the cross-seed aggregate are meaningful. The classical arm's checkpoints "
-              "and Farneback samples are frozen, reused from "
-              "`reports/insat_multiseed/`, not recomputed here.", ""]
+    lines += [
+        "",
+        "Intervals are percentile block bootstrap over whole test days (10 "
+        "days per seed). At this block count these are indicative spreads, not "
+        "calibrated 95% intervals. Each seed holds its own day-quota split, so "
+        "per-seed numbers are not comparable to each other -- only the sign and "
+        "the cross-seed aggregate are meaningful. The classical arm's checkpoints "
+        "and Farneback samples are frozen, reused from "
+        "`reports/insat_multiseed/`, not recomputed here.",
+        "",
+    ]
 
     text = "\n".join(lines)
     print(text)

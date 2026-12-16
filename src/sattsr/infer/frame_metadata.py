@@ -89,7 +89,7 @@ def grid_bbox(lat: np.ndarray, lon: np.ndarray) -> list[float]:
     ]
 
 
-def grid_from_nc(nc_path: str | Path) -> "TargetGrid":
+def grid_from_nc(nc_path: str | Path) -> TargetGrid:  # noqa: F821
     """Rebuild the target grid from a product's own coordinates.
 
     Lets anything reading a run (the API included) work out the geometry without
@@ -105,7 +105,10 @@ def grid_from_nc(nc_path: str | Path) -> "TargetGrid":
     bbox = grid_bbox(lat, lon)
     resolution = float(np.median(np.abs(np.diff(lat)))) if lat.size > 1 else 0.0
     return TargetGrid(
-        lat_min=bbox[1], lat_max=bbox[3], lon_min=bbox[0], lon_max=bbox[2],
+        lat_min=bbox[1],
+        lat_max=bbox[3],
+        lon_min=bbox[0],
+        lon_max=bbox[2],
         resolution_deg=resolution,
     )
 
@@ -134,11 +137,14 @@ def frame_metadata(
         window, basis = classification_window(synthetic, index)
         cloud_class: str | None = None
         if window:
-            stack = np.stack([
-                bt if k == index else
-                np.asarray(ds[_BT_VAR].isel(time=k).values, dtype=np.float32)
-                for k in window
-            ])
+            stack = np.stack(
+                [
+                    bt
+                    if k == index
+                    else np.asarray(ds[_BT_VAR].isel(time=k).values, dtype=np.float32)
+                    for k in window
+                ]
+            )
             cloud_class = classify_event(stack, data_range=data_range).value
 
     total = int(bt.size)

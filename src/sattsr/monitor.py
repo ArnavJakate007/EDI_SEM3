@@ -68,7 +68,7 @@ def gpu_status() -> dict[str, Any]:
     """GPU memory as the driver reports it, or why it cannot be read."""
     try:
         import torch
-    except ImportError:                                   # pragma: no cover
+    except ImportError:  # pragma: no cover
         return {"available": False, "reason": "torch is not installed"}
     if not torch.cuda.is_available():
         return {"available": False, "reason": "no CUDA device"}
@@ -105,7 +105,9 @@ def _dir_bytes(path: Path) -> int:
 # when preprocessing rewrites the index (it does whenever it caches more), or
 # after _BYTES_TTL_S, so files that arrive any other way still show up.
 _BYTES_TTL_S = 300.0
-_BYTES_CACHE: dict[Path, tuple[int, float, int]] = {}   # folder -> (index mtime_ns, counted at, bytes)
+_BYTES_CACHE: dict[
+    Path, tuple[int, float, int]
+] = {}  # folder -> (index mtime_ns, counted at, bytes)
 _BYTES_LOCK = Lock()
 
 
@@ -141,16 +143,18 @@ def ingest_status(cache_dir: str | Path) -> list[dict[str, Any]]:
             continue
         stamps = sorted(r.timestamp for r in refs)
         days = sorted({s.date().isoformat() for s in stamps})
-        out.append({
-            "sensor": entry.name,
-            "frames": len(refs),
-            "first": stamps[0].isoformat() if stamps else None,
-            "last": stamps[-1].isoformat() if stamps else None,
-            "days": len(days),
-            "recent_days": days[-10:],
-            "bytes": _cached_dir_bytes(entry, index_path.stat().st_mtime_ns),
-            "index_updated": index_path.stat().st_mtime,
-        })
+        out.append(
+            {
+                "sensor": entry.name,
+                "frames": len(refs),
+                "first": stamps[0].isoformat() if stamps else None,
+                "last": stamps[-1].isoformat() if stamps else None,
+                "days": len(days),
+                "recent_days": days[-10:],
+                "bytes": _cached_dir_bytes(entry, index_path.stat().st_mtime_ns),
+                "index_updated": index_path.stat().st_mtime,
+            }
+        )
     return out
 
 
@@ -172,12 +176,14 @@ def recent_scans(cache_dir: str | Path, limit: int = 10) -> list[dict[str, Any]]
             continue
         for ref in sorted(refs, key=lambda r: r.timestamp)[-limit:]:
             exists = ref.path.is_file()
-            rows.append({
-                "sensor": entry.name,
-                "timestamp": ref.timestamp.isoformat(),
-                "path": ref.path.name,
-                "bytes": ref.path.stat().st_size if exists else 0,
-                "state": "cached" if exists else "missing",
-            })
+            rows.append(
+                {
+                    "sensor": entry.name,
+                    "timestamp": ref.timestamp.isoformat(),
+                    "path": ref.path.name,
+                    "bytes": ref.path.stat().st_size if exists else 0,
+                    "state": "cached" if exists else "missing",
+                }
+            )
     rows.sort(key=lambda r: r["timestamp"], reverse=True)
     return rows[:limit]

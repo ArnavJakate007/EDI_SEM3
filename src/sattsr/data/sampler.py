@@ -109,19 +109,12 @@ class BalancedSensorBatchSampler(Sampler[list[int]]):
         """
         n = len(self.sensors)
         base, extra = divmod(self.batch_size, n)
-        return {
-            sensor: base + (1 if i < extra else 0)
-            for i, sensor in enumerate(self.sensors)
-        }
+        return {sensor: base + (1 if i < extra else 0) for i, sensor in enumerate(self.sensors)}
 
     def __len__(self) -> int:
         quota = self._per_sensor_quota()
-        per_sensor_batches = [
-            len(self.groups[s]) / max(quota[s], 1) for s in self.sensors
-        ]
-        count = max(per_sensor_batches) if self.epoch_length == "max" else min(
-            per_sensor_batches
-        )
+        per_sensor_batches = [len(self.groups[s]) / max(quota[s], 1) for s in self.sensors]
+        count = max(per_sensor_batches) if self.epoch_length == "max" else min(per_sensor_batches)
         return int(count) if self.drop_last else int(np.ceil(count))
 
     def __iter__(self) -> Iterator[list[int]]:
@@ -143,7 +136,7 @@ class BalancedSensorBatchSampler(Sampler[list[int]]):
                     cursors[sensor] = 0
                     continue
                 want = min(k - len(out), len(stream) - cur)
-                out.extend(int(i) for i in stream[cur:cur + want])
+                out.extend(int(i) for i in stream[cur : cur + want])
                 cursors[sensor] = cur + want
             return out
 

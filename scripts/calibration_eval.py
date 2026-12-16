@@ -38,14 +38,16 @@ def calibration(sigma: np.ndarray, error: np.ndarray) -> dict:
 
     bins = reliability_bins(sigma, error)
     z = z_scores(error, sigma)
-    return {"calibration_error": float(calibration_error(bins)),
-            "z_spread": float(np.std(z)) if z.size else float("nan"),
-            "n": int(z.size), "bins": bins}
+    return {
+        "calibration_error": float(calibration_error(bins)),
+        "z_spread": float(np.std(z)) if z.size else float("nan"),
+        "n": int(z.size),
+        "bins": bins,
+    }
 
 
 def calibrated(cal: dict) -> bool:
-    return (Z_BAND[0] <= cal["z_spread"] <= Z_BAND[1]
-            and cal["calibration_error"] < ERROR_MAX_K)
+    return Z_BAND[0] <= cal["z_spread"] <= Z_BAND[1] and cal["calibration_error"] < ERROR_MAX_K
 
 
 def replicates(per_seed: list[dict]) -> bool:
@@ -61,8 +63,17 @@ def collect(model, triplets, *, device, norm, tile_size, tile_overlap):
     sig, err, tru, cln, rows = [], [], [], [], []
     for tri in triplets:
         i0, gt, i2 = load_cached(tri.t0), load_cached(tri.t1), load_cached(tri.t2)
-        pred, var = _predict(model, i0, i2, device=device, norm=norm, tile_size=tile_size,
-                             tile_overlap=tile_overlap, t=float(tri.t), want_variance=True)
+        pred, var = _predict(
+            model,
+            i0,
+            i2,
+            device=device,
+            norm=norm,
+            tile_size=tile_size,
+            tile_overlap=tile_overlap,
+            t=float(tri.t),
+            want_variance=True,
+        )
         if var is None:
             raise ValueError("this model has no variance head")
         s = np.sqrt(var)[::STRIDE, ::STRIDE]
@@ -70,21 +81,33 @@ def collect(model, triplets, *, device, norm, tile_size, tile_overlap):
         g = gt[::STRIDE, ::STRIDE]
         clean = all(bool(np.isfinite(x).all()) for x in (i0, gt, i2))
         ok = np.isfinite(s) & np.isfinite(e) & (s > 0)
-        sig.append(s[ok]); err.append(e[ok]); tru.append(g[ok])
+        sig.append(s[ok])
+        err.append(e[ok])
+        tru.append(g[ok])
         cln.append(np.full(int(ok.sum()), clean))
         m = metric_suite(pred, gt, data_range=norm.data_range)
-        rows.append({"timestamp": tri.t1.timestamp.isoformat(), "mae": m["mae"],
-                     "psnr": m["psnr"], "clean": clean})
+        rows.append(
+            {
+                "timestamp": tri.t1.timestamp.isoformat(),
+                "mae": m["mae"],
+                "psnr": m["psnr"],
+                "clean": clean,
+            }
+        )
     cat = lambda xs: np.concatenate(xs) if xs else np.array([])  # noqa: E731
     return cat(sig), cat(err), cat(tru), cat(cln).astype(bool), rows
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu",
-                    help="Torch device for the model.")
-    ap.add_argument("--limit", type=int, default=160,
-                    help="Test triplets per seed, pre-registered at H1's 160.")
+    ap.add_argument(
+        "--device",
+        default="cuda" if torch.cuda.is_available() else "cpu",
+        help="Torch device for the model.",
+    )
+    ap.add_argument(
+        "--limit", type=int, default=160, help="Test triplets per seed, pre-registered at H1's 160."
+    )
     args = ap.parse_args()
     with contextlib.suppress(Exception):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -102,8 +125,9 @@ def main() -> int:
         cfg = load_config(f"experiments/configs/var_s{seed}.yaml")
         ckpt = Path(f"checkpoints/var_s{seed}/best.pt")
         payload = torch.load(ckpt, map_location="cpu", weights_only=False)
-        a0 = torch.load(f"checkpoints/clean_classical_s{seed}/best.pt", map_location="cpu",
-                        weights_only=False)
+        a0 = torch.load(
+            f"checkpoints/clean_classical_s{seed}/best.pt", map_location="cpu", weights_only=False
+        )
         if payload["extra"].get("test_digest") != a0["extra"].get("test_digest"):
             print(f"seed {seed}: test split differs from A0's -- excluded")
             continue
@@ -112,37 +136,63 @@ def main() -> int:
         model.eval().to(args.device)
         triplets = _subsample(evaluation_triplets(cfg, split="test"), args.limit)
         sig, err, tru, cln, rows = collect(
-            model, triplets, device=torch.device(args.device), norm=cfg.data.normalization,
-            tile_size=cfg.train.tile_size, tile_overlap=cfg.train.tile_overlap)
+            model,
+            triplets,
+            device=torch.device(args.device),
+            norm=cfg.data.normalization,
+            tile_size=cfg.train.tile_size,
+            tile_overlap=cfg.train.tile_overlap,
+        )
 
-        a0_rep = json.loads(Path(f"reports/test_fixed/test_clean_classical_s{seed}.json")
-                            .read_text(encoding="utf-8"))
-        a0_rows = {s["timestamp"]: s["metrics"] for s in a0_rep["samples"]
-                   if s["method"] == "model"}
+        a0_rep = json.loads(
+            Path(f"reports/test_fixed/test_clean_classical_s{seed}.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        a0_rows = {
+            s["timestamp"]: s["metrics"] for s in a0_rep["samples"] if s["method"] == "model"
+        }
         if {r["timestamp"] for r in rows} != set(a0_rows):
             print(f"seed {seed}: scored different triplets from A0 -- cost not computed")
             cost = None
         else:
-            cost = {"mae_minus_a0": float(np.mean([r["mae"] - a0_rows[r["timestamp"]]["mae"]
-                                                   for r in rows])),
-                    "psnr_minus_a0": float(np.mean([r["psnr"] - a0_rows[r["timestamp"]]["psnr"]
-                                                    for r in rows]))}
-        res = {"all": calibration(sig, err),
-               "convective": calibration(sig[tru < CONVECTIVE_K], err[tru < CONVECTIVE_K]),
-               "clean_inputs": calibration(sig[cln], err[cln]),
-               "cost_vs_a0": cost, "n_triplets": len(rows)}
+            cost = {
+                "mae_minus_a0": float(
+                    np.mean([r["mae"] - a0_rows[r["timestamp"]]["mae"] for r in rows])
+                ),
+                "psnr_minus_a0": float(
+                    np.mean([r["psnr"] - a0_rows[r["timestamp"]]["psnr"] for r in rows])
+                ),
+            }
+        res = {
+            "all": calibration(sig, err),
+            "convective": calibration(sig[tru < CONVECTIVE_K], err[tru < CONVECTIVE_K]),
+            "clean_inputs": calibration(sig[cln], err[cln]),
+            "cost_vs_a0": cost,
+            "n_triplets": len(rows),
+        }
         res["calibrated"] = calibrated(res["all"])
-        (out_dir / f"cal_s{seed}.json").write_text(json.dumps(res, indent=1, default=float),
-                                                    encoding="utf-8")
+        (out_dir / f"cal_s{seed}.json").write_text(
+            json.dumps(res, indent=1, default=float), encoding="utf-8"
+        )
         summary[seed] = res
         a = res["all"]
-        print(f"seed {seed}: calibration error {a['calibration_error']:.3f} K, "
-              f"z-spread {a['z_spread']:.3f} -> {'CALIBRATED' if res['calibrated'] else 'not calibrated'}"
-              + (f"; cost vs A0: MAE {cost['mae_minus_a0']:+.3f} K, PSNR {cost['psnr_minus_a0']:+.2f} dB"
-                 if cost else ""), flush=True)
+        print(
+            f"seed {seed}: calibration error {a['calibration_error']:.3f} K, "
+            f"z-spread {a['z_spread']:.3f} -> {'CALIBRATED' if res['calibrated'] else 'not calibrated'}"
+            + (
+                f"; cost vs A0: MAE {cost['mae_minus_a0']:+.3f} K, PSNR {cost['psnr_minus_a0']:+.2f} dB"
+                if cost
+                else ""
+            ),
+            flush=True,
+        )
     if len(summary) == len(SEEDS):
-        print("\nREPLICATES" if replicates([summary[s]["all"] for s in SEEDS])
-              else "\nDOES NOT REPLICATE")
+        print(
+            "\nREPLICATES"
+            if replicates([summary[s]["all"] for s in SEEDS])
+            else "\nDOES NOT REPLICATE"
+        )
     else:
         print(f"\nunresolved: {len(summary)} of {len(SEEDS)} seeds scored")
     return 0

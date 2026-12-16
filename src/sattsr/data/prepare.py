@@ -59,7 +59,7 @@ class PrepareOutcome:
     """What happened to one task."""
 
     task: PrepareTask
-    status: str                     # written | cached | low_coverage | failed
+    status: str  # written | cached | low_coverage | failed
     coverage: float = 0.0
     error: str = ""
     #: Raw bytes reclaimed by --delete-raw-after-cache, and how many files went.
@@ -95,7 +95,8 @@ class PrepareStats:
         if self.freed_files:
             log.info(
                 "    reclaimed %.2f GB by deleting %d raw file(s) after caching",
-                self.freed_bytes / 1e9, self.freed_files,
+                self.freed_bytes / 1e9,
+                self.freed_files,
             )
 
 
@@ -161,9 +162,7 @@ def _delete_raw(task: PrepareTask) -> tuple[int, int]:
     """
     try:
         if not task.dest.exists() or task.dest.stat().st_size == 0:
-            log.warning(
-                "not deleting raw for %s: cache file missing or empty", task.source.name
-            )
+            log.warning("not deleting raw for %s: cache file missing or empty", task.source.name)
             return 0, 0
     except OSError:
         return 0, 0
@@ -193,9 +192,7 @@ def prepare_one(task: PrepareTask) -> PrepareOutcome:
         # on disk before unlinking anything. Without this, re-running preprocess over
         # an existing cache never reclaims its raw, which is exactly the backlog case.
         freed_bytes, freed_files = _delete_raw(task) if task.delete_raw else (0, 0)
-        return PrepareOutcome(
-            task, "cached", freed_bytes=freed_bytes, freed_files=freed_files
-        )
+        return PrepareOutcome(task, "cached", freed_bytes=freed_bytes, freed_files=freed_files)
 
     try:
         reader = get_reader(task.sensor)
@@ -222,12 +219,13 @@ def prepare_one(task: PrepareTask) -> PrepareOutcome:
     except OSError as exc:
         return PrepareOutcome(task, "failed", coverage=coverage, error=str(exc))
 
-    freed_bytes, freed_files = (
-        _delete_raw(task) if task.delete_raw else (0, 0)
-    )
+    freed_bytes, freed_files = _delete_raw(task) if task.delete_raw else (0, 0)
     return PrepareOutcome(
-        task, "written", coverage=coverage,
-        freed_bytes=freed_bytes, freed_files=freed_files,
+        task,
+        "written",
+        coverage=coverage,
+        freed_bytes=freed_bytes,
+        freed_files=freed_files,
     )
 
 
@@ -287,7 +285,7 @@ def run_prepare(
                     task = futures[future]
                     try:
                         outcome = future.result()
-                    except Exception as exc:            # noqa: BLE001 - worker crash
+                    except Exception as exc:  # noqa: BLE001 - worker crash
                         outcome = PrepareOutcome(
                             task, "failed", error=f"worker died: {type(exc).__name__}: {exc}"
                         )

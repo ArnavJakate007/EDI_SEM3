@@ -33,7 +33,6 @@ days, archive already past 1000 files) take ~30min/day on verification alone. Pa
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 
 import h5py
@@ -45,8 +44,9 @@ def verify_file(path: Path) -> str | None:
     try:
         with h5py.File(path, "r") as f:
             datasets: list[str] = []
-            f.visititems(lambda name, obj: datasets.append(name)
-                        if isinstance(obj, h5py.Dataset) else None)
+            f.visititems(
+                lambda name, obj: datasets.append(name) if isinstance(obj, h5py.Dataset) else None
+            )
             if not datasets:
                 return "opens, but contains no datasets"
             for name in datasets:
@@ -66,14 +66,20 @@ def verify_file(path: Path) -> str | None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("directory", type=Path, help="Directory of .h5 files to check.")
-    ap.add_argument("--delete-bad", action="store_true",
-                    help="Delete files that fail verification, so a re-run of the "
-                         "fetch script (which skips existing files) will re-fetch "
-                         "only those.")
-    ap.add_argument("--glob", default="*.h5",
-                    help="Glob (relative to directory) to scope which files are "
-                         "checked, e.g. '*15APR2017*.h5' for one day's files only. "
-                         "Default checks the whole directory.")
+    ap.add_argument(
+        "--delete-bad",
+        action="store_true",
+        help="Delete files that fail verification, so a re-run of the "
+        "fetch script (which skips existing files) will re-fetch "
+        "only those.",
+    )
+    ap.add_argument(
+        "--glob",
+        default="*.h5",
+        help="Glob (relative to directory) to scope which files are "
+        "checked, e.g. '*15APR2017*.h5' for one day's files only. "
+        "Default checks the whole directory.",
+    )
     args = ap.parse_args()
 
     files = sorted(args.directory.glob(args.glob))
@@ -97,8 +103,10 @@ def main() -> int:
         if args.delete_bad:
             for p in bad:
                 p.unlink()
-            print(f"\ndeleted {len(bad)} bad file(s); re-run the fetch to replace them "
-                  "(it skips files that already exist, so only these will be re-fetched)")
+            print(
+                f"\ndeleted {len(bad)} bad file(s); re-run the fetch to replace them "
+                "(it skips files that already exist, so only these will be re-fetched)"
+            )
     return 1 if bad else 0
 
 
