@@ -13,7 +13,8 @@ Source data: NOAA NCEI IBTrACS v04r01, North Indian Ocean basin
 (https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.NI.list.v04r01.csv),
 ~62,000 track points back to 1842; this script only uses `--since` onward.
 
-    python scripts/find_cyclone_candidates.py --since 2017-01-01 --out experiments/cyclone_candidates.json
+    python scripts/find_cyclone_candidates.py \
+        --since 2017-01-01 --out experiments/cyclone_candidates.json
 """
 
 from __future__ import annotations

@@ -218,10 +218,7 @@ from sattsr.config import Config, load_config
 def test_load_config_applies_defaults(tmp_path):
     cfg_path = tmp_path / "c.yaml"
     cfg_path.write_text(
-        "data:\n"
-        "  sensor: goes19\n"
-        "  raw_root: data/raw/goes19\n"
-        "  cache_root: cache/goes19\n",
+        "data:\n  sensor: goes19\n  raw_root: data/raw/goes19\n  cache_root: cache/goes19\n",
         encoding="utf-8",
     )
     cfg = load_config(cfg_path)
@@ -664,7 +661,7 @@ def test_bilinear_sample_returns_nan_outside_bounds():
 
 
 def test_regrid_latlon_preserves_a_constant_field():
-    src_lats = np.linspace(50.0, 0.0, 51)          # descending on purpose
+    src_lats = np.linspace(50.0, 0.0, 51)  # descending on purpose
     src_lons = np.linspace(55.0, 115.0, 61)
     src = np.full((51, 61), 250.0, dtype=np.float32)
     grid = TargetGrid(lat_min=10.0, lat_max=20.0, lon_min=70.0, lon_max=80.0, resolution_deg=1.0)
@@ -704,18 +701,18 @@ def _fake_geos_projection() -> GeosProjection:
         semi_minor_axis=6356752.31414,
         sweep_axis="y",
         x=ang,
-        y=-ang,           # y decreases downward, as in real ABI files
+        y=-ang,  # y decreases downward, as in real ABI files
     )
 
 
 def test_regrid_geos_recovers_a_monotonic_ramp():
     proj = _fake_geos_projection()
-    src = np.tile(np.arange(1000, dtype=np.float32), (1000, 1))   # value == column index
+    src = np.tile(np.arange(1000, dtype=np.float32), (1000, 1))  # value == column index
     grid = TargetGrid(lat_min=10.0, lat_max=20.0, lon_min=75.0, lon_max=85.0, resolution_deg=1.0)
     out = regrid_geos(src, proj, grid)
     assert out.shape == grid.shape
     assert np.isfinite(out).all()
-    assert np.all(np.diff(out, axis=1) > 0)      # east -> higher column index
+    assert np.all(np.diff(out, axis=1) > 0)  # east -> higher column index
 
 
 def test_regrid_geos_returns_nan_off_disk():
@@ -723,7 +720,7 @@ def test_regrid_geos_returns_nan_off_disk():
     src = np.ones((1000, 1000), dtype=np.float32)
     grid = TargetGrid(
         lat_min=-5.0, lat_max=5.0, lon_min=-100.0, lon_max=-90.0, resolution_deg=1.0
-    )   # opposite side of the Earth
+    )  # opposite side of the Earth
     assert np.all(np.isnan(regrid_geos(src, proj, grid)))
 ```
 
@@ -789,8 +786,8 @@ class GeosProjection:
     semi_major_axis: float
     semi_minor_axis: float
     sweep_axis: str
-    x: np.ndarray          # scan angle along columns, radians, shape (W,)
-    y: np.ndarray          # scan angle along rows, radians, shape (H,)
+    x: np.ndarray  # scan angle along columns, radians, shape (W,)
+    y: np.ndarray  # scan angle along rows, radians, shape (H,)
 
     def _crs(self) -> pyproj.CRS:
         return pyproj.CRS.from_cf(
@@ -938,11 +935,12 @@ FK1, FK2, BC1, BC2 = 1.03413e4, 1.39177e3, 0.20351, 0.99958
 
 
 def test_planck_inversion_lands_in_a_physical_range():
-    bt = planck_radiance_to_bt(np.array([[10.0, 60.0, 120.0]], dtype=np.float32),
-                               FK1, FK2, BC1, BC2)
+    bt = planck_radiance_to_bt(
+        np.array([[10.0, 60.0, 120.0]], dtype=np.float32), FK1, FK2, BC1, BC2
+    )
     assert bt.dtype == np.float32
     assert np.all(bt > 150.0) and np.all(bt < 350.0)
-    assert np.all(np.diff(bt, axis=1) > 0)      # radiance and BT increase together
+    assert np.all(np.diff(bt, axis=1) > 0)  # radiance and BT increase together
 
 
 def test_planck_inversion_rejects_non_positive_radiance():
@@ -1166,15 +1164,19 @@ def make_goes_file(
             "planck_fk2": ((), np.float32(FK2)),
             "planck_bc1": ((), np.float32(BC1)),
             "planck_bc2": ((), np.float32(BC2)),
-            "goes_imager_projection": ((), np.int8(0), {
-                "grid_mapping_name": "geostationary",
-                "perspective_point_height": SAT_HEIGHT,
-                "longitude_of_projection_origin": lon_origin,
-                "latitude_of_projection_origin": 0.0,
-                "semi_major_axis": 6378137.0,
-                "semi_minor_axis": 6356752.31414,
-                "sweep_angle_axis": "x",
-            }),
+            "goes_imager_projection": (
+                (),
+                np.int8(0),
+                {
+                    "grid_mapping_name": "geostationary",
+                    "perspective_point_height": SAT_HEIGHT,
+                    "longitude_of_projection_origin": lon_origin,
+                    "latitude_of_projection_origin": 0.0,
+                    "semi_major_axis": 6378137.0,
+                    "semi_minor_axis": 6356752.31414,
+                    "sweep_angle_axis": "x",
+                },
+            ),
         },
         coords={"x": ("x", ang, {"units": "rad"}), "y": ("y", -ang, {"units": "rad"})},
     )
@@ -1261,8 +1263,9 @@ def test_read_returns_kelvin_on_the_target_grid(tmp_path):
 
 def test_read_marks_off_disk_area_nan(tmp_path):
     path = make_goes_file(tmp_path, datetime(2026, 9, 4, 6, 0, tzinfo=timezone.utc))
-    far_grid = TargetGrid(lat_min=5.0, lat_max=15.0, lon_min=-100.0, lon_max=-90.0,
-                          resolution_deg=1.0)
+    far_grid = TargetGrid(
+        lat_min=5.0, lat_max=15.0, lon_min=-100.0, lon_max=-90.0, resolution_deg=1.0
+    )
     assert np.all(np.isnan(Goes19Reader().read(path, far_grid).bt))
 
 
@@ -1338,7 +1341,7 @@ class BaseReader:
         dated: list[tuple[datetime, Path]] = []
         for p in found:
             try:
-                dated.append((self.timestamp_of(p), p))   # type: ignore[attr-defined]
+                dated.append((self.timestamp_of(p), p))  # type: ignore[attr-defined]
             except ValueError:
                 continue
         return [p for _, p in sorted(dated, key=lambda kv: (kv[0], str(kv[1])))]
@@ -1453,13 +1456,12 @@ Append:
 ```python
 import h5py
 
-INSAT_MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-                "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+INSAT_MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 
 
 def make_himawari_file(path: Path, timestamp: datetime, *, size: int = 32) -> Path:
     """Write a JAXA-style gridded AHI NetCDF with a `tbb_13` variable in Kelvin."""
-    lats = np.linspace(30.0, 0.0, size)          # descending
+    lats = np.linspace(30.0, 0.0, size)  # descending
     lons = np.linspace(70.0, 100.0, size)
     yy, xx = np.meshgrid(np.arange(size), np.arange(size), indexing="ij")
     tbb = (240.0 + 0.4 * xx + 0.3 * yy).astype(np.float32)
@@ -1484,7 +1486,9 @@ def make_insat_file(
     lons = np.linspace(65.0, 95.0, size).astype(np.float32)
 
     month = INSAT_MONTHS[timestamp.month - 1]
-    out = path / f"3DIMG_{timestamp.day:02d}{month}{timestamp.year}_{timestamp:%H%M}_L1C_ASIA_MER.h5"
+    out = (
+        path / f"3DIMG_{timestamp.day:02d}{month}{timestamp.year}_{timestamp:%H%M}_L1C_ASIA_MER.h5"
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
     with h5py.File(out, "w") as f:
         f.create_dataset("IMG_TIR1", data=counts[None, ...])
@@ -1699,9 +1703,12 @@ from sattsr.geo.grid import TargetGrid
 from sattsr.geo.resample import regrid_latlon, regrid_scattered
 from sattsr.io.base import BaseReader, Frame
 
-_MONTHS = {m: i + 1 for i, m in enumerate(
-    ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
-)}
+_MONTHS = {
+    m: i + 1
+    for i, m in enumerate(
+        ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+    )
+}
 _TIME_RE = re.compile(r"_(?P<day>\d{2})(?P<mon>[A-Z]{3})(?P<year>\d{4})_(?P<hhmm>\d{4})")
 
 _COUNT_NAMES = ("IMG_TIR1",)
@@ -1727,8 +1734,12 @@ class InsatReader(BaseReader):
             raise ValueError(f"not a MOSDAC INSAT filename: {path.name}")
         hhmm = m.group("hhmm")
         return datetime(
-            int(m.group("year")), _MONTHS[m.group("mon")], int(m.group("day")),
-            int(hhmm[:2]), int(hhmm[2:]), tzinfo=timezone.utc,
+            int(m.group("year")),
+            _MONTHS[m.group("mon")],
+            int(m.group("day")),
+            int(hhmm[:2]),
+            int(hhmm[2:]),
+            tzinfo=timezone.utc,
         )
 
     def read(self, path: Path, grid: TargetGrid) -> Frame:
@@ -1861,8 +1872,9 @@ def _grid() -> TargetGrid:
 def test_round_trip_preserves_values_times_and_flags(tmp_path):
     grid = _grid()
     frames = _frames(grid)
-    out = write_frames_nc(tmp_path / "o.nc", frames, grid,
-                          synthetic=[False, True, False], model_version="v0.1.0")
+    out = write_frames_nc(
+        tmp_path / "o.nc", frames, grid, synthetic=[False, True, False], model_version="v0.1.0"
+    )
     assert out.exists()
 
     back, flags = read_frames_nc(out)
@@ -1875,8 +1887,13 @@ def test_round_trip_preserves_values_times_and_flags(tmp_path):
 
 def test_output_carries_the_synthetic_flag_and_warning(tmp_path):
     grid = _grid()
-    out = write_frames_nc(tmp_path / "o.nc", _frames(grid), grid,
-                          synthetic=[False, True, False], model_version="v0.1.0")
+    out = write_frames_nc(
+        tmp_path / "o.nc",
+        _frames(grid),
+        grid,
+        synthetic=[False, True, False],
+        model_version="v0.1.0",
+    )
     with xr.open_dataset(out) as ds:
         assert "synthetic" in ds
         assert ds["synthetic"].attrs["flag_meanings"] == "observed synthesized"
@@ -1889,8 +1906,9 @@ def test_output_carries_the_synthetic_flag_and_warning(tmp_path):
 
 def test_coordinates_match_the_grid(tmp_path):
     grid = _grid()
-    out = write_frames_nc(tmp_path / "o.nc", _frames(grid), grid,
-                          synthetic=[False] * 3, model_version="v0.1.0")
+    out = write_frames_nc(
+        tmp_path / "o.nc", _frames(grid), grid, synthetic=[False] * 3, model_version="v0.1.0"
+    )
     with xr.open_dataset(out) as ds:
         np.testing.assert_allclose(ds["lat"].values, grid.lats)
         np.testing.assert_allclose(ds["lon"].values, grid.lons)
@@ -1899,8 +1917,9 @@ def test_coordinates_match_the_grid(tmp_path):
 def test_mismatched_flag_length_is_rejected(tmp_path):
     grid = _grid()
     with pytest.raises(ValueError):
-        write_frames_nc(tmp_path / "o.nc", _frames(grid), grid,
-                        synthetic=[False], model_version="v0.1.0")
+        write_frames_nc(
+            tmp_path / "o.nc", _frames(grid), grid, synthetic=[False], model_version="v0.1.0"
+        )
 
 
 def test_empty_frame_list_is_rejected(tmp_path):
@@ -1968,8 +1987,9 @@ def write_frames_nc(
     if data.shape[1:] != grid.shape:
         raise ValueError(f"frame shape {data.shape[1:]} does not match grid {grid.shape}")
 
-    times = pd.to_datetime([f.timestamp.astimezone(timezone.utc).replace(tzinfo=None)
-                            for f in frames])
+    times = pd.to_datetime(
+        [f.timestamp.astimezone(timezone.utc).replace(tzinfo=None) for f in frames]
+    )
 
     ds = xr.Dataset(
         {
@@ -2013,7 +2033,9 @@ def write_frames_nc(
     out.parent.mkdir(parents=True, exist_ok=True)
     encoding = {
         "brightness_temperature": {
-            "zlib": True, "complevel": 4, "dtype": "float32",
+            "zlib": True,
+            "complevel": 4,
+            "dtype": "float32",
             "_FillValue": np.float32(np.nan),
         },
         "time": {"units": "seconds since 1970-01-01T00:00:00", "dtype": "int64"},
@@ -2126,8 +2148,9 @@ def test_index_json_round_trip(tmp_path, goes_dir):
 
 
 def test_cache_path_layout(tmp_path):
-    ref = FrameRef(datetime(2026, 9, 4, 6, 30, 20, tzinfo=timezone.utc),
-                   tmp_path / "x.nc", "goes19")
+    ref = FrameRef(
+        datetime(2026, 9, 4, 6, 30, 20, tzinfo=timezone.utc), tmp_path / "x.nc", "goes19"
+    )
     assert cache_path_for(tmp_path / "cache", ref) == (
         tmp_path / "cache" / "goes19" / "20260904" / "063020.npy"
     )
@@ -2167,8 +2190,9 @@ def test_prepare_cache_skips_existing_unless_overwrite(tmp_path, goes_dir):
 def test_prepare_cache_reports_unreadable_files_without_aborting(tmp_path, goes_dir):
     grid = _grid()
     refs = build_index(Goes19Reader(), goes_dir)
-    broken = FrameRef(datetime(2026, 9, 4, 9, 0, tzinfo=timezone.utc),
-                      goes_dir / "missing.nc", "goes19")
+    broken = FrameRef(
+        datetime(2026, 9, 4, 9, 0, tzinfo=timezone.utc), goes_dir / "missing.nc", "goes19"
+    )
     cached = prepare_cache(Goes19Reader(), [*refs, broken], grid, tmp_path / "cache")
     assert len(cached) == len(refs)
 
@@ -2231,8 +2255,11 @@ def save_index(refs: Sequence[FrameRef], path: str | Path) -> Path:
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
     payload = [
-        {"timestamp": r.timestamp.astimezone(timezone.utc).isoformat(),
-         "path": str(r.path), "sensor": r.sensor}
+        {
+            "timestamp": r.timestamp.astimezone(timezone.utc).isoformat(),
+            "path": str(r.path),
+            "sensor": r.sensor,
+        }
         for r in refs
     ]
     out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
@@ -2243,8 +2270,7 @@ def load_index(path: str | Path) -> list[FrameRef]:
     """Read an index written by `save_index`."""
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
     return [
-        FrameRef(datetime.fromisoformat(e["timestamp"]), Path(e["path"]), e["sensor"])
-        for e in raw
+        FrameRef(datetime.fromisoformat(e["timestamp"]), Path(e["path"]), e["sensor"]) for e in raw
     ]
 
 
@@ -2272,7 +2298,7 @@ def prepare_cache(
     if progress:
         from tqdm import tqdm
 
-        items = tqdm(items, desc="preparing cache")   # type: ignore[assignment]
+        items = tqdm(items, desc="preparing cache")  # type: ignore[assignment]
 
     out: list[FrameRef] = []
     for ref in items:
@@ -2368,7 +2394,7 @@ def test_t_is_the_normalised_midpoint():
 
 def test_gaps_break_triplets():
     refs = _refs(6)
-    refs = refs[:2] + refs[4:]          # drop two frames -> a 30-minute hole
+    refs = refs[:2] + refs[4:]  # drop two frames -> a 30-minute hole
     assert len(build_triplets(refs, step=STEP, tolerance=TOL)) == 1
 
 
@@ -2413,9 +2439,8 @@ def test_split_is_deterministic_for_a_seed():
 
 
 def test_split_keeps_at_least_one_day_on_each_side_when_possible():
-    triplets = (
-        build_triplets(_refs(5, start_day=4), step=STEP, tolerance=TOL)
-        + build_triplets(_refs(5, start_day=5), step=STEP, tolerance=TOL)
+    triplets = build_triplets(_refs(5, start_day=4), step=STEP, tolerance=TOL) + build_triplets(
+        _refs(5, start_day=5), step=STEP, tolerance=TOL
     )
     train, val = split_triplets(triplets, val_fraction=0.01, seed=0)
     assert train and val
@@ -2518,7 +2543,7 @@ def split_triplets(
     rng.shuffle(shuffled)
 
     n_val = max(1, round(len(days) * val_fraction))
-    n_val = min(n_val, len(days) - 1)          # always leave a training day
+    n_val = min(n_val, len(days) - 1)  # always leave a training day
     val_days = set(shuffled[:n_val])
 
     train = [t for d in days if d not in val_days for t in by_day[d]]
@@ -2585,7 +2610,7 @@ def test_tile_positions_cover_the_whole_array():
     specs = tile_positions((300, 500), size=128, overlap=32)
     covered = np.zeros((300, 500), dtype=bool)
     for s in specs:
-        covered[s.row:s.row + s.size, s.col:s.col + s.size] = True
+        covered[s.row : s.row + s.size, s.col : s.col + s.size] = True
     assert covered.all()
     assert all(s.row + s.size <= 300 and s.col + s.size <= 500 for s in specs)
 
@@ -2706,7 +2731,7 @@ def tile_positions(shape: tuple[int, int], size: int, overlap: int) -> list[Tile
 
 def extract_tile(arr: np.ndarray, spec: TileSpec) -> np.ndarray:
     """Copy one tile out of `arr`."""
-    return np.asarray(arr)[spec.row:spec.row + spec.size, spec.col:spec.col + spec.size].copy()
+    return np.asarray(arr)[spec.row : spec.row + spec.size, spec.col : spec.col + spec.size].copy()
 
 
 def hann_weight(size: int, overlap: int) -> np.ndarray:
@@ -2718,10 +2743,10 @@ def hann_weight(size: int, overlap: int) -> np.ndarray:
     if overlap <= 0:
         return np.ones((size, size), dtype=np.float32)
 
-    ramp = np.hanning(2 * overlap + 3)[1:overlap + 2]     # rises from >0 to exactly 1
+    ramp = np.hanning(2 * overlap + 3)[1 : overlap + 2]  # rises from >0 to exactly 1
     profile = np.ones(size, dtype=np.float64)
-    profile[:overlap + 1] = ramp
-    profile[size - overlap - 1:] = ramp[::-1]
+    profile[: overlap + 1] = ramp
+    profile[size - overlap - 1 :] = ramp[::-1]
     return np.outer(profile, profile).astype(np.float32)
 
 
@@ -2879,8 +2904,8 @@ def test_valid_mask_marks_nan_pixels_and_images_are_zero_filled(tmp_path):
     triplets = _make_triplets(tmp_path, size=96, nan_border=40)
     ds = TripletDataset(triplets, NORM, tile_size=64, augment=False, min_valid_fraction=0.0)
     item = ds[0]
-    assert float(item["valid"].min()) == 0.0        # some invalid pixels present
-    assert torch.isfinite(item["i0"]).all()         # but the image itself has no NaN
+    assert float(item["valid"].min()) == 0.0  # some invalid pixels present
+    assert torch.isfinite(item["i0"]).all()  # but the image itself has no NaN
     assert float(item["i0"][item["valid"] == 0].abs().max()) == 0.0
 
 
@@ -2978,9 +3003,7 @@ class TripletDataset(Dataset):
     def _rng(self, idx: int) -> np.random.Generator:
         return np.random.default_rng((self.seed, self._epoch, idx))
 
-    def _pick_tile(
-        self, frames: list[np.ndarray], rng: np.random.Generator
-    ) -> TileSpec:
+    def _pick_tile(self, frames: list[np.ndarray], rng: np.random.Generator) -> TileSpec:
         specs = tile_positions(frames[0].shape, self.tile_size, overlap=0)
         if not self.augment:
             return specs[len(specs) // 2]
@@ -2989,9 +3012,7 @@ class TripletDataset(Dataset):
         best_score = -1.0
         for _ in range(self.max_tile_tries):
             spec = specs[rng.integers(len(specs))]
-            score = float(
-                np.mean([valid_mask(extract_tile(f, spec)).mean() for f in frames])
-            )
+            score = float(np.mean([valid_mask(extract_tile(f, spec)).mean() for f in frames]))
             if score >= self.min_valid_fraction:
                 return spec
             if score > best_score:
@@ -3029,7 +3050,7 @@ class TripletDataset(Dataset):
             if k:
                 images = [np.ascontiguousarray(np.rot90(a, k)) for a in images]
                 valid = np.ascontiguousarray(np.rot90(valid, k))
-            if rng.random() < 0.5:                       # reverse time
+            if rng.random() < 0.5:  # reverse time
                 images = [images[2], images[1], images[0]]
                 t_value = 1.0 - t_value
 
@@ -3114,11 +3135,12 @@ def test_backwarp_shifts_by_the_requested_pixel_offset():
     # a horizontal ramp: value == column index
     x = torch.arange(8, dtype=torch.float32).repeat(8, 1)[None, None]
     flow = torch.zeros(1, 2, 8, 8)
-    flow[:, 0] = 2.0                       # sample two pixels to the right
+    flow[:, 0] = 2.0  # sample two pixels to the right
     out = backwarp(x, flow)
     # interior columns must now read as (col + 2)
-    torch.testing.assert_close(out[0, 0, 4, 1:5], torch.tensor([3.0, 4.0, 5.0, 6.0]), atol=1e-4,
-                               rtol=1e-4)
+    torch.testing.assert_close(
+        out[0, 0, 4, 1:5], torch.tensor([3.0, 4.0, 5.0, 6.0]), atol=1e-4, rtol=1e-4
+    )
 
 
 def test_backwarp_shifts_vertically():
@@ -3126,8 +3148,9 @@ def test_backwarp_shifts_vertically():
     flow = torch.zeros(1, 2, 8, 8)
     flow[:, 1] = 1.0
     out = backwarp(x, flow)
-    torch.testing.assert_close(out[0, 0, 1:5, 4], torch.tensor([2.0, 3.0, 4.0, 5.0]), atol=1e-4,
-                               rtol=1e-4)
+    torch.testing.assert_close(
+        out[0, 0, 1:5, 4], torch.tensor([2.0, 3.0, 4.0, 5.0]), atol=1e-4, rtol=1e-4
+    )
 
 
 def test_backwarp_clamps_at_the_border():
@@ -3210,11 +3233,9 @@ def backwarp(x: Tensor, flow: Tensor) -> Tensor:
 
     norm_x = 2.0 * src_x / max(w - 1, 1) - 1.0
     norm_y = 2.0 * src_y / max(h - 1, 1) - 1.0
-    grid = torch.stack((norm_x, norm_y), dim=-1)          # (N, H, W, 2)
+    grid = torch.stack((norm_x, norm_y), dim=-1)  # (N, H, W, 2)
 
-    return F.grid_sample(
-        x, grid, mode="bilinear", padding_mode="border", align_corners=True
-    )
+    return F.grid_sample(x, grid, mode="bilinear", padding_mode="border", align_corners=True)
 ```
 
 - [ ] **Step 4: Run it to verify it passes**
@@ -3587,13 +3608,13 @@ class IFBlock(nn.Module):
         if scale != 1:
             inv = 1.0 / float(scale)
             x = F.interpolate(x, scale_factor=inv, mode="bilinear", align_corners=False)
-            flow = (
-                F.interpolate(flow, scale_factor=inv, mode="bilinear", align_corners=False)
-                / float(scale)
-            )
+            flow = F.interpolate(
+                flow, scale_factor=inv, mode="bilinear", align_corners=False
+            ) / float(scale)
         out = self.head(self.body(self.stem(torch.cat([x, flow], dim=1))))
-        out = F.interpolate(out, scale_factor=float(scale) * 2.0, mode="bilinear",
-                            align_corners=False)
+        out = F.interpolate(
+            out, scale_factor=float(scale) * 2.0, mode="bilinear", align_corners=False
+        )
         return out[:, :4] * (float(scale) * 2.0), out[:, 4:5]
 
 
@@ -3706,8 +3727,12 @@ from sattsr.models.interpolator import FrameInterpolator, RefineNet, build_model
 
 def _cfg(use_raft: bool = True) -> ModelConfig:
     return ModelConfig(
-        base_channels=16, scales=[4, 2, 1], use_raft_init=use_raft,
-        flow_channels=32, flow_radius=2, flow_iters=2,
+        base_channels=16,
+        scales=[4, 2, 1],
+        use_raft_init=use_raft,
+        flow_channels=32,
+        flow_radius=2,
+        flow_iters=2,
     )
 
 
@@ -3744,9 +3769,7 @@ def test_different_timesteps_give_different_frames():
 def test_raft_initialisation_can_be_disabled():
     model = build_model(_cfg(use_raft=False))
     assert model.flow_net is None
-    assert model(torch.rand(1, 1, 64, 64), torch.rand(1, 1, 64, 64))["pred"].shape == (
-        1, 1, 64, 64
-    )
+    assert model(torch.rand(1, 1, 64, 64), torch.rand(1, 1, 64, 64))["pred"].shape == (1, 1, 64, 64)
 
 
 def test_interpolate_is_a_no_grad_shortcut():
@@ -3759,8 +3782,11 @@ def test_interpolate_is_a_no_grad_shortcut():
 def test_gradients_reach_every_submodule():
     model = build_model(_cfg())
     model(torch.rand(1, 1, 64, 64), torch.rand(1, 1, 64, 64), 0.5)["pred"].sum().backward()
-    missing = [n for n, p in model.named_parameters()
-               if p.requires_grad and (p.grad is None or float(p.grad.abs().sum()) == 0.0)]
+    missing = [
+        n
+        for n, p in model.named_parameters()
+        if p.requires_grad and (p.grad is None or float(p.grad.abs().sum()) == 0.0)
+    ]
     assert missing == [], f"no gradient reached: {missing[:5]}"
 
 
@@ -3864,9 +3890,7 @@ class FrameInterpolator(nn.Module):
 
         out = self.ifnet(i0, i2, t, flow_init=self._flow_init(i0, i2, t))
         residual = self.refine(
-            torch.cat(
-                [i0, i2, out["warped0"], out["warped2"], out["merged"], out["mask"]], dim=1
-            )
+            torch.cat([i0, i2, out["warped0"], out["warped2"], out["merged"], out["mask"]], dim=1)
         )
         out["residual"] = residual
         out["pred"] = torch.clamp(out["merged"] + residual, 0.0, 1.0)
@@ -3967,8 +3991,9 @@ def test_charbonnier_mask_excludes_pixels():
 
 
 def test_charbonnier_all_zero_mask_does_not_divide_by_zero():
-    value = charbonnier(torch.zeros(1, 1, 4, 4), torch.ones(1, 1, 4, 4),
-                        mask=torch.zeros(1, 1, 4, 4))
+    value = charbonnier(
+        torch.zeros(1, 1, 4, 4), torch.ones(1, 1, 4, 4), mask=torch.zeros(1, 1, 4, 4)
+    )
     assert torch.isfinite(value)
 
 
@@ -4060,8 +4085,12 @@ def test_ssim_matches_skimage_within_tolerance():
     b = (a + torch.randn_like(a) * 0.1).clamp(0, 1)
     ours = float(SSIM()(a, b))
     theirs = skimage.structural_similarity(
-        a[0, 0].numpy(), b[0, 0].numpy(), data_range=1.0, gaussian_weights=True,
-        sigma=1.5, use_sample_covariance=False,
+        a[0, 0].numpy(),
+        b[0, 0].numpy(),
+        data_range=1.0,
+        gaussian_weights=True,
+        sigma=1.5,
+        use_sample_covariance=False,
     )
     assert ours == pytest.approx(theirs, abs=0.03)
 ```
@@ -4133,10 +4162,10 @@ def test_total_is_differentiable_through_pred_and_flow():
 def test_invalid_pixels_are_ignored():
     out, batch = _out_and_batch(perfect=True)
     out["pred"] = out["pred"].detach().clone()
-    out["pred"][:, :, :8, :] = 0.0            # corrupt a strip
+    out["pred"][:, :, :8, :] = 0.0  # corrupt a strip
     batch["valid"] = torch.ones(2, 1, 32, 32)
     with_all = float(CompositeLoss(LossConfig())(out, batch)[1]["recon"])
-    batch["valid"][:, :, :8, :] = 0.0         # mask the same strip out
+    batch["valid"][:, :, :8, :] = 0.0  # mask the same strip out
     with_mask = float(CompositeLoss(LossConfig())(out, batch)[1]["recon"])
     assert with_mask < with_all
 ```
@@ -4302,8 +4331,7 @@ class CompositeLoss(nn.Module):
         ssim = self.ssim_loss(pred, target)
         smooth = flow_smoothness(out["flow"], target)
         consistency = warp_consistency(out["warped0"], out["warped2"], mask=mask)
-        radiometric = radiometric_consistency(pred, batch["i0"], batch["i2"], batch["t"],
-                                              mask=mask)
+        radiometric = radiometric_consistency(pred, batch["i0"], batch["i2"], batch["t"], mask=mask)
 
         total = (
             cfg.w_recon * recon
@@ -4365,22 +4393,29 @@ from sattsr.config import Config, ModelConfig
 from sattsr.models.interpolator import build_model
 from sattsr.train.checkpoint import load_checkpoint, save_checkpoint
 
-CFG = ModelConfig(base_channels=16, scales=[4, 2, 1], flow_channels=32, flow_radius=2,
-                  flow_iters=2)
+CFG = ModelConfig(base_channels=16, scales=[4, 2, 1], flow_channels=32, flow_radius=2, flow_iters=2)
 
 
 def _config() -> Config:
     return Config.model_validate(
-        {"data": {"sensor": "goes19", "raw_root": "r", "cache_root": "c"},
-         "model": CFG.model_dump()}
+        {
+            "data": {"sensor": "goes19", "raw_root": "r", "cache_root": "c"},
+            "model": CFG.model_dump(),
+        }
     )
 
 
 def test_round_trip_restores_weights_and_metadata(tmp_path):
     model = build_model(CFG)
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
-    path = save_checkpoint(tmp_path / "best.pt", model=model, optimizer=optimizer,
-                           epoch=7, best_metric=31.5, config=_config())
+    path = save_checkpoint(
+        tmp_path / "best.pt",
+        model=model,
+        optimizer=optimizer,
+        epoch=7,
+        best_metric=31.5,
+        config=_config(),
+    )
     assert path.exists()
 
     restored = build_model(CFG)
@@ -4404,23 +4439,32 @@ def test_loading_without_a_model_returns_metadata_only(tmp_path):
 
 
 def test_extra_payload_survives(tmp_path):
-    path = save_checkpoint(tmp_path / "c.pt", model=build_model(CFG), epoch=0, best_metric=0.0,
-                           extra={"sensor_mean": 245.0})
+    path = save_checkpoint(
+        tmp_path / "c.pt",
+        model=build_model(CFG),
+        epoch=0,
+        best_metric=0.0,
+        extra={"sensor_mean": 245.0},
+    )
     assert load_checkpoint(path)["extra"]["sensor_mean"] == pytest.approx(245.0)
 
 
 def test_strict_false_tolerates_a_shape_change(tmp_path):
     path = save_checkpoint(tmp_path / "c.pt", model=build_model(CFG), epoch=0, best_metric=0.0)
-    wider = build_model(ModelConfig(base_channels=32, scales=[4, 2, 1], flow_channels=32,
-                                    flow_radius=2, flow_iters=2))
+    wider = build_model(
+        ModelConfig(
+            base_channels=32, scales=[4, 2, 1], flow_channels=32, flow_radius=2, flow_iters=2
+        )
+    )
     with pytest.raises(RuntimeError):
         load_checkpoint(path, wider, strict=True)
-    load_checkpoint(path, wider, strict=False)      # must not raise
+    load_checkpoint(path, wider, strict=False)  # must not raise
 
 
 def test_parent_directory_is_created(tmp_path):
-    path = save_checkpoint(tmp_path / "deep" / "nested" / "c.pt", model=build_model(CFG),
-                           epoch=0, best_metric=0.0)
+    path = save_checkpoint(
+        tmp_path / "deep" / "nested" / "c.pt", model=build_model(CFG), epoch=0, best_metric=0.0
+    )
     assert path.exists()
 ```
 
@@ -4496,13 +4540,12 @@ above relies on that — `base_channels` 16 vs 32 changes tensor shapes, so `str
 `strict=False` must not. If your torch version raises in both cases, filter the state dict:
 
 ```python
-    if model is not None:
-        state = payload["model_state"]
-        if not strict:
-            own = model.state_dict()
-            state = {k: v for k, v in state.items()
-                     if k in own and own[k].shape == v.shape}
-        model.load_state_dict(state, strict=strict)
+if model is not None:
+    state = payload["model_state"]
+    if not strict:
+        own = model.state_dict()
+        state = {k: v for k, v in state.items() if k in own and own[k].shape == v.shape}
+    model.load_state_dict(state, strict=strict)
 ```
 
 Use that form — it is the behaviour the test asserts and it is what fine-tuning across
@@ -4571,9 +4614,7 @@ def _translating_triplets(tmp_path: Path, n: int = 4, size: int = 64):
     refs = []
     for i in range(n + 2):
         yy, xx = np.meshgrid(np.arange(size), np.arange(size), indexing="ij")
-        bt = (250.0 + 20.0 * np.sin((xx + 2 * i) * 0.3) + 5.0 * np.cos(yy * 0.2)).astype(
-            np.float32
-        )
+        bt = (250.0 + 20.0 * np.sin((xx + 2 * i) * 0.3) + 5.0 * np.cos(yy * 0.2)).astype(np.float32)
         p = tmp_path / f"f{i}.npy"
         np.save(p, bt)
         refs.append(FrameRef(t0 + timedelta(minutes=10 * i), p, "goes19"))
@@ -4596,8 +4637,11 @@ def test_train_one_epoch_reports_metrics_and_steps_the_optimizer(tmp_path):
     model = build_model(CFG)
     before = [p.detach().clone() for p in model.parameters()]
     result = train_one_epoch(
-        model, _loader(tmp_path), CompositeLoss(LossConfig()),
-        torch.optim.AdamW(model.parameters(), lr=1e-3), torch.device("cpu"),
+        model,
+        _loader(tmp_path),
+        CompositeLoss(LossConfig()),
+        torch.optim.AdamW(model.parameters(), lr=1e-3),
+        torch.device("cpu"),
     )
     assert isinstance(result, EpochResult)
     assert np.isfinite(result.loss) and np.isfinite(result.psnr)
@@ -4617,9 +4661,15 @@ def test_validate_does_not_change_weights(tmp_path):
 def test_fit_writes_last_and_best_and_returns_best(tmp_path):
     model = build_model(CFG)
     best = fit(
-        model, _loader(tmp_path), _loader(tmp_path), CompositeLoss(LossConfig()),
-        torch.optim.AdamW(model.parameters(), lr=1e-3), torch.device("cpu"),
-        epochs=2, checkpoint_dir=tmp_path / "ckpt", amp=False,
+        model,
+        _loader(tmp_path),
+        _loader(tmp_path),
+        CompositeLoss(LossConfig()),
+        torch.optim.AdamW(model.parameters(), lr=1e-3),
+        torch.device("cpu"),
+        epochs=2,
+        checkpoint_dir=tmp_path / "ckpt",
+        amp=False,
     )
     assert best == tmp_path / "ckpt" / "best.pt"
     assert best.exists()
@@ -4630,9 +4680,15 @@ def test_fit_invokes_the_epoch_callback(tmp_path):
     seen: list[tuple[int, float]] = []
     model = build_model(CFG)
     fit(
-        model, _loader(tmp_path), _loader(tmp_path), CompositeLoss(LossConfig()),
-        torch.optim.AdamW(model.parameters(), lr=1e-3), torch.device("cpu"),
-        epochs=3, checkpoint_dir=tmp_path / "ckpt", amp=False,
+        model,
+        _loader(tmp_path),
+        _loader(tmp_path),
+        CompositeLoss(LossConfig()),
+        torch.optim.AdamW(model.parameters(), lr=1e-3),
+        torch.device("cpu"),
+        epochs=3,
+        checkpoint_dir=tmp_path / "ckpt",
+        amp=False,
         on_epoch=lambda e, tr, va: seen.append((e, va.psnr)),
     )
     assert [e for e, _ in seen] == [0, 1, 2]
@@ -4719,8 +4775,11 @@ class EpochResult:
 def _batch_psnr(pred: Tensor, target: Tensor, mask: Tensor | None = None) -> float:
     """PSNR on the normalised [0, 1] scale, so data_range is 1."""
     err = (pred - target) ** 2
-    mse = float((err * mask).sum() / mask.sum().clamp_min(1.0)) if mask is not None \
+    mse = (
+        float((err * mask).sum() / mask.sum().clamp_min(1.0))
+        if mask is not None
         else float(err.mean())
+    )
     if mse <= 1e-12:
         return 100.0
     return float(10.0 * math.log10(1.0 / mse))
@@ -4767,9 +4826,9 @@ def _run_epoch(
 
         for key, value in parts.items():
             totals[key] += value * n
-        psnr_sum += _batch_psnr(
-            out["pred"].detach().float(), batch["i1"].float(), batch.get("valid")
-        ) * n
+        psnr_sum += (
+            _batch_psnr(out["pred"].detach().float(), batch["i1"].float(), batch.get("valid")) * n
+        )
         seen += n
 
     if seen == 0:
@@ -4789,8 +4848,9 @@ def train_one_epoch(
     grad_clip: float = 1.0,
 ) -> EpochResult:
     """One optimisation pass over `loader`."""
-    return _run_epoch(model, loader, criterion, optimizer, device,
-                      scaler=scaler, grad_clip=grad_clip)
+    return _run_epoch(
+        model, loader, criterion, optimizer, device, scaler=scaler, grad_clip=grad_clip
+    )
 
 
 @torch.no_grad()
@@ -4832,24 +4892,41 @@ def fit(
             if hasattr(dataset, "set_epoch"):
                 dataset.set_epoch(epoch)
 
-        train_result = train_one_epoch(model, train_loader, criterion, optimizer, device,
-                                       scaler=scaler)
+        train_result = train_one_epoch(
+            model, train_loader, criterion, optimizer, device, scaler=scaler
+        )
         val_result = validate(model, val_loader, criterion, device)
         if scheduler is not None:
             scheduler.step()
 
         log.info(
             "epoch %d/%d train_loss=%.4f train_psnr=%.2f val_loss=%.4f val_psnr=%.2f",
-            epoch + 1, epochs, train_result.loss, train_result.psnr,
-            val_result.loss, val_result.psnr,
+            epoch + 1,
+            epochs,
+            train_result.loss,
+            train_result.psnr,
+            val_result.loss,
+            val_result.psnr,
         )
 
-        save_checkpoint(ckpt_dir / "last.pt", model=model, optimizer=optimizer, epoch=epoch,
-                        best_metric=best_psnr, config=config)
+        save_checkpoint(
+            ckpt_dir / "last.pt",
+            model=model,
+            optimizer=optimizer,
+            epoch=epoch,
+            best_metric=best_psnr,
+            config=config,
+        )
         if val_result.psnr > best_psnr or not best_path.exists():
             best_psnr = max(best_psnr, val_result.psnr)
-            save_checkpoint(best_path, model=model, optimizer=optimizer, epoch=epoch,
-                            best_metric=best_psnr, config=config)
+            save_checkpoint(
+                best_path,
+                model=model,
+                optimizer=optimizer,
+                epoch=epoch,
+                best_metric=best_psnr,
+                config=config,
+            )
 
         if on_epoch is not None:
             on_epoch(epoch, train_result, val_result)
@@ -4915,8 +4992,7 @@ from sattsr.train.finetune import (
     unfreeze_all,
 )
 
-CFG = ModelConfig(base_channels=16, scales=[4, 2, 1], flow_channels=32, flow_radius=2,
-                  flow_iters=2)
+CFG = ModelConfig(base_channels=16, scales=[4, 2, 1], flow_channels=32, flow_radius=2, flow_iters=2)
 
 
 def test_freeze_modules_disables_only_matching_parameters():
@@ -4948,8 +5024,9 @@ def test_optimizer_excludes_frozen_parameters():
 
 
 def test_optimizer_gives_the_head_a_higher_learning_rate():
-    opt = build_finetune_optimizer(build_model(CFG), lr=1e-4, head_prefixes=("refine",),
-                                   head_multiplier=10.0)
+    opt = build_finetune_optimizer(
+        build_model(CFG), lr=1e-4, head_prefixes=("refine",), head_multiplier=10.0
+    )
     rates = sorted(group["lr"] for group in opt.param_groups)
     assert rates == [pytest.approx(1e-4), pytest.approx(1e-3)]
 
@@ -4958,8 +5035,11 @@ def test_frozen_parameters_do_not_move_during_a_step():
     model = build_model(CFG)
     freeze_modules(model, ["flow_net.encoder"])
     opt = build_finetune_optimizer(model, lr=1e-2)
-    before = {n: p.detach().clone() for n, p in model.named_parameters()
-              if n.startswith("flow_net.encoder")}
+    before = {
+        n: p.detach().clone()
+        for n, p in model.named_parameters()
+        if n.startswith("flow_net.encoder")
+    }
 
     out = model(torch.rand(1, 1, 64, 64), torch.rand(1, 1, 64, 64), 0.5)
     out["pred"].sum().backward()
@@ -5002,10 +5082,10 @@ def test_prepare_finetune_applies_the_configured_freeze():
     cfg = TrainConfig(lr=5e-5, freeze_prefixes=["flow_net.encoder"], lr_head_multiplier=10.0)
     model = build_model(CFG)
     opt = prepare_finetune(model, cfg)
-    assert not any(p.requires_grad for n, p in model.named_parameters()
-                   if n.startswith("flow_net.encoder"))
-    assert sorted(g["lr"] for g in opt.param_groups) == [pytest.approx(5e-5),
-                                                         pytest.approx(5e-4)]
+    assert not any(
+        p.requires_grad for n, p in model.named_parameters() if n.startswith("flow_net.encoder")
+    )
+    assert sorted(g["lr"] for g in opt.param_groups) == [pytest.approx(5e-5), pytest.approx(5e-4)]
 ```
 
 - [ ] **Step 2: Run it to verify it fails**
@@ -5211,8 +5291,12 @@ def test_nan_pixels_are_excluded_not_propagated():
     a = _cloud_field()
     b = a.copy()
     b[:8, :] = np.nan
-    for value in (mse(a, b), psnr(a, b, data_range=DR), ssim(a, b, data_range=DR),
-                  fsim(a, b, data_range=DR)):
+    for value in (
+        mse(a, b),
+        psnr(a, b, data_range=DR),
+        ssim(a, b, data_range=DR),
+        fsim(a, b, data_range=DR),
+    ):
         assert np.isfinite(value)
     assert mse(a, b) == pytest.approx(0.0, abs=1e-6)
 
@@ -5228,8 +5312,12 @@ def test_ssim_agrees_with_skimage_on_clean_data():
     skimage = pytest.importorskip("skimage.metrics")
     a, b = _cloud_field(0), _cloud_field(0, shift=2)
     theirs = skimage.structural_similarity(
-        a.astype(np.float64), b.astype(np.float64), data_range=DR,
-        gaussian_weights=True, sigma=1.5, use_sample_covariance=False,
+        a.astype(np.float64),
+        b.astype(np.float64),
+        data_range=DR,
+        gaussian_weights=True,
+        sigma=1.5,
+        use_sample_covariance=False,
     )
     assert ssim(a, b, data_range=DR) == pytest.approx(theirs, abs=1e-6)
 
@@ -5251,7 +5339,7 @@ def test_fsim_is_bounded():
 
 def test_fsim_prefers_structural_agreement_over_a_constant_offset():
     a = _cloud_field()
-    shifted = a + 4.0                      # same structure, different bias
+    shifted = a + 4.0  # same structure, different bias
     scrambled = _cloud_field(9, shift=17)  # different structure
     assert fsim(a, shifted, data_range=DR) > fsim(a, scrambled, data_range=DR)
 
@@ -5326,8 +5414,13 @@ def ssim(pred: np.ndarray, target: np.ndarray, *, data_range: float) -> float:
     a_f = np.where(mask, a, fill)
     b_f = np.where(mask, b, fill)
     _, smap = structural_similarity(
-        a_f, b_f, data_range=data_range, gaussian_weights=True, sigma=1.5,
-        use_sample_covariance=False, full=True,
+        a_f,
+        b_f,
+        data_range=data_range,
+        gaussian_weights=True,
+        sigma=1.5,
+        use_sample_covariance=False,
+        full=True,
     )
     return float(smap[mask].mean())
 
@@ -5345,7 +5438,7 @@ def _log_gabor_and_riesz(
     u2 = np.fft.ifftshift(u2)
     radius[0, 0] = 1.0
 
-    low_pass = 1.0 / (1.0 + (radius / 0.45) ** 30)     # Butterworth, kills corner artefacts
+    low_pass = 1.0 / (1.0 + (radius / 0.45) ** 30)  # Butterworth, kills corner artefacts
     filters = []
     for scale in range(n_scales):
         f0 = 1.0 / (min_wavelength * (mult**scale))
@@ -5525,7 +5618,7 @@ def test_to_uint8_handles_nan():
 
 def test_farneback_recovers_a_known_translation():
     a = _texture()
-    b = np.roll(a, 4, axis=1)               # content moves 4 px right
+    b = np.roll(a, 4, axis=1)  # content moves 4 px right
     flow = farneback_flow(a, b, data_range=DR)
     assert flow.shape == (96, 96, 2)
     interior = flow[20:76, 20:76, 0]
@@ -5542,9 +5635,10 @@ def test_motion_displacement_error_rewards_correct_motion():
     i0 = _texture()
     gt_mid = np.roll(i0, 3, axis=1)
     good = np.roll(i0, 3, axis=1)
-    blurry = 0.5 * i0 + 0.5 * np.roll(i0, 6, axis=1)   # a linear-blend style guess
-    assert motion_displacement_error(i0, good, gt_mid, data_range=DR) < \
-        motion_displacement_error(i0, blurry, gt_mid, data_range=DR)
+    blurry = 0.5 * i0 + 0.5 * np.roll(i0, 6, axis=1)  # a linear-blend style guess
+    assert motion_displacement_error(i0, good, gt_mid, data_range=DR) < motion_displacement_error(
+        i0, blurry, gt_mid, data_range=DR
+    )
 
 
 def test_cold_cloud_scores_are_perfect_for_an_exact_match():
@@ -5559,7 +5653,7 @@ def test_cold_cloud_scores_are_perfect_for_an_exact_match():
 def test_cold_cloud_scores_penalise_a_missed_cold_core():
     target = np.full((16, 16), 260.0, dtype=np.float32)
     target[:8, :8] = 210.0
-    pred = np.full((16, 16), 260.0, dtype=np.float32)     # missed it entirely
+    pred = np.full((16, 16), 260.0, dtype=np.float32)  # missed it entirely
     scores = cold_cloud_scores(pred, target, threshold_k=235.0)
     assert scores["pod"] == pytest.approx(0.0)
     assert scores["csi"] == pytest.approx(0.0)
@@ -5582,11 +5676,13 @@ def test_vorticity_is_higher_for_a_rotating_field_than_a_translating_one():
     angle = 0.12
     sy = np.cos(angle) * (yy - cy) - np.sin(angle) * (xx - cx) + cy
     sx = np.sin(angle) * (yy - cy) + np.cos(angle) * (xx - cx) + cx
-    rotated = base[np.clip(sy.round().astype(int), 0, size - 1),
-                   np.clip(sx.round().astype(int), 0, size - 1)]
+    rotated = base[
+        np.clip(sy.round().astype(int), 0, size - 1), np.clip(sx.round().astype(int), 0, size - 1)
+    ]
 
-    assert mean_abs_vorticity(base, rotated, data_range=DR) > \
-        mean_abs_vorticity(base, translated, data_range=DR)
+    assert mean_abs_vorticity(base, rotated, data_range=DR) > mean_abs_vorticity(
+        base, translated, data_range=DR
+    )
 
 
 def test_motion_suite_returns_every_key():
@@ -5614,8 +5710,13 @@ import numpy as np
 
 _EPS = 1e-12
 _FARNEBACK = {
-    "pyr_scale": 0.5, "levels": 4, "winsize": 21, "iterations": 3,
-    "poly_n": 5, "poly_sigma": 1.2, "flags": 0,
+    "pyr_scale": 0.5,
+    "levels": 4,
+    "winsize": 21,
+    "iterations": 3,
+    "poly_n": 5,
+    "poly_sigma": 1.2,
+    "flags": 0,
 }
 
 
@@ -5637,7 +5738,8 @@ def farneback_flow(a: np.ndarray, b: np.ndarray, *, data_range: float) -> np.nda
     return cv2.calcOpticalFlowFarneback(
         to_uint8(a, data_range=data_range, lo=lo),
         to_uint8(b, data_range=data_range, lo=lo),
-        None, **_FARNEBACK,
+        None,
+        **_FARNEBACK,
     ).astype(np.float32)
 
 
@@ -5705,8 +5807,9 @@ def motion_suite(
     threshold_k: float = 235.0,
 ) -> dict[str, float]:
     """Every cloud-motion metric in one call."""
-    result = {"displacement_error": motion_displacement_error(i0, pred_mid, gt_mid,
-                                                              data_range=data_range)}
+    result = {
+        "displacement_error": motion_displacement_error(i0, pred_mid, gt_mid, data_range=data_range)
+    }
     result.update(cold_cloud_scores(pred_mid, gt_mid, threshold_k=threshold_k))
     return result
 ```
@@ -5841,8 +5944,7 @@ def linear_blend(i0: np.ndarray, i2: np.ndarray, t: float = 0.5) -> np.ndarray:
 def _remap(image: np.ndarray, flow: np.ndarray) -> np.ndarray:
     """Backward-warp `image` by `flow` (pixels), filling invalid pixels with the field mean."""
     h, w = image.shape
-    grid_x, grid_y = np.meshgrid(np.arange(w, dtype=np.float32),
-                                 np.arange(h, dtype=np.float32))
+    grid_x, grid_y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
     finite = np.isfinite(image)
     filled = np.where(finite, image, float(image[finite].mean()) if finite.any() else 0.0)
     warped = cv2.remap(
@@ -5962,14 +6064,14 @@ def test_warm_scene_is_clear():
 
 def test_uniform_cool_cloud_deck_is_stratiform():
     deck = _warm()
-    deck[:, :] = 255.0                       # cloudy but nowhere near deep convection
+    deck[:, :] = 255.0  # cloudy but nowhere near deep convection
     assert classify_event(_stack(deck, np.roll(deck, 2, axis=1))) == EventCategory.STRATIFORM
 
 
 def test_small_very_cold_core_is_convective():
     scene = _warm()
     scene[:, :] = 260.0
-    scene[40:52, 40:52] = 205.0              # ~1.5% of the scene below 220 K
+    scene[40:52, 40:52] = 205.0  # ~1.5% of the scene below 220 K
     assert classify_event(_stack(scene, np.roll(scene, 2, axis=1))) == EventCategory.CONVECTIVE
 
 
@@ -5984,8 +6086,9 @@ def test_large_rotating_cold_shield_is_cyclonic():
     cy = cx = size / 2.0
     sy = np.cos(angle) * (yy - cy) - np.sin(angle) * (xx - cx) + cy
     sx = np.sin(angle) * (yy - cy) + np.cos(angle) * (xx - cx) + cx
-    rotated = scene[np.clip(sy.round().astype(int), 0, size - 1),
-                    np.clip(sx.round().astype(int), 0, size - 1)]
+    rotated = scene[
+        np.clip(sy.round().astype(int), 0, size - 1), np.clip(sx.round().astype(int), 0, size - 1)
+    ]
 
     assert classify_event(_stack(scene, rotated)) == EventCategory.CYCLONIC
 
@@ -5998,7 +6101,7 @@ def test_all_nan_scene_is_clear_not_a_crash():
 def test_thresholds_are_configurable():
     scene = _warm()
     scene[:, :] = 255.0
-    strict = EventThresholds(cloud_bt_k=250.0)     # 255 K no longer counts as cloud
+    strict = EventThresholds(cloud_bt_k=250.0)  # 255 K no longer counts as cloud
     assert classify_event(_stack(scene, scene), thresholds=strict) == EventCategory.CLEAR
 
 
@@ -6012,8 +6115,7 @@ def test_category_values_match_the_spec_spelling():
 
 
 def test_category_counts_zero_fills_every_category():
-    counts = category_counts([EventCategory.CLEAR, EventCategory.CLEAR,
-                              EventCategory.CONVECTIVE])
+    counts = category_counts([EventCategory.CLEAR, EventCategory.CLEAR, EventCategory.CONVECTIVE])
     assert counts == {"clear": 2, "stratiform": 0, "convective": 1, "cyclonic": 0}
 ```
 
@@ -6056,12 +6158,12 @@ class EventCategory(str, Enum):
 class EventThresholds:
     """Tunable decision boundaries. Defaults follow common IR nowcasting practice."""
 
-    cloud_bt_k: float = 270.0            # below this a pixel is cloudy
-    cloud_fraction: float = 0.15         # cloudier than this and the scene is not clear
-    deep_bt_k: float = 220.0             # below this is deep convective cloud top
-    deep_fraction: float = 0.02          # this much deep cloud makes a scene convective
+    cloud_bt_k: float = 270.0  # below this a pixel is cloudy
+    cloud_fraction: float = 0.15  # cloudier than this and the scene is not clear
+    deep_bt_k: float = 220.0  # below this is deep convective cloud top
+    deep_fraction: float = 0.02  # this much deep cloud makes a scene convective
     cyclonic_deep_fraction: float = 0.15  # a large cold shield, plus rotation, is cyclonic
-    vorticity: float = 0.05              # mean |curl| of the inter-frame flow, px/px
+    vorticity: float = 0.05  # mean |curl| of the inter-frame flow, px/px
 
 
 def classify_event(
@@ -6182,8 +6284,9 @@ def _frames(n: int = 3, size: int = 96) -> list[Frame]:
 
 def test_predict_midframe_returns_kelvin_on_the_full_grid():
     model = build_model(CFG).eval()
-    out = predict_midframe(model, _field(), _field(shift=8), device=DEVICE, norm=NORM,
-                           tile_size=32, tile_overlap=8)
+    out = predict_midframe(
+        model, _field(), _field(shift=8), device=DEVICE, norm=NORM, tile_size=32, tile_overlap=8
+    )
     assert out.shape == (96, 96)
     assert out.dtype == np.float32
     assert np.isfinite(out).all()
@@ -6192,15 +6295,29 @@ def test_predict_midframe_returns_kelvin_on_the_full_grid():
 
 def test_predict_midframe_handles_a_grid_that_is_not_tile_aligned():
     model = build_model(CFG).eval()
-    out = predict_midframe(model, _field(70), _field(70, shift=6), device=DEVICE, norm=NORM,
-                           tile_size=32, tile_overlap=8)
+    out = predict_midframe(
+        model,
+        _field(70),
+        _field(70, shift=6),
+        device=DEVICE,
+        norm=NORM,
+        tile_size=32,
+        tile_overlap=8,
+    )
     assert out.shape == (70, 70)
 
 
 def test_predict_midframe_handles_a_grid_smaller_than_one_tile():
     model = build_model(CFG).eval()
-    out = predict_midframe(model, _field(24), _field(24, shift=2), device=DEVICE, norm=NORM,
-                           tile_size=32, tile_overlap=8)
+    out = predict_midframe(
+        model,
+        _field(24),
+        _field(24, shift=2),
+        device=DEVICE,
+        norm=NORM,
+        tile_size=32,
+        tile_overlap=8,
+    )
     assert out.shape == (24, 24)
 
 
@@ -6209,7 +6326,7 @@ def test_predict_midframe_preserves_pixels_invalid_in_both_inputs():
     a, b = _field(), _field(shift=8)
     a[:10, :10] = np.nan
     b[:10, :10] = np.nan
-    a[20:24, 20:24] = np.nan            # invalid in only one input -> must be filled
+    a[20:24, 20:24] = np.nan  # invalid in only one input -> must be filled
     out = predict_midframe(model, a, b, device=DEVICE, norm=NORM, tile_size=32, tile_overlap=8)
     assert np.isnan(out[:10, :10]).all()
     assert np.isfinite(out[20:24, 20:24]).all()
@@ -6235,16 +6352,25 @@ def test_bisect_pair_frame_counts():
 def test_bisect_pair_rejects_non_power_of_two_factors():
     model = build_model(CFG).eval()
     with pytest.raises(ValueError):
-        bisect_pair(model, _field(), _field(shift=8), factor=3, device=DEVICE, norm=NORM,
-                    tile_size=32, tile_overlap=8)
+        bisect_pair(
+            model,
+            _field(),
+            _field(shift=8),
+            factor=3,
+            device=DEVICE,
+            norm=NORM,
+            tile_size=32,
+            tile_overlap=8,
+        )
 
 
 def test_interpolate_sequence_interleaves_and_flags_correctly():
     model = build_model(CFG).eval()
     frames = _frames(3)
-    out, flags = interpolate_sequence(frames, model, factor=2, device=DEVICE, norm=NORM,
-                                      tile_size=32, tile_overlap=8)
-    assert len(out) == 5                       # 3 originals + 2 midpoints
+    out, flags = interpolate_sequence(
+        frames, model, factor=2, device=DEVICE, norm=NORM, tile_size=32, tile_overlap=8
+    )
+    assert len(out) == 5  # 3 originals + 2 midpoints
     assert flags == [False, True, False, True, False]
     assert [f.timestamp for f in out] == sorted(f.timestamp for f in out)
     assert out[1].timestamp - out[0].timestamp == timedelta(minutes=15)
@@ -6252,17 +6378,19 @@ def test_interpolate_sequence_interleaves_and_flags_correctly():
 
 def test_interpolate_sequence_at_factor_four_reaches_seven_and_a_half_minutes():
     model = build_model(CFG).eval()
-    out, flags = interpolate_sequence(_frames(2), model, factor=4, device=DEVICE, norm=NORM,
-                                      tile_size=32, tile_overlap=8)
+    out, flags = interpolate_sequence(
+        _frames(2), model, factor=4, device=DEVICE, norm=NORM, tile_size=32, tile_overlap=8
+    )
     assert len(out) == 5
     assert flags == [False, True, True, True, False]
-    assert out[1].timestamp - out[0].timestamp == timedelta(seconds=450)   # 7.5 minutes
+    assert out[1].timestamp - out[0].timestamp == timedelta(seconds=450)  # 7.5 minutes
 
 
 def test_interpolate_sequence_marks_every_synthetic_frame():
     model = build_model(CFG).eval()
-    out, flags = interpolate_sequence(_frames(4), model, factor=2, device=DEVICE, norm=NORM,
-                                      tile_size=32, tile_overlap=8)
+    out, flags = interpolate_sequence(
+        _frames(4), model, factor=2, device=DEVICE, norm=NORM, tile_size=32, tile_overlap=8
+    )
     assert sum(flags) == 3
     assert all(f.sensor == "insat3dr" for f in out)
 
@@ -6270,8 +6398,9 @@ def test_interpolate_sequence_marks_every_synthetic_frame():
 def test_interpolate_sequence_needs_at_least_two_frames():
     model = build_model(CFG).eval()
     with pytest.raises(ValueError):
-        interpolate_sequence(_frames(1), model, factor=2, device=DEVICE, norm=NORM,
-                             tile_size=32, tile_overlap=8)
+        interpolate_sequence(
+            _frames(1), model, factor=2, device=DEVICE, norm=NORM, tile_size=32, tile_overlap=8
+        )
 ```
 
 - [ ] **Step 2: Run it to verify it fails**
@@ -6368,8 +6497,11 @@ def bisect_pair(
         raise ValueError(f"factor must be a power of two >= 2, got {factor}")
 
     kwargs = {
-        "device": device, "norm": norm, "tile_size": tile_size,
-        "tile_overlap": tile_overlap, "batch_size": batch_size,
+        "device": device,
+        "norm": norm,
+        "tile_size": tile_size,
+        "tile_overlap": tile_overlap,
+        "batch_size": batch_size,
     }
 
     def _recurse(a: np.ndarray, b: np.ndarray, depth: int) -> list[np.ndarray]:
@@ -6405,8 +6537,15 @@ def interpolate_sequence(
         flags.append(False)
 
         middles = bisect_pair(
-            model, left.bt, right.bt, factor=factor, device=device, norm=norm,
-            tile_size=tile_size, tile_overlap=tile_overlap, batch_size=batch_size,
+            model,
+            left.bt,
+            right.bt,
+            factor=factor,
+            device=device,
+            norm=norm,
+            tile_size=tile_size,
+            tile_overlap=tile_overlap,
+            batch_size=batch_size,
         )
         gap = (right.timestamp - left.timestamp) / factor
         for k, bt in enumerate(middles, start=1):
@@ -6526,7 +6665,7 @@ def test_aggregate_averages_per_method_and_category():
         _result("linear", EventCategory.CONVECTIVE, 15.0, 0.5),
     ]
     summary = aggregate(results)
-    assert summary["n_samples"] == 2                    # unique timestamps, not rows
+    assert summary["n_samples"] == 2  # unique timestamps, not rows
     assert sorted(summary["methods"]) == ["linear", "model"]
     assert summary["overall"]["model"]["psnr"] == pytest.approx(25.0)
     assert summary["by_category"]["convective"]["model"]["psnr"] == pytest.approx(20.0)
@@ -6551,8 +6690,13 @@ def test_aggregate_of_nothing_is_empty_not_a_crash():
 
 def test_write_report_round_trips_and_carries_provenance(tmp_path):
     results = [_result("model", EventCategory.CLEAR, 30.0, 0.9)]
-    report = write_report(tmp_path / "report.json", results, run_id="run-1",
-                          config_summary={"sensor": "insat3dr"}, notes="fine-tuned")
+    report = write_report(
+        tmp_path / "report.json",
+        results,
+        run_id="run-1",
+        config_summary={"sensor": "insat3dr"},
+        notes="fine-tuned",
+    )
     assert (tmp_path / "report.json").exists()
     assert report["run_id"] == "run-1"
 
@@ -6569,15 +6713,19 @@ def test_report_json_is_plain_and_has_no_nan_literals(tmp_path):
     results = [_result("model", EventCategory.CLEAR, float("nan"), 0.9)]
     write_report(tmp_path / "report.json", results, run_id="r", config_summary={})
     text = (tmp_path / "report.json").read_text(encoding="utf-8")
-    assert "NaN" not in text                     # JSON.parse in the browser would choke
+    assert "NaN" not in text  # JSON.parse in the browser would choke
     assert json.loads(text)["samples"][0]["metrics"]["psnr"] is None
 
 
 def test_evaluate_triplets_scores_every_method(tmp_path):
     model = build_model(CFG).eval()
     results = evaluate_triplets(
-        model, _triplets(tmp_path), device=torch.device("cpu"), norm=NORM,
-        tile_size=32, tile_overlap=8,
+        model,
+        _triplets(tmp_path),
+        device=torch.device("cpu"),
+        norm=NORM,
+        tile_size=32,
+        tile_overlap=8,
     )
     methods = {r.method for r in results}
     assert methods == {"model", "linear", "farneback"}
@@ -6590,8 +6738,14 @@ def test_evaluate_triplets_scores_every_method(tmp_path):
 def test_evaluate_triplets_honours_limit_and_method_selection(tmp_path):
     model = build_model(CFG).eval()
     results = evaluate_triplets(
-        model, _triplets(tmp_path, n=4), device=torch.device("cpu"), norm=NORM,
-        tile_size=32, tile_overlap=8, methods=("model", "linear"), limit=2,
+        model,
+        _triplets(tmp_path, n=4),
+        device=torch.device("cpu"),
+        norm=NORM,
+        tile_size=32,
+        tile_overlap=8,
+        methods=("model", "linear"),
+        limit=2,
     )
     assert len(results) == 2 * 2
     assert {r.method for r in results} == {"model", "linear"}
@@ -6600,8 +6754,15 @@ def test_evaluate_triplets_honours_limit_and_method_selection(tmp_path):
 def test_evaluate_triplets_rejects_an_unknown_method(tmp_path):
     model = build_model(CFG).eval()
     with pytest.raises(KeyError):
-        evaluate_triplets(model, _triplets(tmp_path), device=torch.device("cpu"), norm=NORM,
-                          tile_size=32, tile_overlap=8, methods=("model", "magic"))
+        evaluate_triplets(
+            model,
+            _triplets(tmp_path),
+            device=torch.device("cpu"),
+            norm=NORM,
+            tile_size=32,
+            tile_overlap=8,
+            methods=("model", "magic"),
+        )
 ```
 
 - [ ] **Step 2: Run it to verify it fails**
@@ -6639,7 +6800,15 @@ from sattsr.infer.recursive import predict_midframe
 from sattsr.models.interpolator import FrameInterpolator
 
 METRIC_KEYS: tuple[str, ...] = (
-    "mse", "rmse", "psnr", "ssim", "fsim", "displacement_error", "csi", "pod", "far",
+    "mse",
+    "rmse",
+    "psnr",
+    "ssim",
+    "fsim",
+    "displacement_error",
+    "csi",
+    "pod",
+    "far",
 )
 
 CATEGORY_DISCLAIMER = (
@@ -6689,31 +6858,35 @@ def evaluate_triplets(
     if progress:
         from tqdm import tqdm
 
-        items = tqdm(items, desc="evaluating")   # type: ignore[assignment]
+        items = tqdm(items, desc="evaluating")  # type: ignore[assignment]
 
     results: list[SampleResult] = []
     for triplet in items:
         i0 = load_cached(triplet.t0)
         truth = load_cached(triplet.t1)
         i2 = load_cached(triplet.t2)
-        category = classify_event(np.stack([i0, truth, i2]),
-                                  data_range=norm.data_range, thresholds=thresholds)
+        category = classify_event(
+            np.stack([i0, truth, i2]), data_range=norm.data_range, thresholds=thresholds
+        )
 
         for method in methods:
             if method == "model":
                 pred = predict_midframe(
-                    model, i0, i2, device=device, norm=norm, tile_size=tile_size,
-                    tile_overlap=tile_overlap, t=float(triplet.t),
+                    model,
+                    i0,
+                    i2,
+                    device=device,
+                    norm=norm,
+                    tile_size=tile_size,
+                    tile_overlap=tile_overlap,
+                    t=float(triplet.t),
                 )
             else:
-                pred = run_baseline(method, i0, i2, float(triplet.t),
-                                    data_range=norm.data_range)
+                pred = run_baseline(method, i0, i2, float(triplet.t), data_range=norm.data_range)
 
             metrics = metric_suite(pred, truth, data_range=norm.data_range)
             metrics.update(motion_suite(i0, pred, truth, data_range=norm.data_range))
-            results.append(
-                SampleResult(triplet.t1.timestamp, category, method, metrics)
-            )
+            results.append(SampleResult(triplet.t1.timestamp, category, method, metrics))
     return results
 
 
@@ -6736,8 +6909,13 @@ def _summarise(results: Sequence[SampleResult]) -> dict[str, dict[str, float]]:
 def aggregate(results: Sequence[SampleResult]) -> dict[str, Any]:
     """Mean of every metric, overall and per event category."""
     if not results:
-        return {"n_samples": 0, "methods": [], "counts": category_counts([]),
-                "overall": {}, "by_category": {}}
+        return {
+            "n_samples": 0,
+            "methods": [],
+            "counts": category_counts([]),
+            "overall": {},
+            "by_category": {},
+        }
 
     per_timestamp: dict[datetime, EventCategory] = {r.timestamp: r.category for r in results}
     by_category: dict[str, dict[str, dict[str, float]]] = {}
@@ -6879,8 +7057,13 @@ def _config(tmp_path) -> Config:
                 "cache_root": str(tmp_path / "cache"),
                 "cadence_minutes": 30,
                 "tolerance_minutes": 5,
-                "grid": {"lat_min": 5.0, "lat_max": 13.0, "lon_min": 78.0,
-                         "lon_max": 86.0, "resolution_deg": 0.25},
+                "grid": {
+                    "lat_min": 5.0,
+                    "lat_max": 13.0,
+                    "lon_min": 78.0,
+                    "lon_max": 86.0,
+                    "resolution_deg": 0.25,
+                },
             },
             "model": CFG.model_dump(),
             "train": {"tile_size": 32, "tile_overlap": 8},
@@ -6894,11 +7077,18 @@ def _checkpoint(tmp_path):
 
 def test_manifest_round_trips(tmp_path):
     manifest = RunManifest(
-        run_id="r1", sensor="goes19", created_at=datetime(2026, 9, 4, tzinfo=timezone.utc),
-        input_cadence_minutes=30.0, output_cadence_minutes=15.0, factor=2,
-        n_original=3, n_synthetic=2, output_nc="output.nc",
+        run_id="r1",
+        sensor="goes19",
+        created_at=datetime(2026, 9, 4, tzinfo=timezone.utc),
+        input_cadence_minutes=30.0,
+        output_cadence_minutes=15.0,
+        factor=2,
+        n_original=3,
+        n_synthetic=2,
+        output_nc="output.nc",
         frames=[{"index": 0, "timestamp": "2026-09-04T06:00:00+00:00", "synthetic": False}],
-        checkpoint="best.pt", model_version="0.1.0",
+        checkpoint="best.pt",
+        model_version="0.1.0",
     )
     write_manifest(tmp_path, manifest)
     assert (tmp_path / "manifest.json").exists()
@@ -6911,8 +7101,12 @@ def test_run_inference_produces_a_netcdf_and_a_manifest(tmp_path):
     out_dir = tmp_path / "runs" / "demo"
 
     manifest = run_inference(
-        _config(tmp_path), input_dir=raw, output_dir=out_dir,
-        checkpoint=_checkpoint(tmp_path), factor=2, device=torch.device("cpu"),
+        _config(tmp_path),
+        input_dir=raw,
+        output_dir=out_dir,
+        checkpoint=_checkpoint(tmp_path),
+        factor=2,
+        device=torch.device("cpu"),
     )
 
     assert manifest.n_original == 3
@@ -6931,8 +7125,12 @@ def test_run_inference_at_factor_four(tmp_path):
     raw = tmp_path / "raw"
     make_goes_series(raw, 2, step_minutes=30, size=48)
     manifest = run_inference(
-        _config(tmp_path), input_dir=raw, output_dir=tmp_path / "runs" / "f4",
-        checkpoint=_checkpoint(tmp_path), factor=4, device=torch.device("cpu"),
+        _config(tmp_path),
+        input_dir=raw,
+        output_dir=tmp_path / "runs" / "f4",
+        checkpoint=_checkpoint(tmp_path),
+        factor=4,
+        device=torch.device("cpu"),
     )
     assert manifest.n_synthetic == 3
     assert manifest.output_cadence_minutes == pytest.approx(7.5)
@@ -6943,8 +7141,12 @@ def test_manifest_frame_entries_match_the_netcdf(tmp_path):
     make_goes_series(raw, 3, step_minutes=30, size=48)
     out_dir = tmp_path / "runs" / "demo"
     manifest = run_inference(
-        _config(tmp_path), input_dir=raw, output_dir=out_dir,
-        checkpoint=_checkpoint(tmp_path), factor=2, device=torch.device("cpu"),
+        _config(tmp_path),
+        input_dir=raw,
+        output_dir=out_dir,
+        checkpoint=_checkpoint(tmp_path),
+        factor=2,
+        device=torch.device("cpu"),
     )
     payload = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
     assert [f["synthetic"] for f in payload["frames"]] == [False, True, False, True, False]
@@ -6955,16 +7157,27 @@ def test_run_inference_needs_at_least_two_input_frames(tmp_path):
     raw = tmp_path / "raw"
     make_goes_series(raw, 1, step_minutes=30, size=48)
     with pytest.raises(ValueError):
-        run_inference(_config(tmp_path), input_dir=raw, output_dir=tmp_path / "runs" / "x",
-                      checkpoint=_checkpoint(tmp_path), factor=2, device=torch.device("cpu"))
+        run_inference(
+            _config(tmp_path),
+            input_dir=raw,
+            output_dir=tmp_path / "runs" / "x",
+            checkpoint=_checkpoint(tmp_path),
+            factor=2,
+            device=torch.device("cpu"),
+        )
 
 
 def test_limit_truncates_the_input_series(tmp_path):
     raw = tmp_path / "raw"
     make_goes_series(raw, 5, step_minutes=30, size=48)
     manifest = run_inference(
-        _config(tmp_path), input_dir=raw, output_dir=tmp_path / "runs" / "lim",
-        checkpoint=_checkpoint(tmp_path), factor=2, device=torch.device("cpu"), limit=3,
+        _config(tmp_path),
+        input_dir=raw,
+        output_dir=tmp_path / "runs" / "lim",
+        checkpoint=_checkpoint(tmp_path),
+        factor=2,
+        device=torch.device("cpu"),
+        limit=3,
     )
     assert manifest.n_original == 3
 ```
@@ -7081,14 +7294,20 @@ def run_inference(
     model.eval().to(device)
 
     frames, flags = interpolate_sequence(
-        originals, model,
-        factor=factor, device=device, norm=config.data.normalization,
-        tile_size=config.train.tile_size, tile_overlap=config.train.tile_overlap,
+        originals,
+        model,
+        factor=factor,
+        device=device,
+        norm=config.data.normalization,
+        tile_size=config.train.tile_size,
+        tile_overlap=config.train.tile_overlap,
     )
 
     output_nc = run_dir / "output.nc"
     write_frames_nc(
-        output_nc, frames, grid,
+        output_nc,
+        frames,
+        grid,
         synthetic=flags,
         model_version=__version__,
         extra_attrs={
@@ -7229,8 +7448,7 @@ from sattsr.viz.frames import make_animation, render_run_animations, render_run_
 
 
 def _grid() -> TargetGrid:
-    return TargetGrid(lat_min=10.0, lat_max=14.0, lon_min=70.0, lon_max=74.0,
-                      resolution_deg=0.25)
+    return TargetGrid(lat_min=10.0, lat_max=14.0, lon_min=70.0, lon_max=74.0, resolution_deg=0.25)
 
 
 def _run(tmp_path: Path, n: int = 5) -> Path:
@@ -7244,8 +7462,7 @@ def _run(tmp_path: Path, n: int = 5) -> Path:
         flags.append(i % 2 == 1)
     run_dir = tmp_path / "run"
     run_dir.mkdir(parents=True, exist_ok=True)
-    write_frames_nc(run_dir / "output.nc", frames, grid, synthetic=flags,
-                    model_version="test")
+    write_frames_nc(run_dir / "output.nc", frames, grid, synthetic=flags, model_version="test")
     return run_dir
 
 
@@ -7274,8 +7491,10 @@ def test_render_run_frames_requires_an_output_netcdf(tmp_path):
 
 
 def test_make_animation_produces_a_multi_frame_gif(tmp_path):
-    pngs = [save_png(np.full((8, 8), 240.0 + 10 * i, dtype=np.float32), tmp_path / f"{i}.png")
-            for i in range(4)]
+    pngs = [
+        save_png(np.full((8, 8), 240.0 + 10 * i, dtype=np.float32), tmp_path / f"{i}.png")
+        for i in range(4)
+    ]
     gif = make_animation(pngs, tmp_path / "anim.gif", fps=4)
     assert gif.exists()
     with Image.open(gif) as img:
@@ -7295,9 +7514,9 @@ def test_render_run_animations_writes_both_required_animations(tmp_path):
     assert set(animations) == {"original", "interpolated"}
     assert animations["original"].exists() and animations["interpolated"].exists()
     with Image.open(animations["original"]) as img:
-        assert img.n_frames == 3          # observed frames only
+        assert img.n_frames == 3  # observed frames only
     with Image.open(animations["interpolated"]) as img:
-        assert img.n_frames == 5          # observed plus synthesized
+        assert img.n_frames == 5  # observed plus synthesized
 ```
 
 - [ ] **Step 2: Run them to verify they fail**
@@ -7333,9 +7552,7 @@ IR_STOPS: tuple[tuple[float, tuple[int, int, int]], ...] = (
 )
 
 
-def bt_to_rgb(
-    bt: np.ndarray, *, vmin: float = 180.0, vmax: float = 310.0
-) -> np.ndarray:
+def bt_to_rgb(bt: np.ndarray, *, vmin: float = 180.0, vmax: float = 310.0) -> np.ndarray:
     """Render Kelvin as an (H, W, 3) uint8 image; NaN becomes NODATA_RGB."""
     a = np.asarray(bt, dtype=np.float64)
     finite = np.isfinite(a)
@@ -7367,9 +7584,7 @@ from sattsr.io.writer import read_frames_nc
 from sattsr.viz.colormap import bt_to_rgb
 
 
-def save_png(
-    bt: np.ndarray, path: str | Path, *, vmin: float = 180.0, vmax: float = 310.0
-) -> Path:
+def save_png(bt: np.ndarray, path: str | Path, *, vmin: float = 180.0, vmax: float = 310.0) -> Path:
     """Write one brightness-temperature array as a colour PNG."""
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -7504,14 +7719,17 @@ from web.app import create_app
 
 
 def _build_run(root: Path, run_id: str, *, n: int = 5, with_report: bool = True) -> Path:
-    grid = TargetGrid(lat_min=10.0, lat_max=14.0, lon_min=70.0, lon_max=74.0,
-                      resolution_deg=0.5)
+    grid = TargetGrid(lat_min=10.0, lat_max=14.0, lon_min=70.0, lon_max=74.0, resolution_deg=0.5)
     t0 = datetime(2026, 9, 4, 6, 0, tzinfo=timezone.utc)
     frames, flags = [], []
     for i in range(n):
         frames.append(
-            Frame(t0 + timedelta(minutes=15 * i),
-                  np.full(grid.shape, 245.0 + i, dtype=np.float32), "insat3dr", Path("x.h5"))
+            Frame(
+                t0 + timedelta(minutes=15 * i),
+                np.full(grid.shape, 245.0 + i, dtype=np.float32),
+                "insat3dr",
+                Path("x.h5"),
+            )
         )
         flags.append(i % 2 == 1)
 
@@ -7521,20 +7739,31 @@ def _build_run(root: Path, run_id: str, *, n: int = 5, with_report: bool = True)
     render_run_frames(run_dir)
     render_run_animations(run_dir, fps=4)
 
-    write_manifest(run_dir, RunManifest(
-        run_id=run_id, sensor="insat3dr", created_at=t0,
-        input_cadence_minutes=30.0, output_cadence_minutes=15.0, factor=2,
-        n_original=sum(1 for f in flags if not f), n_synthetic=sum(flags),
-        output_nc="output.nc",
-        frames=[{"index": i, "timestamp": f.timestamp.isoformat(), "synthetic": bool(s)}
-                for i, (f, s) in enumerate(zip(frames, flags))],
-        checkpoint="best.pt", model_version="0.1.0",
-    ))
+    write_manifest(
+        run_dir,
+        RunManifest(
+            run_id=run_id,
+            sensor="insat3dr",
+            created_at=t0,
+            input_cadence_minutes=30.0,
+            output_cadence_minutes=15.0,
+            factor=2,
+            n_original=sum(1 for f in flags if not f),
+            n_synthetic=sum(flags),
+            output_nc="output.nc",
+            frames=[
+                {"index": i, "timestamp": f.timestamp.isoformat(), "synthetic": bool(s)}
+                for i, (f, s) in enumerate(zip(frames, flags))
+            ],
+            checkpoint="best.pt",
+            model_version="0.1.0",
+        ),
+    )
     if with_report:
         (run_dir / "report.json").write_text(
-            json.dumps({"run_id": run_id,
-                        "summary": {"overall": {"model": {"psnr": 31.0}}},
-                        "samples": []}),
+            json.dumps(
+                {"run_id": run_id, "summary": {"overall": {"model": {"psnr": 31.0}}}, "samples": []}
+            ),
             encoding="utf-8",
         )
     return run_dir
@@ -7748,8 +7977,7 @@ def create_app(runs_dir: str | Path, *, static_dir: Path | None = None) -> FastA
     def download(run_id: str) -> FileResponse:
         run_dir = _safe_run_dir(runs_root, run_id)
         path = _require_file(run_dir / "output.nc", "no NetCDF product for this run")
-        return FileResponse(path, media_type="application/x-netcdf",
-                            filename=f"{run_id}.nc")
+        return FileResponse(path, media_type="application/x-netcdf", filename=f"{run_id}.nc")
 
     if static_root.is_dir():
         app.mount("/", StaticFiles(directory=static_root, html=True), name="static")
@@ -7809,9 +8037,19 @@ from web.app import create_app
 STATIC = Path(__file__).resolve().parents[2] / "web" / "static"
 
 REQUIRED_IDS = [
-    "run-select", "summary", "player-original", "player-interpolated", "timeline",
-    "play-toggle", "speed", "synthetic-badge", "frame-label", "chart-overall",
-    "chart-category", "metrics-table", "download-nc",
+    "run-select",
+    "summary",
+    "player-original",
+    "player-interpolated",
+    "timeline",
+    "play-toggle",
+    "speed",
+    "synthetic-badge",
+    "frame-label",
+    "chart-overall",
+    "chart-category",
+    "metrics-table",
+    "download-nc",
 ]
 
 
@@ -8442,17 +8680,33 @@ def test_train_writes_a_checkpoint(tmp_path):
 
 def test_infer_render_and_evaluate_produce_a_complete_run(tmp_path):
     config = _write_config(tmp_path)
-    checkpoint = save_checkpoint(tmp_path / "m.pt", model=build_model(CFG), epoch=0,
-                                 best_metric=0.0)
+    checkpoint = save_checkpoint(
+        tmp_path / "m.pt", model=build_model(CFG), epoch=0, best_metric=0.0
+    )
     run_dir = tmp_path / "runs" / "smoke"
 
     assert runner.invoke(app, ["prepare", "--config", str(config)]).exit_code == 0
 
-    result = runner.invoke(app, [
-        "infer", "--config", str(config), "--checkpoint", str(checkpoint),
-        "--input", str(tmp_path / "raw"), "--out", str(run_dir),
-        "--factor", "2", "--device", "cpu", "--limit", "3",
-    ])
+    result = runner.invoke(
+        app,
+        [
+            "infer",
+            "--config",
+            str(config),
+            "--checkpoint",
+            str(checkpoint),
+            "--input",
+            str(tmp_path / "raw"),
+            "--out",
+            str(run_dir),
+            "--factor",
+            "2",
+            "--device",
+            "cpu",
+            "--limit",
+            "3",
+        ],
+    )
     assert result.exit_code == 0, result.output
     assert (run_dir / "output.nc").exists()
 
@@ -8461,10 +8715,22 @@ def test_infer_render_and_evaluate_produce_a_complete_run(tmp_path):
     assert (run_dir / "animations" / "original.gif").exists()
     assert (run_dir / "animations" / "interpolated.gif").exists()
 
-    result = runner.invoke(app, [
-        "evaluate", "--config", str(config), "--checkpoint", str(checkpoint),
-        "--out", str(run_dir / "report.json"), "--device", "cpu", "--limit", "2",
-    ])
+    result = runner.invoke(
+        app,
+        [
+            "evaluate",
+            "--config",
+            str(config),
+            "--checkpoint",
+            str(checkpoint),
+            "--out",
+            str(run_dir / "report.json"),
+            "--device",
+            "cpu",
+            "--limit",
+            "2",
+        ],
+    )
     assert result.exit_code == 0, result.output
     assert (run_dir / "report.json").exists()
 
@@ -8506,27 +8772,41 @@ from datetime import timedelta
 @pytest.mark.slow
 def test_raw_files_to_dashboard(tmp_path):
     """Every stage of the pipeline, wired together, on synthetic GOES-like input."""
-    config = Config.model_validate({
-        "data": {
-            "sensor": "goes19",
-            "raw_root": str(tmp_path / "raw"),
-            "cache_root": str(tmp_path / "cache"),
-            "cadence_minutes": 30,
-            "tolerance_minutes": 5,
-            "grid": {"lat_min": 5.0, "lat_max": 13.0, "lon_min": 78.0,
-                     "lon_max": 86.0, "resolution_deg": 0.25},
-        },
-        "model": {"base_channels": 8, "scales": [2, 1], "use_raft_init": False},
-        "train": {"tile_size": 32, "tile_overlap": 8, "batch_size": 2, "epochs": 1,
-                  "amp": False, "num_workers": 0},
-    })
+    config = Config.model_validate(
+        {
+            "data": {
+                "sensor": "goes19",
+                "raw_root": str(tmp_path / "raw"),
+                "cache_root": str(tmp_path / "cache"),
+                "cadence_minutes": 30,
+                "tolerance_minutes": 5,
+                "grid": {
+                    "lat_min": 5.0,
+                    "lat_max": 13.0,
+                    "lon_min": 78.0,
+                    "lon_max": 86.0,
+                    "resolution_deg": 0.25,
+                },
+            },
+            "model": {"base_channels": 8, "scales": [2, 1], "use_raft_init": False},
+            "train": {
+                "tile_size": 32,
+                "tile_overlap": 8,
+                "batch_size": 2,
+                "epochs": 1,
+                "amp": False,
+                "num_workers": 0,
+            },
+        }
+    )
     make_goes_series(tmp_path / "raw", 6, step_minutes=30, size=48)
 
     # 1. ingest and cache
     reader = get_reader(config.data.sensor)
     grid = TargetGrid.from_config(config.data.grid)
-    refs = prepare_cache(reader, build_index(reader, config.data.raw_root), grid,
-                         config.data.cache_root)
+    refs = prepare_cache(
+        reader, build_index(reader, config.data.raw_root), grid, config.data.cache_root
+    )
     assert len(refs) == 6
 
     # 2. triplets
@@ -8534,28 +8814,45 @@ def test_raw_files_to_dashboard(tmp_path):
     assert len(triplets) == 4
 
     # 3. a (randomly initialised) model standing in for a trained one
-    checkpoint = save_checkpoint(tmp_path / "m.pt", model=build_model(config.model),
-                                 epoch=0, best_metric=0.0, config=config)
+    checkpoint = save_checkpoint(
+        tmp_path / "m.pt", model=build_model(config.model), epoch=0, best_metric=0.0, config=config
+    )
 
     # 4. inference -> flagged NetCDF
     run_dir = tmp_path / "runs" / "e2e"
-    manifest = run_inference(config, input_dir=config.data.raw_root, output_dir=run_dir,
-                             checkpoint=checkpoint, factor=4, device=torch.device("cpu"),
-                             limit=3)
+    manifest = run_inference(
+        config,
+        input_dir=config.data.raw_root,
+        output_dir=run_dir,
+        checkpoint=checkpoint,
+        factor=4,
+        device=torch.device("cpu"),
+        limit=3,
+    )
     assert manifest.output_cadence_minutes == pytest.approx(7.5)
 
     frames, flags = read_frames_nc(run_dir / "output.nc")
-    assert len(frames) == 9                     # 3 observed + 6 synthesized
+    assert len(frames) == 9  # 3 observed + 6 synthesized
     assert sum(flags) == 6
     assert all(np.isfinite(f.bt).any() for f in frames)
 
     # 5. report
     model = build_model(config.model).eval()
-    results = evaluate_triplets(model, triplets, device=torch.device("cpu"),
-                                norm=config.data.normalization, tile_size=32, tile_overlap=8,
-                                limit=2)
-    report = write_report(run_dir / "report.json", results, run_id="e2e",
-                          config_summary={"sensor": config.data.sensor})
+    results = evaluate_triplets(
+        model,
+        triplets,
+        device=torch.device("cpu"),
+        norm=config.data.normalization,
+        tile_size=32,
+        tile_overlap=8,
+        limit=2,
+    )
+    report = write_report(
+        run_dir / "report.json",
+        results,
+        run_id="e2e",
+        config_summary={"sensor": config.data.sensor},
+    )
     assert set(report["summary"]["methods"]) == {"model", "linear", "farneback"}
 
     # 6. visuals
@@ -8663,8 +8960,9 @@ from sattsr.viz.frames import render_run_animations, render_run_frames
 
 app = typer.Typer(add_completion=False, help="Cross-sensor temporal super resolution.")
 
-ConfigOpt = typer.Option(..., "--config", "-c", exists=True, dir_okay=False,
-                         help="Path to a YAML config file.")
+ConfigOpt = typer.Option(
+    ..., "--config", "-c", exists=True, dir_okay=False, help="Path to a YAML config file."
+)
 DeviceOpt = typer.Option("auto", "--device", help="auto, cpu, cuda or cuda:N.")
 
 
@@ -8678,8 +8976,9 @@ def resolve_device(name: str) -> torch.device:
 def _cached_refs(config: Config) -> list:
     reader = get_reader(config.data.sensor)
     grid = TargetGrid.from_config(config.data.grid)
-    return prepare_cache(reader, build_index(reader, config.data.raw_root), grid,
-                         config.data.cache_root)
+    return prepare_cache(
+        reader, build_index(reader, config.data.raw_root), grid, config.data.cache_root
+    )
 
 
 def build_datasets(config: Config) -> tuple[TripletDataset, TripletDataset]:
@@ -8694,15 +8993,19 @@ def build_datasets(config: Config) -> tuple[TripletDataset, TripletDataset]:
         raise typer.BadParameter(
             "no triplets could be formed; check cadence_minutes and the input directory"
         )
-    train_t, val_t = split_triplets(triplets, val_fraction=config.train.val_fraction,
-                                    seed=config.train.seed)
-    if not val_t:                       # single-day dataset: hold out the tail
+    train_t, val_t = split_triplets(
+        triplets, val_fraction=config.train.val_fraction, seed=config.train.seed
+    )
+    if not val_t:  # single-day dataset: hold out the tail
         cut = max(1, int(len(train_t) * 0.8))
         train_t, val_t = train_t[:cut], train_t[cut:] or train_t[-1:]
 
-    make = lambda items, augment: TripletDataset(   # noqa: E731
-        items, config.data.normalization, config.train.tile_size,
-        augment=augment, seed=config.train.seed,
+    make = lambda items, augment: TripletDataset(  # noqa: E731
+        items,
+        config.data.normalization,
+        config.train.tile_size,
+        augment=augment,
+        seed=config.train.seed,
     )
     return make(train_t, True), make(val_t, False)
 
@@ -8744,11 +9047,21 @@ def train(config: Path = ConfigOpt, device: str = DeviceOpt) -> None:
 
     model = build_model(cfg.model)
     train_loader, val_loader = _loaders(cfg)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=cfg.train.lr,
-                                  weight_decay=cfg.train.weight_decay)
-    best = fit(model, train_loader, val_loader, CompositeLoss(cfg.loss), optimizer, dev,
-               epochs=cfg.train.epochs, checkpoint_dir=cfg.train.checkpoint_dir,
-               amp=cfg.train.amp, config=cfg)
+    optimizer = torch.optim.AdamW(
+        model.parameters(), lr=cfg.train.lr, weight_decay=cfg.train.weight_decay
+    )
+    best = fit(
+        model,
+        train_loader,
+        val_loader,
+        CompositeLoss(cfg.loss),
+        optimizer,
+        dev,
+        epochs=cfg.train.epochs,
+        checkpoint_dir=cfg.train.checkpoint_dir,
+        amp=cfg.train.amp,
+        config=cfg,
+    )
     typer.echo(f"best checkpoint: {best}")
 
 
@@ -8768,9 +9081,18 @@ def finetune(
     optimizer = prepare_finetune(model, cfg.train)
 
     train_loader, val_loader = _loaders(cfg)
-    best = fit(model, train_loader, val_loader, CompositeLoss(cfg.loss), optimizer, dev,
-               epochs=cfg.train.epochs, checkpoint_dir=cfg.train.checkpoint_dir,
-               amp=cfg.train.amp, config=cfg)
+    best = fit(
+        model,
+        train_loader,
+        val_loader,
+        CompositeLoss(cfg.loss),
+        optimizer,
+        dev,
+        epochs=cfg.train.epochs,
+        checkpoint_dir=cfg.train.checkpoint_dir,
+        amp=cfg.train.amp,
+        config=cfg,
+    )
     typer.echo(f"fine-tuned checkpoint: {best}")
 
 
@@ -8791,16 +9113,27 @@ def evaluate(
     model.eval().to(dev)
 
     refs = _cached_refs(cfg)
-    triplets = build_triplets(refs, step=timedelta(minutes=cfg.data.cadence_minutes),
-                              tolerance=timedelta(minutes=cfg.data.tolerance_minutes))
-    results = evaluate_triplets(
-        model, triplets, device=dev, norm=cfg.data.normalization,
-        tile_size=cfg.train.tile_size, tile_overlap=cfg.train.tile_overlap,
-        limit=limit, progress=True,
+    triplets = build_triplets(
+        refs,
+        step=timedelta(minutes=cfg.data.cadence_minutes),
+        tolerance=timedelta(minutes=cfg.data.tolerance_minutes),
     )
-    report = write_report(out, results, run_id=out.parent.name,
-                          config_summary={"sensor": cfg.data.sensor,
-                                          "checkpoint": str(checkpoint)})
+    results = evaluate_triplets(
+        model,
+        triplets,
+        device=dev,
+        norm=cfg.data.normalization,
+        tile_size=cfg.train.tile_size,
+        tile_overlap=cfg.train.tile_overlap,
+        limit=limit,
+        progress=True,
+    )
+    report = write_report(
+        out,
+        results,
+        run_id=out.parent.name,
+        config_summary={"sensor": cfg.data.sensor, "checkpoint": str(checkpoint)},
+    )
     for method, metrics in report["summary"]["overall"].items():
         typer.echo(f"{method:>10}  psnr={metrics.get('psnr')}  ssim={metrics.get('ssim')}")
 
@@ -8817,8 +9150,15 @@ def infer(
 ) -> None:
     """Densify a series of observations and write a flagged NetCDF product."""
     cfg = load_config(config)
-    manifest = run_inference(cfg, input_dir=input_dir, output_dir=out, checkpoint=checkpoint,
-                             factor=factor, device=resolve_device(device), limit=limit)
+    manifest = run_inference(
+        cfg,
+        input_dir=input_dir,
+        output_dir=out,
+        checkpoint=checkpoint,
+        factor=factor,
+        device=resolve_device(device),
+        limit=limit,
+    )
     typer.echo(
         f"{manifest.n_original} observed + {manifest.n_synthetic} synthesized frames "
         f"at {manifest.output_cadence_minutes} min -> {out}"
@@ -8861,8 +9201,9 @@ def fetch_goes(
     """Download GOES-19 ABI Channel 13 files from the NOAA public bucket."""
     from sattsr.data.download import fetch_goes_c13
 
-    paths = fetch_goes_c13(dest, day=date.fromisoformat(day),
-                           hours=range(start_hour, end_hour), max_files=max_files)
+    paths = fetch_goes_c13(
+        dest, day=date.fromisoformat(day), hours=range(start_hour, end_hour), max_files=max_files
+    )
     typer.echo(f"downloaded {len(paths)} files to {dest}")
 
 
@@ -9087,7 +9428,7 @@ def test_dry_run_is_the_default_and_deletes_nothing(tmp_path):
 
 def test_deletion_removes_only_verified_files(tmp_path):
     refs = _refs(tmp_path, 4)
-    cache_root = _cache(tmp_path, refs, [0, 2])         # only two are cached
+    cache_root = _cache(tmp_path, refs, [0, 2])  # only two are cached
     removed, skipped = prune_verified_raw(refs, cache_root, dry_run=False)
 
     assert {p.name for p in removed} == {"f0.nc", "f2.nc"}
@@ -9189,10 +9530,12 @@ and the command:
 @app.command()
 def prune(
     config: Path = ConfigOpt,
-    keep_every: int = typer.Option(1, "--keep-every",
-                                   help="Keep every Nth frame; 1 keeps all of them."),
-    yes: bool = typer.Option(False, "--yes",
-                             help="Actually delete. Without this nothing is removed."),
+    keep_every: int = typer.Option(
+        1, "--keep-every", help="Keep every Nth frame; 1 keeps all of them."
+    ),
+    yes: bool = typer.Option(
+        False, "--yes", help="Actually delete. Without this nothing is removed."
+    ),
 ) -> None:
     """Bound storage by subsampling the archive and deleting verified raw files."""
     cfg = load_config(config)

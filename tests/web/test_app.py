@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -18,16 +18,18 @@ from web.app import create_app
 STATIC = Path(__file__).resolve().parents[2] / "web" / "static"
 
 
-
 def _build_run(root: Path, run_id: str, *, n: int = 5, with_report: bool = True) -> Path:
-    grid = TargetGrid(lat_min=10.0, lat_max=14.0, lon_min=70.0, lon_max=74.0,
-                      resolution_deg=0.5)
-    t0 = datetime(2026, 9, 4, 6, 0, tzinfo=timezone.utc)
+    grid = TargetGrid(lat_min=10.0, lat_max=14.0, lon_min=70.0, lon_max=74.0, resolution_deg=0.5)
+    t0 = datetime(2026, 9, 4, 6, 0, tzinfo=UTC)
     frames, flags = [], []
     for i in range(n):
         frames.append(
-            Frame(t0 + timedelta(minutes=15 * i),
-                  np.full(grid.shape, 245.0 + i, dtype=np.float32), "insat3dr", Path("x.h5"))
+            Frame(
+                t0 + timedelta(minutes=15 * i),
+                np.full(grid.shape, 245.0 + i, dtype=np.float32),
+                "insat3dr",
+                Path("x.h5"),
+            )
         )
         flags.append(i % 2 == 1)
 
@@ -37,20 +39,31 @@ def _build_run(root: Path, run_id: str, *, n: int = 5, with_report: bool = True)
     render_run_frames(run_dir)
     render_run_animations(run_dir, fps=4)
 
-    write_manifest(run_dir, RunManifest(
-        run_id=run_id, sensor="insat3dr", created_at=t0,
-        input_cadence_minutes=30.0, output_cadence_minutes=15.0, factor=2,
-        n_original=sum(1 for f in flags if not f), n_synthetic=sum(flags),
-        output_nc="output.nc",
-        frames=[{"index": i, "timestamp": f.timestamp.isoformat(), "synthetic": bool(s)}
-                for i, (f, s) in enumerate(zip(frames, flags))],
-        checkpoint="best.pt", model_version="0.1.0",
-    ))
+    write_manifest(
+        run_dir,
+        RunManifest(
+            run_id=run_id,
+            sensor="insat3dr",
+            created_at=t0,
+            input_cadence_minutes=30.0,
+            output_cadence_minutes=15.0,
+            factor=2,
+            n_original=sum(1 for f in flags if not f),
+            n_synthetic=sum(flags),
+            output_nc="output.nc",
+            frames=[
+                {"index": i, "timestamp": f.timestamp.isoformat(), "synthetic": bool(s)}
+                for i, (f, s) in enumerate(zip(frames, flags))
+            ],
+            checkpoint="best.pt",
+            model_version="0.1.0",
+        ),
+    )
     if with_report:
         (run_dir / "report.json").write_text(
-            json.dumps({"run_id": run_id,
-                        "summary": {"overall": {"model": {"psnr": 31.0}}},
-                        "samples": []}),
+            json.dumps(
+                {"run_id": run_id, "summary": {"overall": {"model": {"psnr": 31.0}}}, "samples": []}
+            ),
             encoding="utf-8",
         )
     return run_dir
@@ -158,16 +171,29 @@ def test_html_is_the_react_shell_loading_the_bundle():
 
 def test_bundle_talks_to_the_documented_endpoints():
     js = (STATIC / "app.js").read_text(encoding="utf-8")
-    for endpoint in ("/api/runs", "/frames/", "/metadata", "/report", "/head-to-head",
-                     "/download", "/api/health"):
+    for endpoint in (
+        "/api/runs",
+        "/frames/",
+        "/metadata",
+        "/report",
+        "/head-to-head",
+        "/download",
+        "/api/health",
+    ):
         assert endpoint in js, endpoint
 
 
 def test_bundle_is_built_from_the_current_frontend_source():
     """Catches a stale bundle: one built before these Phase 1 components existed."""
     js = (STATIC / "app.js").read_text(encoding="utf-8")
-    for marker in ("Frame player", "80° zenith limit", "± obs", "Region inspector",
-                   "Predicted σ (K)", "NOAA operational"):
+    for marker in (
+        "Frame player",
+        "80° zenith limit",
+        "± obs",
+        "Region inspector",
+        "Predicted σ (K)",
+        "NOAA operational",
+    ):
         assert marker in js, marker
 
 
@@ -239,13 +265,18 @@ def _run_with_verdict(tmp_path):
     run.mkdir(parents=True)
     summary = {
         "counts": {"stratiform": 5, "convective": 4},
-        "overall": {"model": {"psnr": 38.0}, "farneback": {"psnr": 37.0},
-                    "linear": {"psnr": 33.0}},
+        "overall": {"model": {"psnr": 38.0}, "farneback": {"psnr": 37.0}, "linear": {"psnr": 33.0}},
         "by_category": {
-            "stratiform": {"model": {"psnr": 38.0}, "farneback": {"psnr": 39.0},
-                           "linear": {"psnr": 33.0}},
-            "convective": {"model": {"psnr": 36.0}, "farneback": {"psnr": 34.0},
-                           "linear": {"psnr": 30.0}},
+            "stratiform": {
+                "model": {"psnr": 38.0},
+                "farneback": {"psnr": 39.0},
+                "linear": {"psnr": 33.0},
+            },
+            "convective": {
+                "model": {"psnr": 36.0},
+                "farneback": {"psnr": 34.0},
+                "linear": {"psnr": 30.0},
+            },
         },
     }
     from sattsr.eval.report import head_to_head
@@ -253,14 +284,25 @@ def _run_with_verdict(tmp_path):
     report = {"run_id": "r1", "summary": summary, "head_to_head": head_to_head(summary)}
     (run / "report.json").write_text(json.dumps(report), encoding="utf-8")
     write_category_charts(report, run)
-    (run / "manifest.json").write_text(json.dumps({
-        "run_id": "r1", "sensor": "goes19",
-        "created_at": "2026-01-01T00:00:00+00:00",
-        "input_cadence_minutes": 10.0, "output_cadence_minutes": 5.0,
-        "factor": 2, "n_original": 3, "n_synthetic": 2,
-        "output_nc": "output.nc", "frames": [], "checkpoint": "best.pt",
-        "model_version": "0.1.0",
-    }), encoding="utf-8")
+    (run / "manifest.json").write_text(
+        json.dumps(
+            {
+                "run_id": "r1",
+                "sensor": "goes19",
+                "created_at": "2026-01-01T00:00:00+00:00",
+                "input_cadence_minutes": 10.0,
+                "output_cadence_minutes": 5.0,
+                "factor": 2,
+                "n_original": 3,
+                "n_synthetic": 2,
+                "output_nc": "output.nc",
+                "frames": [],
+                "checkpoint": "best.pt",
+                "model_version": "0.1.0",
+            }
+        ),
+        encoding="utf-8",
+    )
     return run
 
 
@@ -342,9 +384,15 @@ def holdout_client(tmp_path):
     raw = tmp_path / "raw"
     make_goes_series(raw, 5, step_minutes=30, size=48)
     run_dir = tmp_path / "runs" / "val"
-    run_inference(_config(tmp_path), input_dir=raw, output_dir=run_dir,
-                  checkpoint=_checkpoint(tmp_path), factor=2,
-                  device=torch.device("cpu"), holdout=True)
+    run_inference(
+        _config(tmp_path),
+        input_dir=raw,
+        output_dir=run_dir,
+        checkpoint=_checkpoint(tmp_path),
+        factor=2,
+        device=torch.device("cpu"),
+        holdout=True,
+    )
     render_run_frames(run_dir)
     render_validation_frames(run_dir)
     return TestClient(create_app(tmp_path / "runs")), run_dir
@@ -355,11 +403,14 @@ def _decode(response) -> np.ndarray:
     return np.frombuffer(response.content, dtype="<f4").reshape(h, w)
 
 
-@pytest.mark.parametrize("kind,var,nc", [
-    ("model", "brightness_temperature", "output.nc"),
-    ("truth", "truth", "validation.nc"),
-    ("farneback", "farneback", "validation.nc"),
-])
+@pytest.mark.parametrize(
+    "kind,var,nc",
+    [
+        ("model", "brightness_temperature", "output.nc"),
+        ("truth", "truth", "validation.nc"),
+        ("farneback", "farneback", "validation.nc"),
+    ],
+)
 def test_field_bytes_are_exactly_the_netcdf_values(holdout_client, kind, var, nc):
     """The pixel inspector reads these bytes; they must equal NumPy's values bit for bit."""
     import xarray as xr
@@ -380,10 +431,9 @@ def test_field_bytes_are_exactly_the_netcdf_values(holdout_client, kind, var, nc
 
 def test_fields_are_gzipped_when_the_client_accepts_it(holdout_client):
     client, _ = holdout_client
-    response = client.get("/api/runs/val/frames/1/field/model",
-                          headers={"Accept-Encoding": "gzip"})
+    response = client.get("/api/runs/val/frames/1/field/model", headers={"Accept-Encoding": "gzip"})
     assert response.headers.get("content-encoding") == "gzip"
-    assert _decode(response).dtype == np.dtype("<f4")      # httpx decodes transparently
+    assert _decode(response).dtype == np.dtype("<f4")  # httpx decodes transparently
 
 
 def test_truth_for_an_observed_frame_is_404_not_nan(holdout_client):
@@ -441,8 +491,9 @@ def test_a_batch_export_runs_and_can_be_downloaded(client):
     import zipfile
     from io import BytesIO
 
-    job = client.post("/api/runs/insat-demo/exports",
-                      json={"format": "png", "start": 0, "end": 2}).json()
+    job = client.post(
+        "/api/runs/insat-demo/exports", json={"format": "png", "start": 0, "end": 2}
+    ).json()
     assert job["total"] == 3 and job["run_id"] == "insat-demo"
 
     # TestClient runs background tasks before the response is returned to us.
@@ -456,13 +507,14 @@ def test_a_batch_export_runs_and_can_be_downloaded(client):
 
 def test_export_requests_are_validated(client):
     assert client.post("/api/runs/insat-demo/exports", json={"format": "mp4"}).status_code == 400
-    assert client.post("/api/runs/insat-demo/exports",
-                       json={"start": 3, "end": 1}).status_code == 400
+    assert (
+        client.post("/api/runs/insat-demo/exports", json={"start": 3, "end": 1}).status_code == 400
+    )
     assert client.get("/api/exports/deadbeef").status_code == 404
 
 
 def test_health_reports_measured_numbers_only(client):
-    client.get("/api/runs")                       # generate some traffic to measure
+    client.get("/api/runs")  # generate some traffic to measure
     health = client.get("/api/health/model").json()
     assert health["requests"] >= 1
     assert health["errors"] == 0 and health["error_rate"] == 0.0
@@ -484,7 +536,7 @@ def test_failed_requests_show_up_in_the_error_rate(tmp_path):
 
 
 def test_ingest_status_reads_the_cache_index(tmp_path):
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
     import numpy as np
 
@@ -492,7 +544,7 @@ def test_ingest_status_reads_the_cache_index(tmp_path):
 
     cache = tmp_path / "cache" / "goes19"
     cache.mkdir(parents=True)
-    t0 = datetime(2025, 3, 1, tzinfo=timezone.utc)
+    t0 = datetime(2025, 3, 1, tzinfo=UTC)
     refs = []
     for i in range(3):
         ts = t0 + timedelta(hours=12 * i)
@@ -513,7 +565,7 @@ def test_ingest_status_counts_cache_bytes_once_per_index_version(tmp_path, monke
     # Walking a real cache stats every file (seconds on 40 GB) and the Monitor tab
     # polls every few seconds, so the byte count is kept until the index changes.
     import os
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     import numpy as np
 
@@ -526,7 +578,7 @@ def test_ingest_status_counts_cache_bytes_once_per_index_version(tmp_path, monke
     path = cache / "0.npy"
     np.save(path, np.zeros((4, 4), dtype=np.float32))
     index = cache / "index.json"
-    save_index([FrameRef(datetime(2025, 3, 1, tzinfo=timezone.utc), path, "goes19")], index)
+    save_index([FrameRef(datetime(2025, 3, 1, tzinfo=UTC), path, "goes19")], index)
 
     walks = []
     real_walk = monitor._dir_bytes
@@ -591,15 +643,23 @@ def test_variance_is_served_from_the_product_not_the_validation_file(tmp_path):
     from tests.infer.test_pipeline import _config
 
     cfg = ModelConfig(base_channels=8, scales=[2, 1], use_raft_init=False, variance_head=True)
-    checkpoint = save_checkpoint(tmp_path / "var.pt", model=build_model(cfg), epoch=0, best_metric=0.0)
+    checkpoint = save_checkpoint(
+        tmp_path / "var.pt", model=build_model(cfg), epoch=0, best_metric=0.0
+    )
     config = _config(tmp_path)
     config.model.variance_head = True
 
     raw = tmp_path / "raw"
     make_goes_series(raw, 5, step_minutes=30, size=48)
-    manifest = run_inference(config, input_dir=raw, output_dir=tmp_path / "runs" / "v",
-                             checkpoint=checkpoint, factor=2, device=torch.device("cpu"),
-                             holdout=True)
+    manifest = run_inference(
+        config,
+        input_dir=raw,
+        output_dir=tmp_path / "runs" / "v",
+        checkpoint=checkpoint,
+        factor=2,
+        device=torch.device("cpu"),
+        holdout=True,
+    )
     assert manifest.has_variance is True
 
     client = TestClient(create_app(tmp_path / "runs"))
@@ -619,6 +679,7 @@ def test_variance_is_served_from_the_product_not_the_validation_file(tmp_path):
 def test_animations_are_built_stamped_and_an_old_unstamped_cache_is_never_served(client, tmp_path):
     # Find the run directory through the filesystem the fixture used.
     import glob
+
     run_dir = Path(glob.glob(str(tmp_path / "runs" / "insat-demo"))[0])
     anim = run_dir / "animations"
     # A leftover from before stamping existed: must not be served.

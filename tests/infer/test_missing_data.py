@@ -84,13 +84,12 @@ def test_the_fill_is_the_baselines_own_rule():
 
 def test_the_model_never_receives_the_180_kelvin_sentinel():
     a, b = _frames()
-    b[16:48, 16:48] = np.nan                      # missing from ONE input, as on 2025-04-10
+    b[16:48, 16:48] = np.nan  # missing from ONE input, as on 2025-04-10
     sentinel = float(normalize_bt(np.array([np.nan], np.float32), NORM)[0])
     assert sentinel == 0.0, "precondition: NaN normalises to the 180 K floor"
 
     spy = _Spy()
-    predict_midframe(spy, a, b, device=torch.device("cpu"), norm=NORM, tile_size=64,
-                     tile_overlap=0)
+    predict_midframe(spy, a, b, device=torch.device("cpu"), norm=NORM, tile_size=64, tile_overlap=0)
     x2 = spy.seen[1].numpy()[0, 0]
     assert x2[16:48, 16:48].min() > 0.4, "the missing block reached the model as 180 K"
     expected = (np.nanmean(b) - NORM.bt_min) / NORM.data_range
@@ -100,18 +99,18 @@ def test_the_model_never_receives_the_180_kelvin_sentinel():
 def test_complete_inputs_are_passed_through_unchanged():
     a, b = _frames()
     spy = _Spy()
-    predict_midframe(spy, a, b, device=torch.device("cpu"), norm=NORM, tile_size=64,
-                     tile_overlap=0)
+    predict_midframe(spy, a, b, device=torch.device("cpu"), norm=NORM, tile_size=64, tile_overlap=0)
     assert np.allclose(spy.seen[0].numpy()[0, 0], normalize_bt(a, NORM), atol=1e-6)
 
 
 def test_output_is_still_masked_where_neither_input_saw_anything():
     a, b = _frames()
     a[0:8, 0:8] = np.nan
-    b[0:8, 0:8] = np.nan                          # missing from BOTH
-    b[30:40, 30:40] = np.nan                      # missing from one only
-    out = predict_midframe(_Spy(), a, b, device=torch.device("cpu"), norm=NORM,
-                           tile_size=64, tile_overlap=0)
+    b[0:8, 0:8] = np.nan  # missing from BOTH
+    b[30:40, 30:40] = np.nan  # missing from one only
+    out = predict_midframe(
+        _Spy(), a, b, device=torch.device("cpu"), norm=NORM, tile_size=64, tile_overlap=0
+    )
     assert np.isnan(out[0:8, 0:8]).all()
     assert np.isfinite(out[30:40, 30:40]).all()
     assert np.isfinite(out[8:, 8:]).all()
@@ -123,7 +122,8 @@ def test_the_model_and_farneback_mask_the_same_pixels():
     a[0:8, 0:8] = np.nan
     b[0:8, 0:8] = np.nan
     b[30:40, 30:40] = np.nan
-    model_out = predict_midframe(_Spy(), a, b, device=torch.device("cpu"), norm=NORM,
-                                 tile_size=64, tile_overlap=0)
+    model_out = predict_midframe(
+        _Spy(), a, b, device=torch.device("cpu"), norm=NORM, tile_size=64, tile_overlap=0
+    )
     fb_out = run_baseline("farneback", a, b, 0.5, data_range=NORM.data_range)
     assert np.array_equal(np.isnan(model_out), np.isnan(fb_out))

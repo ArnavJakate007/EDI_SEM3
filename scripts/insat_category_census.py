@@ -14,6 +14,7 @@ before doing the work of building one.
 
 from __future__ import annotations
 
+import argparse
 import json
 from collections import Counter, defaultdict
 from datetime import timedelta
@@ -31,7 +32,15 @@ CONFIG = Path("configs/insat.yaml")
 
 
 def main() -> int:
-    cfg = load_config(CONFIG)
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument(
+        "--config",
+        default=str(CONFIG),
+        type=Path,
+        help="YAML config (default: configs/insat.yaml)",
+    )
+    args = ap.parse_args()
+    cfg = load_config(args.config)
     refs = _cached_refs(cfg)
     triplets = build_triplets(
         refs,

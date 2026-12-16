@@ -37,7 +37,7 @@ def test_to_uint8_handles_nan():
 
 def test_farneback_recovers_a_known_translation():
     a = _texture()
-    b = np.roll(a, 4, axis=1)               # content moves 4 px right
+    b = np.roll(a, 4, axis=1)  # content moves 4 px right
     flow = farneback_flow(a, b, data_range=DR)
     assert flow.shape == (96, 96, 2)
     interior = flow[20:76, 20:76, 0]
@@ -48,10 +48,10 @@ def test_tvl1_recovers_a_known_translation_along_columns():
     """Same check and tolerance as Farneback's, same (dx, dy) channel convention,
     so the two estimators are compared under identical correctness bars."""
     a = _texture()
-    b = np.roll(a, 4, axis=1)               # content moves 4 px along columns (x)
+    b = np.roll(a, 4, axis=1)  # content moves 4 px along columns (x)
     flow = tvl1_flow(a, b)
     assert flow.shape == (96, 96, 2)
-    interior = flow[20:76, 20:76, 0]        # index 0 = dx, matching farneback_flow
+    interior = flow[20:76, 20:76, 0]  # index 0 = dx, matching farneback_flow
     assert float(np.median(interior)) == pytest.approx(4.0, abs=1.5)
     # the orthogonal component must stay near zero, or the axes have been swapped
     assert abs(float(np.median(flow[20:76, 20:76, 1]))) < 1.0
@@ -61,7 +61,7 @@ def test_tvl1_recovers_a_known_translation_along_rows():
     """Disambiguates the two axes: a pure-row shift must show up in channel 1 (dy),
     not channel 0, or (dx, dy) have been swapped for this estimator specifically."""
     a = _texture()
-    b = np.roll(a, 4, axis=0)               # content moves 4 px along rows (y)
+    b = np.roll(a, 4, axis=0)  # content moves 4 px along rows (y)
     flow = tvl1_flow(a, b)
     interior = flow[20:76, 20:76]
     assert float(np.median(interior[..., 1])) == pytest.approx(4.0, abs=1.5)
@@ -98,9 +98,10 @@ def test_motion_displacement_error_rewards_correct_motion():
     i0 = _texture()
     gt_mid = np.roll(i0, 3, axis=1)
     good = np.roll(i0, 3, axis=1)
-    blurry = 0.5 * i0 + 0.5 * np.roll(i0, 6, axis=1)   # a linear-blend style guess
-    assert motion_displacement_error(i0, good, gt_mid, data_range=DR) < \
-        motion_displacement_error(i0, blurry, gt_mid, data_range=DR)
+    blurry = 0.5 * i0 + 0.5 * np.roll(i0, 6, axis=1)  # a linear-blend style guess
+    assert motion_displacement_error(i0, good, gt_mid, data_range=DR) < motion_displacement_error(
+        i0, blurry, gt_mid, data_range=DR
+    )
 
 
 def test_cold_cloud_scores_are_perfect_for_an_exact_match():
@@ -115,7 +116,7 @@ def test_cold_cloud_scores_are_perfect_for_an_exact_match():
 def test_cold_cloud_scores_penalise_a_missed_cold_core():
     target = np.full((16, 16), 260.0, dtype=np.float32)
     target[:8, :8] = 210.0
-    pred = np.full((16, 16), 260.0, dtype=np.float32)     # missed it entirely
+    pred = np.full((16, 16), 260.0, dtype=np.float32)  # missed it entirely
     scores = cold_cloud_scores(pred, target, threshold_k=235.0)
     assert scores["pod"] == pytest.approx(0.0)
     assert scores["csi"] == pytest.approx(0.0)
@@ -138,11 +139,13 @@ def test_vorticity_is_higher_for_a_rotating_field_than_a_translating_one():
     angle = 0.12
     sy = np.cos(angle) * (yy - cy) - np.sin(angle) * (xx - cx) + cy
     sx = np.sin(angle) * (yy - cy) + np.cos(angle) * (xx - cx) + cx
-    rotated = base[np.clip(sy.round().astype(int), 0, size - 1),
-                   np.clip(sx.round().astype(int), 0, size - 1)]
+    rotated = base[
+        np.clip(sy.round().astype(int), 0, size - 1), np.clip(sx.round().astype(int), 0, size - 1)
+    ]
 
-    assert mean_abs_vorticity(base, rotated, data_range=DR) > \
-        mean_abs_vorticity(base, translated, data_range=DR)
+    assert mean_abs_vorticity(base, rotated, data_range=DR) > mean_abs_vorticity(
+        base, translated, data_range=DR
+    )
 
 
 def test_motion_suite_returns_every_key():

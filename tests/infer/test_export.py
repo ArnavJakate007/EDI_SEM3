@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import zipfile
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -22,22 +22,33 @@ from sattsr.io.base import Frame
 from sattsr.io.writer import write_frames_nc
 from sattsr.viz.frames import render_run_frames
 
-T0 = datetime(2025, 1, 5, tzinfo=timezone.utc)
+T0 = datetime(2025, 1, 5, tzinfo=UTC)
 GRID = TargetGrid(lat_min=10.0, lat_max=14.0, lon_min=70.0, lon_max=74.0, resolution_deg=0.5)
 
 
 @pytest.fixture
 def run_dir(tmp_path) -> Path:
     frames = [
-        Frame(T0 + timedelta(minutes=10 * i), np.full(GRID.shape, 250.0 + i, dtype=np.float32),
-              "goes19", Path("x.nc"))
+        Frame(
+            T0 + timedelta(minutes=10 * i),
+            np.full(GRID.shape, 250.0 + i, dtype=np.float32),
+            "goes19",
+            Path("x.nc"),
+        )
         for i in range(4)
     ]
     root = tmp_path / "run"
     root.mkdir()
-    write_frames_nc(root / "output.nc", frames, GRID, synthetic=[False, True, False, True],
-                    model_version="t", variance=np.stack([np.full(GRID.shape, 0.25 * (i + 1),
-                                                                  dtype=np.float32) for i in range(4)]))
+    write_frames_nc(
+        root / "output.nc",
+        frames,
+        GRID,
+        synthetic=[False, True, False, True],
+        model_version="t",
+        variance=np.stack(
+            [np.full(GRID.shape, 0.25 * (i + 1), dtype=np.float32) for i in range(4)]
+        ),
+    )
     render_run_frames(root)
     return root
 
@@ -105,7 +116,10 @@ def test_job_progress_is_visible_while_it_runs(run_dir):
     registry = ExportRegistry()
     job = registry.create("run", "nc", [0, 1])
     assert job.to_dict() == {
-        **job.to_dict(), "state": "queued", "done": 0, "total": 2,
+        **job.to_dict(),
+        "state": "queued",
+        "done": 0,
+        "total": 2,
     }
     run_export(job, run_dir)
     assert job.to_dict()["state"] == "done"

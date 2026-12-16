@@ -33,7 +33,7 @@ def test_backwarp_shifts_by_the_requested_pixel_offset():
     # a horizontal ramp: value == column index
     x = torch.arange(8, dtype=torch.float32).repeat(8, 1)[None, None]
     flow = torch.zeros(1, 2, 8, 8)
-    flow[:, 0] = 2.0                       # sample two pixels to the right
+    flow[:, 0] = 2.0  # sample two pixels to the right
     out = backwarp(x, flow)
     torch.testing.assert_close(
         out[0, 0, 4, 1:5], torch.tensor([3.0, 4.0, 5.0, 6.0]), atol=1e-4, rtol=1e-4

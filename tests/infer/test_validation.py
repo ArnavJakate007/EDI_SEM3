@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -25,7 +25,7 @@ from sattsr.io.base import Frame
 from tests.conftest import make_goes_series
 from tests.infer.test_pipeline import _checkpoint, _config
 
-T0 = datetime(2025, 1, 5, tzinfo=timezone.utc)
+T0 = datetime(2025, 1, 5, tzinfo=UTC)
 
 
 def _mins(frames: list[Frame]) -> list[int]:
@@ -34,8 +34,12 @@ def _mins(frames: list[Frame]) -> list[int]:
 
 def _frames(minutes: list[int], shape=(32, 32)) -> list[Frame]:
     return [
-        Frame(T0 + timedelta(minutes=m), np.full(shape, 250.0 + m / 10, dtype=np.float32),
-              "goes19", Path("x.nc"))
+        Frame(
+            T0 + timedelta(minutes=m),
+            np.full(shape, 250.0 + m / 10, dtype=np.float32),
+            "goes19",
+            Path("x.nc"),
+        )
         for m in minutes
     ]
 
@@ -85,7 +89,11 @@ def test_synthetic_frame_in_a_gap_gets_no_truth():
     frames = _frames([0, 10, 20, 40, 60])
     flags = [False, True, False, True, False]
     truth, farneback, records, _ = build_validation(
-        frames, flags, _frames([10, 30, 50]), cadence_minutes=10, data_range=150.0,
+        frames,
+        flags,
+        _frames([10, 30, 50]),
+        cadence_minutes=10,
+        data_range=150.0,
     )
     assert [r["index"] for r in records] == [1]
     assert np.isfinite(truth[1]).all() and np.isnan(truth[3]).all()
@@ -94,9 +102,13 @@ def test_synthetic_frame_in_a_gap_gets_no_truth():
 
 def test_farneback_uses_the_same_bracket_and_fraction_as_the_model():
     frames = _frames([0, 10, 20, 30, 40])
-    flags = [False, True, True, True, False]      # factor 4
+    flags = [False, True, True, True, False]  # factor 4
     _, farneback, records, _ = build_validation(
-        frames, flags, _frames([10, 20, 30]), cadence_minutes=10, data_range=150.0,
+        frames,
+        flags,
+        _frames([10, 20, 30]),
+        cadence_minutes=10,
+        data_range=150.0,
     )
     assert [r["t"] for r in records] == [0.25, 0.5, 0.75]
     assert all(r["bracket"] == [0, 4] for r in records)
@@ -107,7 +119,11 @@ def test_records_hold_model_and_farneback_metrics():
     frames = _frames([0, 10, 20])
     frames[1] = Frame(frames[1].timestamp, frames[1].bt + 1.0, "goes19", Path("x.nc"))
     _, _, records, _ = build_validation(
-        frames, [False, True, False], _frames([10]), cadence_minutes=10, data_range=150.0,
+        frames,
+        [False, True, False],
+        _frames([10]),
+        cadence_minutes=10,
+        data_range=150.0,
     )
     model = records[0]["model"]
     assert set(model) == {"mse", "mae", "rmse", "psnr", "ssim", "fsim"}
@@ -122,8 +138,13 @@ def _holdout_run(tmp_path):
     make_goes_series(raw, 5, step_minutes=30, size=48)
     out = tmp_path / "runs" / "val"
     manifest = run_inference(
-        _config(tmp_path), input_dir=raw, output_dir=out, checkpoint=_checkpoint(tmp_path),
-        factor=2, device=torch.device("cpu"), holdout=True,
+        _config(tmp_path),
+        input_dir=raw,
+        output_dir=out,
+        checkpoint=_checkpoint(tmp_path),
+        factor=2,
+        device=torch.device("cpu"),
+        holdout=True,
     )
     return manifest, out
 
@@ -155,7 +176,7 @@ def test_manifest_round_trips_the_holdout_fields(tmp_path):
 
 def test_reference_frames_render_for_every_truth_frame(tmp_path):
     _, out = _holdout_run(tmp_path)
-    assert render_validation_frames(out) == 4          # 2 frames x truth + farneback
+    assert render_validation_frames(out) == 4  # 2 frames x truth + farneback
     assert sorted(p.name for p in (out / "frames_truth").iterdir()) == ["001.png", "003.png"]
 
 
@@ -164,8 +185,12 @@ def test_a_normal_run_writes_no_validation(tmp_path):
     make_goes_series(raw, 3, step_minutes=30, size=48)
     out = tmp_path / "runs" / "plain"
     manifest = run_inference(
-        _config(tmp_path), input_dir=raw, output_dir=out, checkpoint=_checkpoint(tmp_path),
-        factor=2, device=torch.device("cpu"),
+        _config(tmp_path),
+        input_dir=raw,
+        output_dir=out,
+        checkpoint=_checkpoint(tmp_path),
+        factor=2,
+        device=torch.device("cpu"),
     )
     assert manifest.holdout is False and manifest.validation_nc is None
     assert not (out / VALIDATION_NC).exists()
@@ -190,7 +215,7 @@ def test_a_calibrated_model_lands_on_the_diagonal():
 def test_an_overconfident_model_sits_above_the_diagonal():
     rng = np.random.default_rng(1)
     sigma = np.full(8000, 1.0)
-    error = rng.normal(0.0, 3.0, size=8000)      # three times the claimed spread
+    error = rng.normal(0.0, 3.0, size=8000)  # three times the claimed spread
     bins = reliability_bins(sigma, error, bins=4)
     assert bins and all(b["observed"] > b["predicted"] * 2 for b in bins)
 

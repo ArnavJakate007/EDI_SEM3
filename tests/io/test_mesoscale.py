@@ -8,20 +8,19 @@ path the rest of the pipeline does not expect.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from sattsr.data.index import cache_path_for, scan_cache, timestamp_from_cache_path
-from sattsr.data.index import FrameRef
+from sattsr.data.index import FrameRef, cache_path_for, scan_cache, timestamp_from_cache_path
 from sattsr.geo.resample import GeosProjection
 from sattsr.io import mesoscale as ms
 from sattsr.io.base import Frame
 
 H, LON0, A, B = 35786023.0, -75.0, 6378137.0, 6356752.31414
-PIXEL = 56e-6          # C13 mesoscale pixel, radians (2 km at nadir)
+PIXEL = 56e-6  # C13 mesoscale pixel, radians (2 km at nadir)
 
 
 def _proj_at(lat: float, lon: float, n: int = 500) -> GeosProjection:
@@ -29,22 +28,24 @@ def _proj_at(lat: float, lon: float, n: int = 500) -> GeosProjection:
     base = GeosProjection(H, LON0, A, B, "x", x=np.zeros(2), y=np.zeros(2))
     sy, sx = base.latlon_to_angle(np.array(lat), np.array(lon))
     offsets = (np.arange(n) - (n - 1) / 2) * PIXEL
-    return GeosProjection(H, LON0, A, B, "x",
-                          x=float(sx) + offsets, y=float(sy) - offsets)
+    return GeosProjection(H, LON0, A, B, "x", x=float(sx) + offsets, y=float(sy) - offsets)
 
 
 def _key(sector: int, stamp: datetime, channel: str = "C13", product: str = "RadM") -> str:
     doy = stamp.timetuple().tm_yday
     s = f"{stamp.year}{doy:03d}{stamp:%H%M%S}0"
     sect = f"{product}{sector}" if product == "RadM" else product
-    return (f"noaa-goes19/ABI-L1b-{product}/{stamp.year}/{doy:03d}/{stamp:%H}/"
-            f"OR_ABI-L1b-{sect}-M6{channel}_G19_s{s}_e{s}_c{s}.nc")
+    return (
+        f"noaa-goes19/ABI-L1b-{product}/{stamp.year}/{doy:03d}/{stamp:%H}/"
+        f"OR_ABI-L1b-{sect}-M6{channel}_G19_s{s}_e{s}_c{s}.nc"
+    )
 
 
-T0 = datetime(2026, 3, 4, 12, 0, 28, tzinfo=timezone.utc)
+T0 = datetime(2026, 3, 4, 12, 0, 28, tzinfo=UTC)
 
 
 # --- key parsing ------------------------------------------------------------------
+
 
 def test_parse_key_reads_sector_and_scan_start():
     assert ms.parse_key(_key(1, T0)) == (1, T0)
@@ -53,7 +54,7 @@ def test_parse_key_reads_sector_and_scan_start():
 
 def test_parse_key_converts_day_of_year_correctly():
     """Day 001 is 1 January, not 2 January."""
-    jan1 = datetime(2026, 1, 1, 0, 0, 30, tzinfo=timezone.utc)
+    jan1 = datetime(2026, 1, 1, 0, 0, 30, tzinfo=UTC)
     assert ms.parse_key(_key(1, jan1))[1] == jan1
 
 
@@ -75,6 +76,7 @@ def test_hour_listing_prefix_names_one_sector_and_c13():
 
 
 # --- sector moves and gaps ----------------------------------------------------------
+
 
 def _series(n: int, *, move_at: int | None = None, drop: tuple[int, ...] = ()):
     stamps, fps = [], []
@@ -144,8 +146,10 @@ def test_footprint_tolerance_is_half_a_pixel():
 
 # --- exact box placement ------------------------------------------------------------
 
-@pytest.mark.parametrize("lat,lon", [(25, -80), (35, -95), (45, -100), (40, -75),
-                                     (15, -95), (50, -90), (-10, -60)])
+
+@pytest.mark.parametrize(
+    "lat,lon", [(25, -80), (35, -95), (45, -100), (40, -75), (15, -95), (50, -90), (-10, -60)]
+)
 def test_the_inverse_round_trips_the_forward_projection(lat, lon):
     proj = _proj_at(lat, lon)
     sy, sx = proj.latlon_to_angle(np.array(lat), np.array(lon))
@@ -160,13 +164,15 @@ def test_sector_centre_lands_on_the_sector(lat, lon):
     assert abs(clat - lat) < 0.01 and abs(clon - lon) < 0.01
 
 
-@pytest.mark.parametrize("lat,lon", [(35.0, -95.0), (12.34, -61.07), (47.99, -101.11),
-                                     (0.01, -75.0), (-20.5, -50.25)])
+@pytest.mark.parametrize(
+    "lat,lon", [(35.0, -95.0), (12.34, -61.07), (47.99, -101.11), (0.01, -75.0), (-20.5, -50.25)]
+)
 def test_every_box_has_the_existing_cache_shape(lat, lon):
     assert ms.box_around(lat, lon).shape == (210, 210)
 
 
 # --- day and window selection ---------------------------------------------------------
+
 
 def test_free_weeks_never_returns_a_taken_week():
     taken = {(2025, 20), (2025, 21), (2025, 30)}
@@ -193,10 +199,10 @@ def test_pick_days_spreads_across_the_whole_range():
     weeks = ms.free_weeks(date(2025, 4, 7), date(2026, 10, 21), set())
     days = ms.pick_days(weeks, 12, start=date(2025, 4, 7), end=date(2026, 10, 21))
     assert days[0] < date(2025, 5, 1) and days[-1] > date(2026, 9, 1)
-    ideal = (len(weeks) - 1) / (len(days) - 1) * 7          # days between picks
+    ideal = (len(weeks) - 1) / (len(days) - 1) * 7  # days between picks
     gaps = [(b - a).days for a, b in zip(days, days[1:])]
     assert max(gaps) <= ideal + 7, f"gaps {gaps} vs ideal {ideal:.0f}"
-    seasons = {(d.month % 12) // 3 for d in days}            # DJF, MAM, JJA, SON
+    seasons = {(d.month % 12) // 3 for d in days}  # DJF, MAM, JJA, SON
     assert seasons == {0, 1, 2, 3}
 
 
@@ -212,7 +218,7 @@ def test_consecutive_free_weeks_never_yield_adjacent_days():
 
     The first real plan picked 2026-02-01 and 2026-02-02 exactly this way.
     """
-    weeks = ms.free_weeks(date(2026, 1, 26), date(2026, 3, 31), set())   # all consecutive
+    weeks = ms.free_weeks(date(2026, 1, 26), date(2026, 3, 31), set())  # all consecutive
     days = ms.pick_days(weeks, len(weeks), start=date(2026, 1, 26), end=date(2026, 3, 31))
     gaps = [(b - a).days for a, b in zip(days, days[1:])]
     assert min(gaps) >= ms.MIN_GAP_DAYS, gaps
@@ -232,11 +238,12 @@ def test_hour_windows_cover_the_whole_day():
 
 # --- cache layout ----------------------------------------------------------------------
 
+
 def test_frames_use_the_flat_layout_of_the_existing_one_minute_cache(tmp_path):
     """`cache_path_for` would nest a `goes19/` directory under `cache/goes19_1min`,
     because the root's name is not the sensor's. The fetcher must not use it."""
     root = tmp_path / "goes19_1min"
-    stamp = datetime(2026, 3, 4, 12, 0, 28, tzinfo=timezone.utc)
+    stamp = datetime(2026, 3, 4, 12, 0, 28, tzinfo=UTC)
     nested = cache_path_for(root, FrameRef(stamp, Path("x.nc"), "goes19"))
     assert nested.parent.parent.name == "goes19", "precondition: cache_path_for nests"
 
@@ -258,13 +265,21 @@ def test_a_partial_day_is_invisible_to_training(tmp_path):
 def test_an_existing_day_directory_is_never_written_into(tmp_path):
     root = tmp_path / "goes19_1min"
     (root / "20260304").mkdir(parents=True)
-    rec = ms.fetch_day(object(), date(2026, 3, 4), hours=range(0, 8), sectors=(1, 2),
-                       cache_root=root, raw_root=tmp_path / "raw", reader=None)
+    rec = ms.fetch_day(
+        object(),
+        date(2026, 3, 4),
+        hours=range(0, 8),
+        sectors=(1, 2),
+        cache_root=root,
+        raw_root=tmp_path / "raw",
+        reader=None,
+    )
     assert rec["status"] == "skipped: day directory already exists"
     assert list((root / "20260304").iterdir()) == []
 
 
 # --- end to end, with the network replaced --------------------------------------------
+
 
 class _FakeFS:
     """The two s3fs calls the fetcher makes. `size` is what the listing reports;
@@ -294,8 +309,9 @@ class _FakeReader:
         return ms.parse_key(Path(path).name)[1]
 
     def read(self, path, grid):
-        return Frame(self.timestamp_of(path), np.full(grid.shape, 250.0, np.float32),
-                     "goes19", Path(path))
+        return Frame(
+            self.timestamp_of(path), np.full(grid.shape, 250.0, np.float32), "goes19", Path(path)
+        )
 
 
 def test_a_truncated_granule_left_by_a_kill_is_downloaded_again(tmp_path):
@@ -342,7 +358,7 @@ def test_fetch_day_keeps_only_the_longest_stable_run(tmp_path, monkeypatch):
     """Sector 1 moves at minute 150 of 240: only the longer, post-move piece is kept,
     in one day directory, with a sidecar, no partial directory and no raw files."""
     day = date(2026, 3, 4)
-    start = datetime(2026, 3, 4, 0, 0, 28, tzinfo=timezone.utc)
+    start = datetime(2026, 3, 4, 0, 0, 28, tzinfo=UTC)
     keys = [_key(1, start + timedelta(minutes=i)) for i in range(240)]
     move_from = {Path(k).name for k in keys[90:]}
 
@@ -351,9 +367,16 @@ def test_fetch_day_keeps_only_the_longest_stable_run(tmp_path, monkeypatch):
 
     monkeypatch.setattr(ms, "read_projection", fake_projection)
     root, raw = tmp_path / "goes19_1min", tmp_path / "raw"
-    rec = ms.fetch_day(_FakeFS({1: keys}), day, hours=range(0, 8), sectors=(1,),
-                       cache_root=root, raw_root=raw, reader=_FakeReader(),
-                       min_frames=60)
+    rec = ms.fetch_day(
+        _FakeFS({1: keys}),
+        day,
+        hours=range(0, 8),
+        sectors=(1,),
+        cache_root=root,
+        raw_root=raw,
+        reader=_FakeReader(),
+        min_frames=60,
+    )
 
     assert rec["status"] == "ok", rec
     assert rec["frames"] == 150
@@ -362,7 +385,7 @@ def test_fetch_day_keeps_only_the_longest_stable_run(tmp_path, monkeypatch):
     assert abs(rec["centre_lat"] - 30) < 0.01 and abs(rec["centre_lon"] + 85) < 0.01
     frames = sorted((root / "20260304").glob("*.npy"))
     assert len(frames) == 150
-    assert frames[0].name == "013028.npy"           # 00:00:28 + 90 min
+    assert frames[0].name == "013028.npy"  # 00:00:28 + 90 min
     assert (root / "20260304" / "segment.json").exists()
     assert not (root / "20260304.partial").exists()
     assert not raw.exists() or not any(raw.rglob("*"))
@@ -371,21 +394,34 @@ def test_fetch_day_keeps_only_the_longest_stable_run(tmp_path, monkeypatch):
 
 def test_fetch_day_falls_back_to_the_other_sector(tmp_path, monkeypatch):
     day = date(2026, 3, 4)
-    start = datetime(2026, 3, 4, 0, 0, 28, tzinfo=timezone.utc)
+    start = datetime(2026, 3, 4, 0, 0, 28, tzinfo=UTC)
     short = [_key(1, start + timedelta(minutes=i)) for i in range(30)]
     full = [_key(2, start + timedelta(minutes=i, seconds=30)) for i in range(200)]
     monkeypatch.setattr(ms, "read_projection", lambda p: _proj_at(35, -95))
-    rec = ms.fetch_day(_FakeFS({1: short, 2: full}), day, hours=range(0, 8), sectors=(1, 2),
-                       cache_root=tmp_path / "c", raw_root=tmp_path / "r",
-                       reader=_FakeReader(), min_frames=120)
+    rec = ms.fetch_day(
+        _FakeFS({1: short, 2: full}),
+        day,
+        hours=range(0, 8),
+        sectors=(1, 2),
+        cache_root=tmp_path / "c",
+        raw_root=tmp_path / "r",
+        reader=_FakeReader(),
+        min_frames=120,
+    )
     assert rec["status"] == "ok" and rec["sector"] == 2
     assert rec["attempts"][0]["result"].startswith("too few granules")
 
 
 def test_fetch_day_reports_a_day_it_could_not_use(tmp_path, monkeypatch):
     monkeypatch.setattr(ms, "read_projection", lambda p: _proj_at(35, -95))
-    rec = ms.fetch_day(_FakeFS({}), date(2026, 3, 4), hours=range(0, 8), sectors=(1, 2),
-                       cache_root=tmp_path / "c", raw_root=tmp_path / "r",
-                       reader=_FakeReader())
+    rec = ms.fetch_day(
+        _FakeFS({}),
+        date(2026, 3, 4),
+        hours=range(0, 8),
+        sectors=(1, 2),
+        cache_root=tmp_path / "c",
+        raw_root=tmp_path / "r",
+        reader=_FakeReader(),
+    )
     assert rec["status"].startswith("skipped")
     assert not (tmp_path / "c" / "20260304").exists()

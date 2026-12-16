@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -24,16 +24,19 @@ from sattsr.train.finetune import (
 )
 from sattsr.train.loop import EpochResult, fit, seed_everything, train_one_epoch, validate
 
-CKPT_CFG = ModelConfig(base_channels=16, scales=[4, 2, 1], flow_channels=32, flow_radius=2,
-                       flow_iters=2)
+CKPT_CFG = ModelConfig(
+    base_channels=16, scales=[4, 2, 1], flow_channels=32, flow_radius=2, flow_iters=2
+)
 LOOP_CFG = ModelConfig(base_channels=8, scales=[2, 1], use_raft_init=False)
 NORM = NormalizationConfig(bt_min=180.0, bt_max=330.0)
 
 
 def _config() -> Config:
     return Config.model_validate(
-        {"data": {"sensor": "goes19", "raw_root": "r", "cache_root": "c"},
-         "model": CKPT_CFG.model_dump()}
+        {
+            "data": {"sensor": "goes19", "raw_root": "r", "cache_root": "c"},
+            "model": CKPT_CFG.model_dump(),
+        }
     )
 
 
@@ -43,8 +46,14 @@ def _config() -> Config:
 def test_round_trip_restores_weights_and_metadata(tmp_path):
     model = build_model(CKPT_CFG)
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
-    path = save_checkpoint(tmp_path / "best.pt", model=model, optimizer=optimizer,
-                           epoch=7, best_metric=31.5, config=_config())
+    path = save_checkpoint(
+        tmp_path / "best.pt",
+        model=model,
+        optimizer=optimizer,
+        epoch=7,
+        best_metric=31.5,
+        config=_config(),
+    )
     assert path.exists()
 
     restored = build_model(CKPT_CFG)
@@ -60,32 +69,39 @@ def test_round_trip_restores_weights_and_metadata(tmp_path):
 
 
 def test_loading_without_a_model_returns_metadata_only(tmp_path):
-    path = save_checkpoint(tmp_path / "c.pt", model=build_model(CKPT_CFG), epoch=1,
-                           best_metric=0.0)
+    path = save_checkpoint(tmp_path / "c.pt", model=build_model(CKPT_CFG), epoch=1, best_metric=0.0)
     meta = load_checkpoint(path)
     assert meta["epoch"] == 1
     assert "model_state" in meta
 
 
 def test_extra_payload_survives(tmp_path):
-    path = save_checkpoint(tmp_path / "c.pt", model=build_model(CKPT_CFG), epoch=0,
-                           best_metric=0.0, extra={"sensor_mean": 245.0})
+    path = save_checkpoint(
+        tmp_path / "c.pt",
+        model=build_model(CKPT_CFG),
+        epoch=0,
+        best_metric=0.0,
+        extra={"sensor_mean": 245.0},
+    )
     assert load_checkpoint(path)["extra"]["sensor_mean"] == pytest.approx(245.0)
 
 
 def test_strict_false_tolerates_a_shape_change(tmp_path):
-    path = save_checkpoint(tmp_path / "c.pt", model=build_model(CKPT_CFG), epoch=0,
-                           best_metric=0.0)
-    wider = build_model(ModelConfig(base_channels=32, scales=[4, 2, 1], flow_channels=32,
-                                    flow_radius=2, flow_iters=2))
+    path = save_checkpoint(tmp_path / "c.pt", model=build_model(CKPT_CFG), epoch=0, best_metric=0.0)
+    wider = build_model(
+        ModelConfig(
+            base_channels=32, scales=[4, 2, 1], flow_channels=32, flow_radius=2, flow_iters=2
+        )
+    )
     with pytest.raises(RuntimeError):
         load_checkpoint(path, wider, strict=True)
-    load_checkpoint(path, wider, strict=False)      # must not raise
+    load_checkpoint(path, wider, strict=False)  # must not raise
 
 
 def test_parent_directory_is_created(tmp_path):
-    path = save_checkpoint(tmp_path / "deep" / "nested" / "c.pt", model=build_model(CKPT_CFG),
-                           epoch=0, best_metric=0.0)
+    path = save_checkpoint(
+        tmp_path / "deep" / "nested" / "c.pt", model=build_model(CKPT_CFG), epoch=0, best_metric=0.0
+    )
     assert path.exists()
 
 
@@ -94,13 +110,11 @@ def test_parent_directory_is_created(tmp_path):
 
 def _translating_triplets(tmp_path: Path, n: int = 4, size: int = 64):
     """Frames whose pattern shifts one pixel per step, so interpolation is learnable."""
-    t0 = datetime(2026, 9, 4, tzinfo=timezone.utc)
+    t0 = datetime(2026, 9, 4, tzinfo=UTC)
     refs = []
     for i in range(n + 2):
         yy, xx = np.meshgrid(np.arange(size), np.arange(size), indexing="ij")
-        bt = (250.0 + 20.0 * np.sin((xx + 2 * i) * 0.3) + 5.0 * np.cos(yy * 0.2)).astype(
-            np.float32
-        )
+        bt = (250.0 + 20.0 * np.sin((xx + 2 * i) * 0.3) + 5.0 * np.cos(yy * 0.2)).astype(np.float32)
         p = tmp_path / f"f{i}.npy"
         np.save(p, bt)
         refs.append(FrameRef(t0 + timedelta(minutes=10 * i), p, "goes19"))
@@ -123,8 +137,11 @@ def test_train_one_epoch_reports_metrics_and_steps_the_optimizer(tmp_path):
     model = build_model(LOOP_CFG)
     before = [p.detach().clone() for p in model.parameters()]
     result = train_one_epoch(
-        model, _loader(tmp_path), CompositeLoss(LossConfig()),
-        torch.optim.AdamW(model.parameters(), lr=1e-3), torch.device("cpu"),
+        model,
+        _loader(tmp_path),
+        CompositeLoss(LossConfig()),
+        torch.optim.AdamW(model.parameters(), lr=1e-3),
+        torch.device("cpu"),
     )
     assert isinstance(result, EpochResult)
     assert np.isfinite(result.loss) and np.isfinite(result.psnr)
@@ -144,9 +161,15 @@ def test_validate_does_not_change_weights(tmp_path):
 def test_fit_writes_last_and_best_and_returns_best(tmp_path):
     model = build_model(LOOP_CFG)
     best = fit(
-        model, _loader(tmp_path), _loader(tmp_path), CompositeLoss(LossConfig()),
-        torch.optim.AdamW(model.parameters(), lr=1e-3), torch.device("cpu"),
-        epochs=2, checkpoint_dir=tmp_path / "ckpt", amp=False,
+        model,
+        _loader(tmp_path),
+        _loader(tmp_path),
+        CompositeLoss(LossConfig()),
+        torch.optim.AdamW(model.parameters(), lr=1e-3),
+        torch.device("cpu"),
+        epochs=2,
+        checkpoint_dir=tmp_path / "ckpt",
+        amp=False,
     )
     assert best == tmp_path / "ckpt" / "best.pt"
     assert best.exists()
@@ -157,9 +180,15 @@ def test_fit_invokes_the_epoch_callback(tmp_path):
     seen: list[tuple[int, float]] = []
     model = build_model(LOOP_CFG)
     fit(
-        model, _loader(tmp_path), _loader(tmp_path), CompositeLoss(LossConfig()),
-        torch.optim.AdamW(model.parameters(), lr=1e-3), torch.device("cpu"),
-        epochs=3, checkpoint_dir=tmp_path / "ckpt", amp=False,
+        model,
+        _loader(tmp_path),
+        _loader(tmp_path),
+        CompositeLoss(LossConfig()),
+        torch.optim.AdamW(model.parameters(), lr=1e-3),
+        torch.device("cpu"),
+        epochs=3,
+        checkpoint_dir=tmp_path / "ckpt",
+        amp=False,
         on_epoch=lambda e, tr, va: seen.append((e, va.psnr)),
     )
     assert [e for e, _ in seen] == [0, 1, 2]
@@ -224,8 +253,9 @@ def test_optimizer_excludes_frozen_parameters():
 
 
 def test_optimizer_gives_the_head_a_higher_learning_rate():
-    opt = build_finetune_optimizer(build_model(CKPT_CFG), lr=1e-4, head_prefixes=("refine",),
-                                   head_multiplier=10.0)
+    opt = build_finetune_optimizer(
+        build_model(CKPT_CFG), lr=1e-4, head_prefixes=("refine",), head_multiplier=10.0
+    )
     rates = sorted(group["lr"] for group in opt.param_groups)
     assert rates == [pytest.approx(1e-4), pytest.approx(1e-3)]
 
@@ -234,8 +264,11 @@ def test_frozen_parameters_do_not_move_during_a_step():
     model = build_model(CKPT_CFG)
     freeze_modules(model, ["flow_net.encoder"])
     opt = build_finetune_optimizer(model, lr=1e-2)
-    before = {n: p.detach().clone() for n, p in model.named_parameters()
-              if n.startswith("flow_net.encoder")}
+    before = {
+        n: p.detach().clone()
+        for n, p in model.named_parameters()
+        if n.startswith("flow_net.encoder")
+    }
 
     out = model(torch.rand(1, 1, 64, 64), torch.rand(1, 1, 64, 64), 0.5)
     out["pred"].sum().backward()
@@ -249,7 +282,7 @@ def test_frozen_parameters_do_not_move_during_a_step():
 def test_estimate_cache_stats_matches_the_data(tmp_path: Path):
     rng = np.random.default_rng(0)
     refs = []
-    t0 = datetime(2026, 9, 4, tzinfo=timezone.utc)
+    t0 = datetime(2026, 9, 4, tzinfo=UTC)
     for i in range(6):
         arr = rng.normal(255.0, 8.0, size=(32, 32)).astype(np.float32)
         arr[0, 0] = np.nan
@@ -263,7 +296,7 @@ def test_estimate_cache_stats_matches_the_data(tmp_path: Path):
 
 
 def test_estimate_cache_stats_subsamples_deterministically(tmp_path: Path):
-    t0 = datetime(2026, 9, 4, tzinfo=timezone.utc)
+    t0 = datetime(2026, 9, 4, tzinfo=UTC)
     refs = []
     for i in range(20):
         p = tmp_path / f"f{i}.npy"
@@ -278,7 +311,7 @@ def test_prepare_finetune_applies_the_configured_freeze():
     cfg = TrainConfig(lr=5e-5, freeze_prefixes=["flow_net.encoder"], lr_head_multiplier=10.0)
     model = build_model(CKPT_CFG)
     opt = prepare_finetune(model, cfg)
-    assert not any(p.requires_grad for n, p in model.named_parameters()
-                   if n.startswith("flow_net.encoder"))
-    assert sorted(g["lr"] for g in opt.param_groups) == [pytest.approx(5e-5),
-                                                         pytest.approx(5e-4)]
+    assert not any(
+        p.requires_grad for n, p in model.named_parameters() if n.startswith("flow_net.encoder")
+    )
+    assert sorted(g["lr"] for g in opt.param_groups) == [pytest.approx(5e-5), pytest.approx(5e-4)]

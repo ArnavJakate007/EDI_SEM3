@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -16,7 +16,7 @@ NORM = NormalizationConfig(bt_min=180.0, bt_max=330.0)
 
 
 def _make_triplets(tmp_path: Path, n: int = 4, size: int = 96, nan_border: int = 0):
-    t0 = datetime(2026, 9, 4, 0, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 9, 4, 0, 0, tzinfo=UTC)
     refs = []
     for i in range(n + 2):
         yy, xx = np.meshgrid(np.arange(size), np.arange(size), indexing="ij")
@@ -37,7 +37,7 @@ def test_item_shapes_dtypes_and_range(tmp_path):
     for key in ("i0", "i1", "i2", "valid"):
         assert item[key].shape == (1, 64, 64)
         assert item[key].dtype == torch.float32
-    assert 0.0 <= float(item["i0"].min()) and float(item["i0"].max()) <= 1.0
+    assert float(item["i0"].min()) >= 0.0 and float(item["i0"].max()) <= 1.0
     assert item["t"].shape == ()
     assert float(item["t"]) == pytest.approx(0.5)
 
@@ -68,8 +68,8 @@ def test_valid_mask_marks_nan_pixels_and_images_are_zero_filled(tmp_path):
     triplets = _make_triplets(tmp_path, size=96, nan_border=40)
     ds = TripletDataset(triplets, NORM, tile_size=64, augment=False, min_valid_fraction=0.0)
     item = ds[0]
-    assert float(item["valid"].min()) == 0.0        # some invalid pixels present
-    assert torch.isfinite(item["i0"]).all()         # but the image itself has no NaN
+    assert float(item["valid"].min()) == 0.0  # some invalid pixels present
+    assert torch.isfinite(item["i0"]).all()  # but the image itself has no NaN
     assert float(item["i0"][item["valid"] == 0].abs().max()) == 0.0
 
 

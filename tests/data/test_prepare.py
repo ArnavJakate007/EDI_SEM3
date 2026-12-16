@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pytest
@@ -14,13 +14,14 @@ from sattsr.data.prepare import build_tasks, prepare_one, run_prepare
 from sattsr.io.manifest import scan_raw_files
 from tests.conftest import make_goes_file
 
-T0 = datetime(2026, 2, 10, 6, 0, tzinfo=timezone.utc)
+T0 = datetime(2026, 2, 10, 6, 0, tzinfo=UTC)
 
 # Small grid inside the synthetic GOES fixture's footprint (lon_origin 82.0).
 GRID = GridConfig(lat_min=5.0, lat_max=15.0, lon_min=78.0, lon_max=88.0, resolution_deg=1.0)
 # A grid far from the fixture's disc, so every regridded pixel is NaN.
-OFF_DISK = GridConfig(lat_min=-80.0, lat_max=-70.0, lon_min=-170.0, lon_max=-160.0,
-                      resolution_deg=1.0)
+OFF_DISK = GridConfig(
+    lat_min=-80.0, lat_max=-70.0, lon_min=-170.0, lon_max=-160.0, resolution_deg=1.0
+)
 
 
 @pytest.fixture
@@ -32,8 +33,9 @@ def raw_rows(tmp_path):
 
 
 def _tasks(rows, cache_root, *, grid=GRID, min_coverage=0.5, force=False):
-    return build_tasks(rows, cache_root=cache_root, grid_config=grid,
-                       min_coverage=min_coverage, force=force)
+    return build_tasks(
+        rows, cache_root=cache_root, grid_config=grid, min_coverage=min_coverage, force=force
+    )
 
 
 def test_frames_are_written_to_the_cache_layout(tmp_path, raw_rows):
@@ -162,7 +164,8 @@ def _identity_shift_map(shift_k: float):
 
     src = np.linspace(150.0, 350.0, 64).astype(np.float32)
     qmap = QuantileMap(
-        sensor="himawari8", reference="goes19",
+        sensor="himawari8",
+        reference="goes19",
         quantiles=np.linspace(0.0, 1.0, 64),
         source_values=src,
         target_values=(src + shift_k).astype(np.float32),
@@ -184,8 +187,11 @@ def test_renorm_is_applied_before_writing_the_cache(tmp_path, raw_rows):
     shifted = tmp_path / "cache" / "shifted"
 
     run_prepare(build_tasks(raw_rows[:1], cache_root=plain, grid_config=GRID))
-    run_prepare(build_tasks(raw_rows[:1], cache_root=shifted, grid_config=GRID,
-                            renorm=_identity_shift_map(5.0)))
+    run_prepare(
+        build_tasks(
+            raw_rows[:1], cache_root=shifted, grid_config=GRID, renorm=_identity_shift_map(5.0)
+        )
+    )
 
     a = np.load(next(plain.rglob("*.npy")))
     b = np.load(next(shifted.rglob("*.npy")))
@@ -199,8 +205,11 @@ def test_renorm_preserves_the_invalid_mask(tmp_path, raw_rows):
     plain = tmp_path / "cache" / "plain"
     shifted = tmp_path / "cache" / "shifted"
     run_prepare(build_tasks(raw_rows[:1], cache_root=plain, grid_config=GRID))
-    run_prepare(build_tasks(raw_rows[:1], cache_root=shifted, grid_config=GRID,
-                            renorm=_identity_shift_map(5.0)))
+    run_prepare(
+        build_tasks(
+            raw_rows[:1], cache_root=shifted, grid_config=GRID, renorm=_identity_shift_map(5.0)
+        )
+    )
 
     a = np.load(next(plain.rglob("*.npy")))
     b = np.load(next(shifted.rglob("*.npy")))
@@ -211,8 +220,7 @@ def test_renorm_survives_the_process_pool(tmp_path, raw_rows):
     """PrepareTask carries the map across a spawn boundary, so it must pickle."""
     cache = tmp_path / "cache" / "parallel"
     stats = run_prepare(
-        build_tasks(raw_rows, cache_root=cache, grid_config=GRID,
-                    renorm=_identity_shift_map(3.0)),
+        build_tasks(raw_rows, cache_root=cache, grid_config=GRID, renorm=_identity_shift_map(3.0)),
         workers=2,
     )
     assert stats.written == 3
@@ -227,9 +235,7 @@ def test_raw_is_deleted_only_after_a_confirmed_cache_write(tmp_path, raw_rows):
     sources = [r.path for r in raw_rows]
     assert all(p.exists() for p in sources)
 
-    stats = run_prepare(build_tasks(
-        raw_rows, cache_root=cache, grid_config=GRID, delete_raw=True
-    ))
+    stats = run_prepare(build_tasks(raw_rows, cache_root=cache, grid_config=GRID, delete_raw=True))
 
     assert stats.written == 3
     assert not any(p.exists() for p in sources), "raw should be gone once cached"
@@ -254,8 +260,9 @@ def test_raw_is_kept_when_preprocessing_fails(tmp_path, raw_rows):
 
 def test_raw_is_kept_when_the_coverage_gate_rejects_the_frame(tmp_path, raw_rows):
     cache = tmp_path / "cache" / "goes19"
-    tasks = build_tasks(raw_rows, cache_root=cache, grid_config=OFF_DISK,
-                        min_coverage=0.5, delete_raw=True)
+    tasks = build_tasks(
+        raw_rows, cache_root=cache, grid_config=OFF_DISK, min_coverage=0.5, delete_raw=True
+    )
     stats = run_prepare(tasks)
 
     assert stats.skipped_coverage == 3
@@ -275,25 +282,26 @@ def test_deletion_is_skipped_if_the_cache_file_vanished(tmp_path, raw_rows):
     from sattsr.data.prepare import _delete_raw
 
     cache = tmp_path / "cache" / "goes19"
-    task = build_tasks(raw_rows[:1], cache_root=cache, grid_config=GRID,
-                       delete_raw=True)[0]
-    freed_bytes, freed_files = _delete_raw(task)     # dest never written
+    task = build_tasks(raw_rows[:1], cache_root=cache, grid_config=GRID, delete_raw=True)[0]
+    freed_bytes, freed_files = _delete_raw(task)  # dest never written
     assert (freed_bytes, freed_files) == (0, 0)
     assert task.source.exists()
 
 
 def test_a_himawari_frame_deletes_its_whole_tile_group(tmp_path):
     """One ISatSS frame is ~88 files; deleting only the canonical tile leaks 87."""
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from sattsr.data.prepare import raw_files_for
     from tests.conftest import make_isatss_scan
 
-    ts = datetime(2019, 7, 1, 2, 0, tzinfo=timezone.utc)
+    ts = datetime(2019, 7, 1, 2, 0, tzinfo=UTC)
     scan = make_isatss_scan(tmp_path / "raw", ts, n_tiles=4)
     task = build_tasks(
         scan_raw_files(tmp_path / "raw", "himawari8").rows,
-        cache_root=tmp_path / "cache", grid_config=GRID, delete_raw=True,
+        cache_root=tmp_path / "cache",
+        grid_config=GRID,
+        delete_raw=True,
     )[0]
     assert len(raw_files_for(task)) == 4, "must resolve the whole tile group"
     assert len(scan) == 4
@@ -305,9 +313,7 @@ def test_rerunning_reclaims_raw_for_already_cached_frames(tmp_path, raw_rows):
     run_prepare(build_tasks(raw_rows, cache_root=cache, grid_config=GRID))
     assert all(r.path.exists() for r in raw_rows), "first pass keeps raw"
 
-    again = run_prepare(build_tasks(
-        raw_rows, cache_root=cache, grid_config=GRID, delete_raw=True
-    ))
+    again = run_prepare(build_tasks(raw_rows, cache_root=cache, grid_config=GRID, delete_raw=True))
     assert again.skipped_cached == 3
     assert again.freed_files == 3
     assert not any(r.path.exists() for r in raw_rows)

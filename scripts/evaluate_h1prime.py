@@ -13,7 +13,8 @@ days are reported, never replaced.
 `--smoke-day` checks the evaluator on a day outside the test set and measures its cost.
 Its reports go elsewhere, are marked not reportable, and decide nothing.
 
-    python scripts/evaluate_h1prime.py --smoke-day 2025-07-17 --limit 3 --device cpu \n        --arms clean_classical_s1337 ifnet_width_s1337
+    python scripts/evaluate_h1prime.py --smoke-day 2025-07-17 --limit 3 --device cpu \
+        --arms clean_classical_s1337 ifnet_width_s1337
     python scripts/evaluate_h1prime.py
 """
 

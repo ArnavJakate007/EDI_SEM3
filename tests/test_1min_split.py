@@ -1,13 +1,10 @@
 import pandas as pd
-import pytest
 
 
 def test_split_has_enough_test_blocks():
     df = pd.read_csv("experiments/manifests/split_1min_v1.csv")
     test_blocks = df[df["split"] == "test"]["block"].nunique()
-    assert test_blocks >= 8, (
-        f"only {test_blocks} test blocks — bootstrap will be degenerate"
-    )
+    assert test_blocks >= 8, f"only {test_blocks} test blocks — bootstrap will be degenerate"
 
 
 def test_split_has_all_three_partitions():

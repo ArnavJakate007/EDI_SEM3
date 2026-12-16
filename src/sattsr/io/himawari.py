@@ -230,10 +230,7 @@ class HimawariReader(BaseReader):
     def read(self, path: Path, grid: TargetGrid) -> Frame:
         """Read one frame onto `grid`, mosaicking ISatSS tiles when needed."""
         path = Path(path)
-        if is_isatss(path):
-            bt = self._read_isatss(path, grid)
-        else:
-            bt = self._read_gridded(path, grid)
+        bt = self._read_isatss(path, grid) if is_isatss(path) else self._read_gridded(path, grid)
         return Frame(
             timestamp=self.timestamp_of(path),
             bt=bt,

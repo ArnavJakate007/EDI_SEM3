@@ -23,16 +23,19 @@ from sattsr.geo.resample import (
 #: and never recomputed, so a correct projection is checked against ground truth that
 #: did not come from this project's own code.
 _INSAT_MER_PARAMS = dict(
-    longitude_of_origin=77.25, standard_parallel=17.75,
-    semi_major_axis=6378137.0, semi_minor_axis=6356752.3142,
-    false_easting=0.0, false_northing=0.0,
+    longitude_of_origin=77.25,
+    standard_parallel=17.75,
+    semi_major_axis=6378137.0,
+    semi_minor_axis=6356752.3142,
+    false_easting=0.0,
+    false_northing=0.0,
 )
 # (easting_m, northing_m) -> (lat_deg, lon_deg), all four corners from the real file.
 _INSAT_MER_CORNERS = [
-    ((-3473242.733735, 5401854.420193), (45.5, 44.5)),   # upper_left
-    ((3473242.733735, 5401854.420193), (45.5, 110.0)),    # upper_right
-    ((-3473242.733735, -1058893.6874970002), (-10.0, 44.5)),   # lower_left
-    ((3473242.733735, -1058893.6874970002), (-10.0, 110.0)),   # lower_right
+    ((-3473242.733735, 5401854.420193), (45.5, 44.5)),  # upper_left
+    ((3473242.733735, 5401854.420193), (45.5, 110.0)),  # upper_right
+    ((-3473242.733735, -1058893.6874970002), (-10.0, 44.5)),  # lower_left
+    ((3473242.733735, -1058893.6874970002), (-10.0, 110.0)),  # lower_right
 ]
 
 
@@ -61,7 +64,7 @@ def test_bilinear_sample_returns_nan_outside_bounds():
 
 
 def test_regrid_latlon_preserves_a_constant_field():
-    src_lats = np.linspace(50.0, 0.0, 51)          # descending on purpose
+    src_lats = np.linspace(50.0, 0.0, 51)  # descending on purpose
     src_lons = np.linspace(55.0, 115.0, 61)
     src = np.full((51, 61), 250.0, dtype=np.float32)
     grid = TargetGrid(lat_min=10.0, lat_max=20.0, lon_min=70.0, lon_max=80.0, resolution_deg=1.0)
@@ -101,18 +104,18 @@ def _fake_geos_projection() -> GeosProjection:
         semi_minor_axis=6356752.31414,
         sweep_axis="y",
         x=ang,
-        y=-ang,           # y decreases downward, as in real ABI files
+        y=-ang,  # y decreases downward, as in real ABI files
     )
 
 
 def test_regrid_geos_recovers_a_monotonic_ramp():
     proj = _fake_geos_projection()
-    src = np.tile(np.arange(1000, dtype=np.float32), (1000, 1))   # value == column index
+    src = np.tile(np.arange(1000, dtype=np.float32), (1000, 1))  # value == column index
     grid = TargetGrid(lat_min=10.0, lat_max=20.0, lon_min=75.0, lon_max=85.0, resolution_deg=1.0)
     out = regrid_geos(src, proj, grid)
     assert out.shape == grid.shape
     assert np.isfinite(out).all()
-    assert np.all(np.diff(out, axis=1) > 0)      # east -> higher column index
+    assert np.all(np.diff(out, axis=1) > 0)  # east -> higher column index
 
 
 def test_regrid_geos_returns_nan_off_disk():
@@ -120,7 +123,7 @@ def test_regrid_geos_returns_nan_off_disk():
     src = np.ones((1000, 1000), dtype=np.float32)
     grid = TargetGrid(
         lat_min=-5.0, lat_max=5.0, lon_min=-100.0, lon_max=-90.0, resolution_deg=1.0
-    )   # opposite side of the Earth
+    )  # opposite side of the Earth
     assert np.all(np.isnan(regrid_geos(src, proj, grid)))
 
 
@@ -162,8 +165,7 @@ def test_coverage_fraction_on_a_regridded_off_disk_frame():
     lats = np.linspace(10.0, 0.0, 16)
     lons = np.linspace(70.0, 80.0, 16)
     # Target grid only one quarter overlapped by the source extent.
-    grid = TargetGrid(lat_min=0.0, lat_max=20.0, lon_min=70.0, lon_max=90.0,
-                      resolution_deg=1.0)
+    grid = TargetGrid(lat_min=0.0, lat_max=20.0, lon_min=70.0, lon_max=90.0, resolution_deg=1.0)
     out = regrid_latlon(src, lats, lons, grid)
 
     fraction = coverage_fraction(out)
@@ -174,15 +176,16 @@ def test_coverage_fraction_on_a_regridded_off_disk_frame():
 # truth, after the naive assumption that a "MER" sector ships plain lon/lat degrees
 # turned out wrong (the file's X/Y are projected metres, range +/-3.47e6). -----------
 
+
 @pytest.mark.parametrize("xy,expected_latlon", _INSAT_MER_CORNERS)
 def test_mercator_matches_the_real_files_own_stated_corners(xy, expected_latlon):
     """Each corner is the file's OWN attribute, not a value this project computed."""
     proj = _insat_mer_projection()
     easting, northing = xy
     want_lat, want_lon = expected_latlon
-    lon, lat = pyproj.Transformer.from_crs(
-        "EPSG:4326", proj._crs(), always_xy=True
-    ).transform(want_lon, want_lat)
+    lon, lat = pyproj.Transformer.from_crs("EPSG:4326", proj._crs(), always_xy=True).transform(
+        want_lon, want_lat
+    )
     assert lon == pytest.approx(easting, abs=1.0)
     assert lat == pytest.approx(northing, abs=1.0)
 
@@ -212,8 +215,7 @@ def test_mercator_latlon_to_index_places_corners_at_array_edges():
 def test_regrid_mercator_recovers_a_constant_field():
     proj = _insat_mer_projection(w=40, h=40)
     src = np.full((40, 40), 260.0, dtype=np.float32)
-    grid = TargetGrid(lat_min=0.0, lat_max=30.0, lon_min=60.0, lon_max=100.0,
-                      resolution_deg=1.0)
+    grid = TargetGrid(lat_min=0.0, lat_max=30.0, lon_min=60.0, lon_max=100.0, resolution_deg=1.0)
     out = regrid_mercator(src, proj, grid)
     assert np.isfinite(out).mean() > 0.9
     np.testing.assert_allclose(out[np.isfinite(out)], 260.0, atol=1e-3)
@@ -222,7 +224,8 @@ def test_regrid_mercator_recovers_a_constant_field():
 def test_regrid_mercator_leaves_outside_footprint_as_nan():
     proj = _insat_mer_projection(w=40, h=40)
     src = np.full((40, 40), 260.0, dtype=np.float32)
-    grid = TargetGrid(lat_min=50.0, lat_max=60.0, lon_min=0.0, lon_max=10.0,
-                      resolution_deg=1.0)  # far outside the INSAT MER footprint
+    grid = TargetGrid(
+        lat_min=50.0, lat_max=60.0, lon_min=0.0, lon_max=10.0, resolution_deg=1.0
+    )  # far outside the INSAT MER footprint
     out = regrid_mercator(src, proj, grid)
     assert np.isnan(out).all()

@@ -17,7 +17,7 @@ runner = CliRunner()
 # Typer forces rich terminal output when GITHUB_ACTIONS is set, so in CI an option
 # name like `--methods` arrives split by colour escape codes. Match on plain text.
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
-CFG =ModelConfig(base_channels=8, scales=[2, 1], use_raft_init=False)
+CFG = ModelConfig(base_channels=8, scales=[2, 1], use_raft_init=False)
 
 CONFIG_YAML = """
 data:
@@ -68,8 +68,15 @@ def _write_config(tmp_path: Path) -> Path:
 #: a CLI signature from a `Config` parameter, and six tests broke on an error that
 #: named neither the helper nor the decorator.
 EXPECTED_COMMANDS = {
-    "prepare", "fetch-goes", "train", "finetune", "evaluate", "infer", "render",
-    "serve", "prune",
+    "prepare",
+    "fetch-goes",
+    "train",
+    "finetune",
+    "evaluate",
+    "infer",
+    "render",
+    "serve",
+    "prune",
 }
 
 
@@ -141,8 +148,9 @@ def test_prepare_keeps_a_cached_frame_whose_raw_file_is_gone(tmp_path):
 
     result = runner.invoke(app, ["prepare", "--config", str(config)])
     assert result.exit_code == 0, result.output
-    assert len(list((tmp_path / "cache").rglob("*.npy"))) == 6, \
+    assert len(list((tmp_path / "cache").rglob("*.npy"))) == 6, (
         "cached frames must survive even though their raw source is gone"
+    )
 
 
 def test_train_writes_a_checkpoint(tmp_path):
@@ -155,17 +163,33 @@ def test_train_writes_a_checkpoint(tmp_path):
 
 def test_infer_render_and_evaluate_produce_a_complete_run(tmp_path):
     config = _write_config(tmp_path)
-    checkpoint = save_checkpoint(tmp_path / "m.pt", model=build_model(CFG), epoch=0,
-                                 best_metric=0.0)
+    checkpoint = save_checkpoint(
+        tmp_path / "m.pt", model=build_model(CFG), epoch=0, best_metric=0.0
+    )
     run_dir = tmp_path / "runs" / "smoke"
 
     assert runner.invoke(app, ["prepare", "--config", str(config)]).exit_code == 0
 
-    result = runner.invoke(app, [
-        "infer", "--config", str(config), "--checkpoint", str(checkpoint),
-        "--input", str(tmp_path / "raw"), "--out", str(run_dir),
-        "--factor", "2", "--device", "cpu", "--limit", "3",
-    ])
+    result = runner.invoke(
+        app,
+        [
+            "infer",
+            "--config",
+            str(config),
+            "--checkpoint",
+            str(checkpoint),
+            "--input",
+            str(tmp_path / "raw"),
+            "--out",
+            str(run_dir),
+            "--factor",
+            "2",
+            "--device",
+            "cpu",
+            "--limit",
+            "3",
+        ],
+    )
     assert result.exit_code == 0, result.output
     assert (run_dir / "output.nc").exists()
 
@@ -174,10 +198,22 @@ def test_infer_render_and_evaluate_produce_a_complete_run(tmp_path):
     assert (run_dir / "animations" / "original.gif").exists()
     assert (run_dir / "animations" / "interpolated.gif").exists()
 
-    result = runner.invoke(app, [
-        "evaluate", "--config", str(config), "--checkpoint", str(checkpoint),
-        "--out", str(run_dir / "report.json"), "--device", "cpu", "--limit", "2",
-    ])
+    result = runner.invoke(
+        app,
+        [
+            "evaluate",
+            "--config",
+            str(config),
+            "--checkpoint",
+            str(checkpoint),
+            "--out",
+            str(run_dir / "report.json"),
+            "--device",
+            "cpu",
+            "--limit",
+            "2",
+        ],
+    )
     assert result.exit_code == 0, result.output
     assert (run_dir / "report.json").exists()
 
@@ -201,14 +237,29 @@ def test_evaluate_can_score_the_model_alone(tmp_path):
     import json
 
     config = _write_config(tmp_path)
-    checkpoint = save_checkpoint(tmp_path / "m.pt", model=build_model(CFG), epoch=0,
-                                 best_metric=0.0)
+    checkpoint = save_checkpoint(
+        tmp_path / "m.pt", model=build_model(CFG), epoch=0, best_metric=0.0
+    )
     assert runner.invoke(app, ["prepare", "--config", str(config)]).exit_code == 0
     out = tmp_path / "model_only.json"
-    result = runner.invoke(app, [
-        "evaluate", "--config", str(config), "--checkpoint", str(checkpoint),
-        "--out", str(out), "--device", "cpu", "--limit", "2", "--methods", "model",
-    ])
+    result = runner.invoke(
+        app,
+        [
+            "evaluate",
+            "--config",
+            str(config),
+            "--checkpoint",
+            str(checkpoint),
+            "--out",
+            str(out),
+            "--device",
+            "cpu",
+            "--limit",
+            "2",
+            "--methods",
+            "model",
+        ],
+    )
     assert result.exit_code == 0, result.output
     report = json.loads(out.read_text(encoding="utf-8"))
     assert {s["method"] for s in report["samples"]} == {"model"}
@@ -223,14 +274,29 @@ def test_evaluate_can_request_tvl1_though_it_is_not_a_default_method(tmp_path):
     import json
 
     config = _write_config(tmp_path)
-    checkpoint = save_checkpoint(tmp_path / "m.pt", model=build_model(CFG), epoch=0,
-                                 best_metric=0.0)
+    checkpoint = save_checkpoint(
+        tmp_path / "m.pt", model=build_model(CFG), epoch=0, best_metric=0.0
+    )
     assert runner.invoke(app, ["prepare", "--config", str(config)]).exit_code == 0
     out = tmp_path / "with_tvl1.json"
-    result = runner.invoke(app, [
-        "evaluate", "--config", str(config), "--checkpoint", str(checkpoint),
-        "--out", str(out), "--device", "cpu", "--limit", "2", "--methods", "model,tvl1",
-    ])
+    result = runner.invoke(
+        app,
+        [
+            "evaluate",
+            "--config",
+            str(config),
+            "--checkpoint",
+            str(checkpoint),
+            "--out",
+            str(out),
+            "--device",
+            "cpu",
+            "--limit",
+            "2",
+            "--methods",
+            "model,tvl1",
+        ],
+    )
     assert result.exit_code == 0, result.output
     report = json.loads(out.read_text(encoding="utf-8"))
     assert {s["method"] for s in report["samples"]} == {"model", "tvl1"}
@@ -247,12 +313,23 @@ def test_evaluate_default_methods_are_unchanged_by_adding_tvl1(tmp_path):
 
 def test_evaluate_refuses_an_unknown_method(tmp_path):
     config = _write_config(tmp_path)
-    checkpoint = save_checkpoint(tmp_path / "m.pt", model=build_model(CFG), epoch=0,
-                                 best_metric=0.0)
-    result = runner.invoke(app, [
-        "evaluate", "--config", str(config), "--checkpoint", str(checkpoint),
-        "--device", "cpu", "--methods", "model,optical-magic",
-    ])
+    checkpoint = save_checkpoint(
+        tmp_path / "m.pt", model=build_model(CFG), epoch=0, best_metric=0.0
+    )
+    result = runner.invoke(
+        app,
+        [
+            "evaluate",
+            "--config",
+            str(config),
+            "--checkpoint",
+            str(checkpoint),
+            "--device",
+            "cpu",
+            "--methods",
+            "model,optical-magic",
+        ],
+    )
     assert result.exit_code != 0
     assert "--methods" in _ANSI.sub("", result.output)
 

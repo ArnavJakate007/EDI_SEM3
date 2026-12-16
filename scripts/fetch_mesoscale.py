@@ -64,10 +64,14 @@ def taken_weeks(manifests: list[Path], cache_root: Path) -> set[tuple[int, int]]
                     weeks.add(ms.iso_week(date.fromisoformat(row[col][:10])))
     if cache_root.exists():
         for day_dir in cache_root.iterdir():
-            if day_dir.is_dir() and len(day_dir.name) == 8 and day_dir.name.isdigit():
-                if not (day_dir / "segment.json").exists():
-                    d = datetime.strptime(day_dir.name, "%Y%m%d").date()
-                    weeks.add(ms.iso_week(d))
+            if (
+                day_dir.is_dir()
+                and len(day_dir.name) == 8
+                and day_dir.name.isdigit()
+                and not (day_dir / "segment.json").exists()
+            ):
+                d = datetime.strptime(day_dir.name, "%Y%m%d").date()
+                weeks.add(ms.iso_week(d))
     return weeks
 
 

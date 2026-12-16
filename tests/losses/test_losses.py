@@ -37,8 +37,9 @@ def test_charbonnier_mask_excludes_pixels():
 
 
 def test_charbonnier_all_zero_mask_does_not_divide_by_zero():
-    value = charbonnier(torch.zeros(1, 1, 4, 4), torch.ones(1, 1, 4, 4),
-                        mask=torch.zeros(1, 1, 4, 4))
+    value = charbonnier(
+        torch.zeros(1, 1, 4, 4), torch.ones(1, 1, 4, 4), mask=torch.zeros(1, 1, 4, 4)
+    )
     assert torch.isfinite(value)
 
 
@@ -122,8 +123,12 @@ def test_ssim_matches_skimage_within_tolerance():
     b = (a + torch.randn_like(a) * 0.1).clamp(0, 1)
     ours = float(SSIM()(a, b))
     theirs = skimage.structural_similarity(
-        a[0, 0].numpy(), b[0, 0].numpy(), data_range=1.0, gaussian_weights=True,
-        sigma=1.5, use_sample_covariance=False,
+        a[0, 0].numpy(),
+        b[0, 0].numpy(),
+        data_range=1.0,
+        gaussian_weights=True,
+        sigma=1.5,
+        use_sample_covariance=False,
     )
     assert ours == pytest.approx(theirs, abs=0.03)
 
@@ -188,10 +193,10 @@ def test_invalid_pixels_are_ignored():
     out, batch = _out_and_batch(perfect=True)
     out["pred"] = out["pred"].detach().clone()
     out["merged"] = out["pred"]
-    out["pred"][:, :, :8, :] = 0.0            # corrupt a strip
+    out["pred"][:, :, :8, :] = 0.0  # corrupt a strip
     batch["valid"] = torch.ones(2, 1, 32, 32)
     with_all = float(CompositeLoss(LossConfig())(out, batch)[1]["recon"])
-    batch["valid"][:, :, :8, :] = 0.0         # mask the same strip out
+    batch["valid"][:, :, :8, :] = 0.0  # mask the same strip out
     with_mask = float(CompositeLoss(LossConfig())(out, batch)[1]["recon"])
     assert with_mask < with_all
 
@@ -248,8 +253,9 @@ def test_ms_ssim_is_more_scale_sensitive_than_single_scale_ssim():
 def test_changing_a_nonzero_weight_changes_the_total():
     """Not just zeroing a term -- the weighting must actually scale it."""
     out, batch = _out_and_batch()
-    base = LossConfig(w_recon=1.0, w_ssim=0.25, w_smooth=0.05,
-                      w_consistency=0.10, w_radiometric=0.05)
+    base = LossConfig(
+        w_recon=1.0, w_ssim=0.25, w_smooth=0.05, w_consistency=0.10, w_radiometric=0.05
+    )
     heavier = base.model_copy(update={"w_ssim": 0.75})
 
     total_base, parts_base = CompositeLoss(base)(out, batch)
@@ -350,14 +356,15 @@ def test_composite_loss_gradients_are_finite_under_autocast():
 
     torch.manual_seed(0)
     model = build_model(
-        ModelConfig(base_channels=16, scales=[2, 1], flow_channels=16,
-                    flow_radius=2, flow_iters=2)
+        ModelConfig(base_channels=16, scales=[2, 1], flow_channels=16, flow_radius=2, flow_iters=2)
     ).to(device)
     # A smooth, low-contrast scene -- the condition that triggers the cancellation.
     i0 = (0.5 + 0.01 * torch.randn(2, 1, 64, 64)).clamp(0, 1).to(device)
     i2 = (0.5 + 0.01 * torch.randn(2, 1, 64, 64)).clamp(0, 1).to(device)
     batch = {
-        "i0": i0, "i2": i2, "i1": 0.5 * (i0 + i2),
+        "i0": i0,
+        "i2": i2,
+        "i1": 0.5 * (i0 + i2),
         "valid": torch.ones(2, 1, 64, 64, device=device),
         "t": torch.tensor([0.5, 0.5], device=device),
     }
@@ -367,6 +374,9 @@ def test_composite_loss_gradients_are_finite_under_autocast():
         loss, _ = CompositeLoss(LossConfig())(out, batch)
     loss.float().backward()
 
-    bad = [n for n, p in model.named_parameters()
-           if p.grad is not None and not torch.isfinite(p.grad).all()]
+    bad = [
+        n
+        for n, p in model.named_parameters()
+        if p.grad is not None and not torch.isfinite(p.grad).all()
+    ]
     assert not bad, f"{len(bad)} parameter(s) got non-finite gradients under autocast: {bad[:5]}"

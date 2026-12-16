@@ -98,9 +98,7 @@ def test_old_and_new_refiners_compute_the_same_function():
     legacy = _trained_legacy()
     state = {f"refine.{k}": v for k, v in legacy.state_dict().items()}
     live = RefineNet(7, channels=32, blocks=1, levels=2)
-    live.load_state_dict(
-        {k[len("refine.") :]: v for k, v in migrate_refiner_keys(state).items()}
-    )
+    live.load_state_dict({k[len("refine.") :]: v for k, v in migrate_refiner_keys(state).items()})
     live.eval()
 
     torch.manual_seed(99)

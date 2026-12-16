@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 import pytest
@@ -15,12 +15,12 @@ def _grid() -> TargetGrid:
 
 
 def test_timestamp_parsed_from_mosdac_filename(tmp_path):
-    ts = datetime(2026, 9, 4, 6, 30, tzinfo=timezone.utc)
+    ts = datetime(2026, 9, 4, 6, 30, tzinfo=UTC)
     assert InsatReader().timestamp_of(make_insat_file(tmp_path, ts)) == ts
 
 
 def test_read_applies_the_temperature_lut(tmp_path):
-    ts = datetime(2026, 9, 4, 6, 0, tzinfo=timezone.utc)
+    ts = datetime(2026, 9, 4, 6, 0, tzinfo=UTC)
     frame = InsatReader().read(make_insat_file(tmp_path, ts), _grid())
     assert frame.sensor == "insat3dr"
     assert frame.bt.shape == _grid().shape
@@ -31,7 +31,7 @@ def test_read_applies_the_temperature_lut(tmp_path):
 
 
 def test_read_handles_curvilinear_geolocation(tmp_path):
-    ts = datetime(2026, 9, 4, 6, 0, tzinfo=timezone.utc)
+    ts = datetime(2026, 9, 4, 6, 0, tzinfo=UTC)
     path = make_insat_file(tmp_path, ts, curvilinear=True)
     frame = InsatReader().read(path, _grid())
     assert frame.bt.shape == _grid().shape
@@ -39,7 +39,7 @@ def test_read_handles_curvilinear_geolocation(tmp_path):
 
 
 def test_sensor_label_is_configurable(tmp_path):
-    ts = datetime(2026, 9, 4, 6, 0, tzinfo=timezone.utc)
+    ts = datetime(2026, 9, 4, 6, 0, tzinfo=UTC)
     frame = InsatReader(sensor="insat3ds").read(make_insat_file(tmp_path, ts), _grid())
     assert frame.sensor == "insat3ds"
 

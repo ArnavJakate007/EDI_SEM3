@@ -14,7 +14,7 @@ a split that does not exist fails instead of quietly serving another one.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -28,18 +28,24 @@ from sattsr.config import Config, DataConfig, ModelConfig, TrainConfig
 def _config(tmp_path: Path, *, weeks: int = 6, **train_kw) -> Config:
     cache = tmp_path / "cache"
     (cache / "goes19").mkdir(parents=True)
-    base = datetime(2026, 8, 3, tzinfo=timezone.utc)
+    base = datetime(2026, 8, 3, tzinfo=UTC)
     for week in range(weeks):
         for i in range(10):
             ts = base + timedelta(weeks=week, minutes=10 * i)
             day = cache / "goes19" / ts.strftime("%Y%m%d")
             day.mkdir(exist_ok=True)
             rng = np.random.default_rng(week * 100 + i)
-            np.save(day / f"{ts:%H%M%S}.npy",
-                    (250.0 + 20 * rng.random((96, 96))).astype(np.float32))
+            np.save(
+                day / f"{ts:%H%M%S}.npy", (250.0 + 20 * rng.random((96, 96))).astype(np.float32)
+            )
     return Config(
-        data=DataConfig(sensor="goes19", raw_root=tmp_path / "raw", cache_root=cache,
-                        cadence_minutes=10.0, tolerance_minutes=2.0),
+        data=DataConfig(
+            sensor="goes19",
+            raw_root=tmp_path / "raw",
+            cache_root=cache,
+            cadence_minutes=10.0,
+            tolerance_minutes=2.0,
+        ),
         model=ModelConfig(),
         train=TrainConfig(tile_size=64, epochs=4, split_block="week", **train_kw),
     )
@@ -126,10 +132,8 @@ def test_provenance_identifies_the_scored_population(tmp_path):
     ckpt = tmp_path / "fake.pt"
     ckpt.write_bytes(b"not really a checkpoint")
 
-    test = evaluation_provenance(cfg, checkpoint=ckpt, split="test",
-                                 n_scored=5, n_available=5)
-    val = evaluation_provenance(cfg, checkpoint=ckpt, split="val",
-                                n_scored=5, n_available=5)
+    test = evaluation_provenance(cfg, checkpoint=ckpt, split="test", n_scored=5, n_available=5)
+    val = evaluation_provenance(cfg, checkpoint=ckpt, split="val", n_scored=5, n_available=5)
 
     assert test["split_is_reportable"] is True
     assert val["split_is_reportable"] is False
@@ -144,9 +148,7 @@ def test_provenance_records_when_a_run_was_truncated(tmp_path):
     cfg = _config(tmp_path)
     ckpt = tmp_path / "fake.pt"
     ckpt.write_bytes(b"x")
-    full = evaluation_provenance(cfg, checkpoint=ckpt, split="test",
-                                 n_scored=40, n_available=40)
-    cut = evaluation_provenance(cfg, checkpoint=ckpt, split="test",
-                                n_scored=10, n_available=40)
+    full = evaluation_provenance(cfg, checkpoint=ckpt, split="test", n_scored=40, n_available=40)
+    cut = evaluation_provenance(cfg, checkpoint=ckpt, split="test", n_scored=10, n_available=40)
     assert full["truncated"] is False
     assert cut["truncated"] is True

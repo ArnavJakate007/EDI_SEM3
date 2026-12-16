@@ -77,8 +77,10 @@ def test_summary_reports_the_median_shift():
 def test_fit_rejects_too_few_samples():
     with pytest.raises(ValueError, match="at least"):
         fit_quantile_map(
-            np.array([250.0, 251.0]), np.arange(100.0) + 200.0,
-            sensor="insat3dr", reference="goes19",
+            np.array([250.0, 251.0]),
+            np.arange(100.0) + 200.0,
+            sensor="insat3dr",
+            reference="goes19",
         )
 
 
@@ -86,9 +88,7 @@ def test_fit_ignores_nan_samples():
     rng = np.random.default_rng(5)
     src = _samples(rng, mean=250.0, std=10.0)
     src[::3] = np.nan
-    qmap = fit_quantile_map(
-        src, _samples(rng, mean=250.0, std=10.0), sensor="a", reference="b"
-    )
+    qmap = fit_quantile_map(src, _samples(rng, mean=250.0, std=10.0), sensor="a", reference="b")
     assert np.all(np.isfinite(qmap.source_values))
     assert qmap.n_source_samples < src.size
 
@@ -126,7 +126,8 @@ def test_registry_passes_unknown_sensors_through_rather_than_zeroing():
 
 def test_registry_rejects_a_map_with_the_wrong_reference():
     qmap = QuantileMap(
-        sensor="x", reference="himawari8",
+        sensor="x",
+        reference="himawari8",
         quantiles=np.linspace(0, 1, 4),
         source_values=np.arange(4.0, dtype=np.float32),
         target_values=np.arange(4.0, dtype=np.float32),
@@ -251,8 +252,14 @@ def _shift_map(shift_k, iqr_scale=1.0, scene="all"):
     src = np.linspace(220.0, 300.0, 64).astype(np.float32)
     mid = float(np.median(src))
     dst = ((src - mid) * iqr_scale + mid + shift_k).astype(np.float32)
-    return QuantileMap(sensor="insat3dr", reference="goes19", quantiles=q,
-                       source_values=src, target_values=dst, scene=scene)
+    return QuantileMap(
+        sensor="insat3dr",
+        reference="goes19",
+        quantiles=q,
+        source_values=src,
+        target_values=dst,
+        scene=scene,
+    )
 
 
 def test_a_small_shift_is_plausible():
@@ -279,10 +286,14 @@ def test_the_threshold_is_configurable():
 def test_sensor_renorm_reports_which_scenes_are_implausible():
     from sattsr.data.normalize import SensorRenorm
 
-    r = SensorRenorm("insat3dr", "goes19", {
-        "clear_warm": _shift_map(1.0, scene="clear_warm"),
-        "convective": _shift_map(25.0, scene="convective"),
-    })
+    r = SensorRenorm(
+        "insat3dr",
+        "goes19",
+        {
+            "clear_warm": _shift_map(1.0, scene="clear_warm"),
+            "convective": _shift_map(25.0, scene="convective"),
+        },
+    )
     assert set(r.implausible_scenes()) == {"convective"}
     assert not r.is_plausible()
 
@@ -293,11 +304,15 @@ def test_sensor_renorm_reports_which_scenes_are_implausible():
 def test_sensor_renorm_applies_a_different_map_per_scene():
     from sattsr.data.normalize import SensorRenorm
 
-    r = SensorRenorm("insat3dr", "goes19", {
-        "convective": _shift_map(-3.0, scene="convective"),
-        "clear_warm": _shift_map(+4.0, scene="clear_warm"),
-        "stratiform": _shift_map(0.0, scene="stratiform"),
-    })
+    r = SensorRenorm(
+        "insat3dr",
+        "goes19",
+        {
+            "convective": _shift_map(-3.0, scene="convective"),
+            "clear_warm": _shift_map(+4.0, scene="clear_warm"),
+            "stratiform": _shift_map(0.0, scene="stratiform"),
+        },
+    )
     a = _scene_frame()
     out = r.apply(a)
     assert out[:15, :].mean() < a[:15, :].mean(), "convective should shift down"
@@ -329,17 +344,20 @@ def test_provenance_round_trips_and_is_saved(tmp_path):
 
     rng = np.random.default_rng(7)
     prov = Provenance(
-        n_source_frames=12, n_target_frames=146,
-        source_bounds={"lat_min": -10.0, "lat_max": 40.0,
-                       "lon_min": 60.0, "lon_max": 110.0},
-        target_bounds={"lat_min": 10.0, "lat_max": 45.0,
-                       "lon_min": -105.0, "lon_max": -60.0},
+        n_source_frames=12,
+        n_target_frames=146,
+        source_bounds={"lat_min": -10.0, "lat_max": 40.0, "lon_min": 60.0, "lon_max": 110.0},
+        target_bounds={"lat_min": 10.0, "lat_max": 45.0, "lon_min": -105.0, "lon_max": -60.0},
         source_dates=("2019-07-01T02:00:00", "2019-07-01T03:50:00"),
         notes="disjoint disks",
     )
     qmap = fit_quantile_map(
-        rng.normal(250, 10, 4000), rng.normal(252, 10, 4000),
-        sensor="himawari8", reference="goes19", scene="clear_warm", provenance=prov,
+        rng.normal(250, 10, 4000),
+        rng.normal(252, 10, 4000),
+        sensor="himawari8",
+        reference="goes19",
+        scene="clear_warm",
+        provenance=prov,
     )
     reg = RenormRegistry("goes19")
     reg.add(qmap)
@@ -361,9 +379,9 @@ def test_saved_json_records_the_summary_and_any_implausibility(tmp_path):
     reg = RenormRegistry("goes19")
     reg.add(_shift_map(18.0, scene="convective"))
     reg.save(tmp_path)
-    entry = json.loads(
-        (tmp_path / "insat3dr.json").read_text(encoding="utf-8")
-    )["scenes"]["convective"]
+    entry = json.loads((tmp_path / "insat3dr.json").read_text(encoding="utf-8"))["scenes"][
+        "convective"
+    ]
     assert entry["summary"]["median_shift_k"] == pytest.approx(18.0, abs=0.1)
     assert entry["implausibility"], "an 18 K fit must be recorded as implausible on disk"
 

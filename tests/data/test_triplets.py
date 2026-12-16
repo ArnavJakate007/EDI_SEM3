@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -13,16 +13,16 @@ TOL = timedelta(minutes=2)
 
 
 def _refs(n: int, *, step: timedelta = STEP, start_day: int = 4) -> list[FrameRef]:
-    t0 = datetime(2026, 9, start_day, 0, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 9, start_day, 0, 0, tzinfo=UTC)
     return [FrameRef(t0 + step * i, Path(f"f{i}.npy"), "goes19") for i in range(n)]
 
 
 def test_regular_series_yields_overlapping_triplets():
     triplets = build_triplets(_refs(5), step=STEP, tolerance=TOL)
     assert len(triplets) == 3
-    assert triplets[0].t0.timestamp == datetime(2026, 9, 4, 0, 0, tzinfo=timezone.utc)
-    assert triplets[0].t1.timestamp == datetime(2026, 9, 4, 0, 10, tzinfo=timezone.utc)
-    assert triplets[0].t2.timestamp == datetime(2026, 9, 4, 0, 20, tzinfo=timezone.utc)
+    assert triplets[0].t0.timestamp == datetime(2026, 9, 4, 0, 0, tzinfo=UTC)
+    assert triplets[0].t1.timestamp == datetime(2026, 9, 4, 0, 10, tzinfo=UTC)
+    assert triplets[0].t2.timestamp == datetime(2026, 9, 4, 0, 20, tzinfo=UTC)
 
 
 def test_t_is_the_normalised_midpoint():
@@ -37,17 +37,17 @@ def test_triplets_never_span_a_gap():
     refs = refs[:3] + refs[5:]
     triplets = build_triplets(refs, step=STEP, tolerance=TOL)
     assert len(triplets) == 1
-    assert triplets[0].t2.timestamp == datetime(2026, 9, 4, 0, 20, tzinfo=timezone.utc)
+    assert triplets[0].t2.timestamp == datetime(2026, 9, 4, 0, 20, tzinfo=UTC)
 
 
 def test_a_series_with_no_contiguous_run_yields_nothing():
     refs = _refs(6)
-    refs = refs[:2] + refs[4:]          # 0, 10, 40, 50 -- no run of three steps
+    refs = refs[:2] + refs[4:]  # 0, 10, 40, 50 -- no run of three steps
     assert build_triplets(refs, step=STEP, tolerance=TOL) == []
 
 
 def test_tolerance_absorbs_jitter():
-    t0 = datetime(2026, 9, 4, 0, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 9, 4, 0, 0, tzinfo=UTC)
     refs = [
         FrameRef(t0, Path("a.npy"), "goes19"),
         FrameRef(t0 + timedelta(minutes=11), Path("b.npy"), "goes19"),
@@ -87,9 +87,8 @@ def test_split_is_deterministic_for_a_seed():
 
 
 def test_split_keeps_at_least_one_day_on_each_side_when_possible():
-    triplets = (
-        build_triplets(_refs(5, start_day=4), step=STEP, tolerance=TOL)
-        + build_triplets(_refs(5, start_day=5), step=STEP, tolerance=TOL)
+    triplets = build_triplets(_refs(5, start_day=4), step=STEP, tolerance=TOL) + build_triplets(
+        _refs(5, start_day=5), step=STEP, tolerance=TOL
     )
     train, val = split_triplets(triplets, val_fraction=0.01, seed=0)
     assert train and val

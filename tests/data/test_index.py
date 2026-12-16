@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 import pytest
@@ -41,8 +41,7 @@ def test_index_json_round_trip(tmp_path, goes_dir):
 
 
 def test_cache_path_layout(tmp_path):
-    ref = FrameRef(datetime(2026, 9, 4, 6, 30, 20, tzinfo=timezone.utc),
-                   tmp_path / "x.nc", "goes19")
+    ref = FrameRef(datetime(2026, 9, 4, 6, 30, 20, tzinfo=UTC), tmp_path / "x.nc", "goes19")
     assert cache_path_for(tmp_path / "cache", ref) == (
         tmp_path / "cache" / "goes19" / "20260904" / "063020.npy"
     )
@@ -82,15 +81,13 @@ def test_prepare_cache_skips_existing_unless_overwrite(tmp_path, goes_dir):
 def test_prepare_cache_reports_unreadable_files_without_aborting(tmp_path, goes_dir):
     grid = _grid()
     refs = build_index(Goes19Reader(), goes_dir)
-    broken = FrameRef(datetime(2026, 9, 4, 9, 0, tzinfo=timezone.utc),
-                      goes_dir / "missing.nc", "goes19")
+    broken = FrameRef(datetime(2026, 9, 4, 9, 0, tzinfo=UTC), goes_dir / "missing.nc", "goes19")
     cached = prepare_cache(Goes19Reader(), [*refs, broken], grid, tmp_path / "cache")
     assert len(cached) == len(refs)
 
 
 def test_load_cached_missing_file_raises(tmp_path):
-    ref = FrameRef(datetime(2026, 9, 4, 6, 0, tzinfo=timezone.utc), tmp_path / "nope.npy",
-                   "goes19")
+    ref = FrameRef(datetime(2026, 9, 4, 6, 0, tzinfo=UTC), tmp_path / "nope.npy", "goes19")
     with pytest.raises(FileNotFoundError):
         load_cached(ref)
 
@@ -105,7 +102,7 @@ def _cache_with_index(tmp_path, n=3):
     root = tmp_path / "cache" / "goes19"
     refs = []
     for i in range(n):
-        ts = datetime(2026, 2, 10, 6, 10 * i, tzinfo=timezone.utc)
+        ts = datetime(2026, 2, 10, 6, 10 * i, tzinfo=UTC)
         dest = root / ts.strftime("%Y%m%d") / f"{ts.strftime('%H%M%S')}.npy"
         dest.parent.mkdir(parents=True, exist_ok=True)
         np.save(dest, np.zeros((4, 4), dtype=np.float32))
@@ -119,7 +116,7 @@ def test_a_consistent_cache_has_no_orphans(tmp_path):
 
     root = _cache_with_index(tmp_path)
     assert find_orphan_cache_files(root, "goes19") == []
-    assert_cache_matches_index(root, "goes19")          # must not raise
+    assert_cache_matches_index(root, "goes19")  # must not raise
 
 
 def test_a_stale_nested_directory_is_detected_as_orphaned(tmp_path):

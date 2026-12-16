@@ -50,8 +50,9 @@ def test_gradients_reach_the_deepest_block():
 
 def test_refiner_sees_the_warped_pair_disagreement():
     """Same conditioning argument as the variance head: hand it the difference."""
-    cfg = ModelConfig(base_channels=16, scales=[4, 2, 1], flow_channels=32,
-                      flow_radius=2, flow_iters=2)
+    cfg = ModelConfig(
+        base_channels=16, scales=[4, 2, 1], flow_channels=32, flow_radius=2, flow_iters=2
+    )
     model = build_model(cfg)
     seen: dict[str, torch.Tensor] = {}
     inner = model.refine.forward

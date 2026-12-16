@@ -12,14 +12,13 @@ than the same number of independent observations would.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pytest
 
 from sattsr.eval.benchmark import (
     HIGHER_IS_BETTER,
-    block_bootstrap,
     block_of,
     compare,
     margins,
@@ -27,7 +26,7 @@ from sattsr.eval.benchmark import (
     pair_samples,
 )
 
-_START = datetime(2025, 3, 3, tzinfo=timezone.utc)
+_START = datetime(2025, 3, 3, tzinfo=UTC)
 
 
 def _samples(n_blocks=6, per_block=8, margin=1.0, noise=0.1, seed=0, metric="psnr"):
@@ -38,10 +37,14 @@ def _samples(n_blocks=6, per_block=8, margin=1.0, noise=0.1, seed=0, metric="psn
         for i in range(per_block):
             stamp = (_START + timedelta(weeks=b, minutes=20 * i)).isoformat()
             base = 40.0 + rng.normal(0, noise)
-            out.append({"timestamp": stamp, "method": "farneback",
-                        "metrics": {metric: base}})
-            out.append({"timestamp": stamp, "method": "model",
-                        "metrics": {metric: base + margin + rng.normal(0, noise)}})
+            out.append({"timestamp": stamp, "method": "farneback", "metrics": {metric: base}})
+            out.append(
+                {
+                    "timestamp": stamp,
+                    "method": "model",
+                    "metrics": {metric: base + margin + rng.normal(0, noise)},
+                }
+            )
     return out
 
 
@@ -57,8 +60,13 @@ def test_pairing_is_by_timestamp_not_position():
 
 def test_a_scene_only_one_method_scored_is_dropped():
     rows = _samples(n_blocks=3, per_block=4)
-    rows.append({"timestamp": (_START + timedelta(weeks=9)).isoformat(),
-                 "method": "model", "metrics": {"psnr": 99.0}})
+    rows.append(
+        {
+            "timestamp": (_START + timedelta(weeks=9)).isoformat(),
+            "method": "model",
+            "metrics": {"psnr": 99.0},
+        }
+    )
     paired = pair_samples(rows, metric="psnr", a="model", b="farneback")
     assert paired.n_samples == 12
     assert block_of(_START + timedelta(weeks=9)) not in paired.blocks
@@ -86,15 +94,14 @@ def test_the_resampling_unit_is_the_block_not_the_scene():
     rng = np.random.default_rng(3)
     correlated, independent = [], []
     for b in range(6):
-        block_effect = rng.normal(1.0, 1.0)             # whole week shifts together
+        block_effect = rng.normal(1.0, 1.0)  # whole week shifts together
         for i in range(8):
             stamp = (_START + timedelta(weeks=b, minutes=20 * i)).isoformat()
-            for rows, effect in ((correlated, block_effect),
-                                 (independent, rng.normal(1.0, 1.0))):
-                rows.append({"timestamp": stamp, "method": "farneback",
-                             "metrics": {"psnr": 40.0}})
-                rows.append({"timestamp": stamp, "method": "model",
-                             "metrics": {"psnr": 40.0 + effect}})
+            for rows, effect in ((correlated, block_effect), (independent, rng.normal(1.0, 1.0))):
+                rows.append({"timestamp": stamp, "method": "farneback", "metrics": {"psnr": 40.0}})
+                rows.append(
+                    {"timestamp": stamp, "method": "model", "metrics": {"psnr": 40.0 + effect}}
+                )
 
     wide = compare(correlated, metric="psnr", a="model", b="farneback")
     narrow = compare(independent, metric="psnr", a="model", b="farneback")
@@ -129,18 +136,18 @@ def test_the_bootstrap_is_reproducible():
 
 def test_non_finite_scores_are_skipped_not_propagated():
     rows = _samples(n_blocks=4)
-    rows.append({"timestamp": rows[0]["timestamp"], "method": "model",
-                 "metrics": {"psnr": float("nan")}})
+    rows.append(
+        {"timestamp": rows[0]["timestamp"], "method": "model", "metrics": {"psnr": float("nan")}}
+    )
     interval = compare(rows, metric="psnr", a="model", b="farneback")
     assert np.isfinite(interval.estimate)
 
 
 def test_method_table_reports_absolute_scores_with_intervals():
     rows = _samples(metric="psnr")
-    for row in rows:                       # give every row an rmse as well
+    for row in rows:  # give every row an rmse as well
         row["metrics"]["rmse"] = 1.5 if row["method"] == "farneback" else 1.2
-    table = method_table(rows, metrics=["psnr", "rmse"],
-                         methods=["model", "farneback"])
+    table = method_table(rows, metrics=["psnr", "rmse"], methods=["model", "farneback"])
     assert table["model"]["psnr"].estimate > table["farneback"]["psnr"].estimate
     assert table["model"]["rmse"].estimate == pytest.approx(1.2)
     assert table["model"]["rmse"].lo <= 1.2 <= table["model"]["rmse"].hi

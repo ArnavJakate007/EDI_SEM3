@@ -12,19 +12,19 @@ import csv
 import json
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "compare_rescore.py"
 SEEDS = (1337, 2024, 7)
-BASE = datetime(2025, 4, 10, 4, 0, 20, tzinfo=timezone.utc)
+BASE = datetime(2025, 4, 10, 4, 0, 20, tzinfo=UTC)
 
 
 def _world(tmp: Path, *, degraded_t1: datetime | None = None):
     """Manifests, a frame cache and an original run for three seeds, two triplets each."""
-    stamps = [BASE + timedelta(minutes=10 * i) for i in range(4)]   # t0..t2 for 2 triplets
+    stamps = [BASE + timedelta(minutes=10 * i) for i in range(4)]  # t0..t2 for 2 triplets
     cache = tmp / "cache"
     for ts in stamps:
         d = cache / ts.strftime("%Y%m%d")
@@ -41,8 +41,14 @@ def _world(tmp: Path, *, degraded_t1: datetime | None = None):
             w = csv.DictWriter(fh, fieldnames=["split", "t0", "t1", "t2"])
             w.writeheader()
             for t0, t1, t2 in triplets:
-                w.writerow({"split": "test", "t0": t0.isoformat(),
-                            "t1": t1.isoformat(), "t2": t2.isoformat()})
+                w.writerow(
+                    {
+                        "split": "test",
+                        "t0": t0.isoformat(),
+                        "t1": t1.isoformat(),
+                        "t2": t2.isoformat(),
+                    }
+                )
     return cache, triplets
 
 
@@ -51,8 +57,13 @@ def _report(triplets, model_mae=1.0, fb_mae=1.2, bump: dict | None = None) -> di
     samples = []
     for _, t1, _ in triplets:
         for method, mae in (("model", model_mae), ("farneback", fb_mae), ("linear", 2.0)):
-            samples.append({"timestamp": t1.isoformat(), "method": method,
-                            "metrics": {"mae": mae + bump.get((t1, method), 0.0)}})
+            samples.append(
+                {
+                    "timestamp": t1.isoformat(),
+                    "method": method,
+                    "metrics": {"mae": mae + bump.get((t1, method), 0.0)},
+                }
+            )
     return {"samples": samples}
 
 
@@ -61,14 +72,25 @@ def _write_run(directory: Path, triplets, **kw):
     for seed in SEEDS:
         for arm in ("classical", "raft"):
             (directory / f"test_clean_{arm}_s{seed}.json").write_text(
-                json.dumps(_report(triplets, **kw)), encoding="utf-8")
+                json.dumps(_report(triplets, **kw)), encoding="utf-8"
+            )
 
 
 def _run(tmp: Path, cache: Path):
     done = subprocess.run(
-        [sys.executable, str(SCRIPT), "--original", str(tmp / "orig"),
-         "--fixed", str(tmp / "fixed"), "--cache", str(cache)],
-        capture_output=True, text=True, cwd=tmp,
+        [
+            sys.executable,
+            str(SCRIPT),
+            "--original",
+            str(tmp / "orig"),
+            "--fixed",
+            str(tmp / "fixed"),
+            "--cache",
+            str(cache),
+        ],
+        capture_output=True,
+        text=True,
+        cwd=tmp,
     )
     return done.returncode, done.stdout
 
@@ -119,8 +141,9 @@ def test_a_changed_degraded_triplet_is_the_expected_effect(tmp_path):
     """The one place the fill is allowed to change the model's score."""
     cache, tri = _world(tmp_path, degraded_t1=BASE + timedelta(minutes=10))
     _write_run(tmp_path / "orig", tri)
-    _write_run(tmp_path / "fixed", tri, bump={(tri[0][1], "model"): -5.0,
-                                              (tri[1][1], "model"): -5.0})
+    _write_run(
+        tmp_path / "fixed", tri, bump={(tri[0][1], "model"): -5.0, (tri[1][1], "model"): -5.0}
+    )
     code, out = _run(tmp_path, cache)
     assert "re-score VALID" in out and code == 0
     assert "degraded" in out

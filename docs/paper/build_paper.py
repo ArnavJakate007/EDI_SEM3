@@ -6,6 +6,7 @@
 Citations are written as [@key] or [@a, @b] in paper_body.html and numbered in order of
 first appearance (IEEE rule); only cited entries of refs.REFS enter the reference list.
 """
+
 from __future__ import annotations
 
 import re
@@ -26,8 +27,10 @@ OUT_PDF = HERE / "SatTSR_IEEE_Paper.pdf"
 # Technology, Pune, INDIA."). This project is S.Y., EDI, Semester 3, A.Y. 2026-27 (per the
 # EDI report's own cover page). Must be a literal Unicode character, not an HTML entity:
 # CSS `content:` strings are not parsed as HTML, so "&middot;" would print as those 7 chars.
-RUNNING_HEAD = ("S.Y. B.Tech Students’ Engineering Design and Innovation (EDI) Project Paper, "
-                "SEM 3, A.Y. 2026–27 · Vishwakarma Institute of Technology, Pune, INDIA.")
+RUNNING_HEAD = (
+    "S.Y. B.Tech Students’ Engineering Design and Innovation (EDI) Project Paper, "
+    "SEM 3, A.Y. 2026–27 · Vishwakarma Institute of Technology, Pune, INDIA."
+)
 
 CSS = r"""
 @page {
@@ -133,7 +136,9 @@ def number_citations(body: str) -> tuple[str, list[str]]:
         out = []
         for r in parts:
             if len(r) >= 3:
-                out.append(f'<a href="#ref{r[0]}">[{r[0]}]</a>&ndash;<a href="#ref{r[-1]}">[{r[-1]}]</a>')
+                out.append(
+                    f'<a href="#ref{r[0]}">[{r[0]}]</a>&ndash;<a href="#ref{r[-1]}">[{r[-1]}]</a>'
+                )
             else:
                 out.extend(f'<a href="#ref{n}">[{n}]</a>' for n in r)
         return ", ".join(out)
@@ -144,14 +149,17 @@ def number_citations(body: str) -> tuple[str, list[str]]:
 def references(order: list[str]) -> str:
     items = "\n".join(
         f'<li id="ref{i}"><span class="rn">[{i}]</span><span>{REFS[k][0]}</span></li>'
-        for i, k in enumerate(order, 1))
+        for i, k in enumerate(order, 1)
+    )
     return f'<section class="refs"><h2 class="unnum">References</h2><ol>{items}</ol></section>'
 
 
 def find_browser() -> str | None:
-    for p in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-              r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-              r"C:\Program Files\Google\Chrome\Application\chrome.exe"):
+    for p in (
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    ):
         if Path(p).exists():
             return p
     return shutil.which("msedge") or shutil.which("chrome") or shutil.which("chromium")
@@ -163,7 +171,7 @@ def main() -> None:
     html = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"/>
 <title>SatTSR: Cross-Sensor Temporal Super-Resolution for Geostationary Thermal Imagery</title>
-<style>{CSS.replace('%RUNNING%', RUNNING_HEAD)}</style></head>
+<style>{CSS.replace("%RUNNING%", RUNNING_HEAD)}</style></head>
 <body>{TITLE}<div class="cols">{body}{references(order)}</div></body></html>"""
     OUT_HTML.write_text(html, encoding="utf-8")
     print(f"{len(order)} references cited; HTML -> {OUT_HTML}")
@@ -172,10 +180,21 @@ def main() -> None:
     if not browser:
         print("no Chromium-based browser found; open the HTML and print to PDF manually")
         return
-    subprocess.run([browser, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-                    "--run-all-compositor-stages-before-draw", "--virtual-time-budget=15000",
-                    f"--print-to-pdf={OUT_PDF}", OUT_HTML.as_uri()],
-                   check=True, capture_output=True, timeout=180)
+    subprocess.run(
+        [
+            browser,
+            "--headless=new",
+            "--disable-gpu",
+            "--no-pdf-header-footer",
+            "--run-all-compositor-stages-before-draw",
+            "--virtual-time-budget=15000",
+            f"--print-to-pdf={OUT_PDF}",
+            OUT_HTML.as_uri(),
+        ],
+        check=True,
+        capture_output=True,
+        timeout=180,
+    )
     print(f"PDF -> {OUT_PDF} ({OUT_PDF.stat().st_size / 1e6:.2f} MB)")
 
 

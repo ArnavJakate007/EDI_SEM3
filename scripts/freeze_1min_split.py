@@ -33,7 +33,7 @@ def main() -> None:
     # Delegate to freeze_split.py, which calls assert_independent and write_manifest.
     # --order is omitted: the config sets split_order=quota and freeze_split.py
     # falls back to that when no CLI override is given.
-    result = subprocess.run(
+    subprocess.run(
         [
             sys.executable,
             "scripts/freeze_split.py",

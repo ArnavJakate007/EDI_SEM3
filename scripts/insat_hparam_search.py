@@ -61,7 +61,7 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    args = ap.parse_args()
+    ap.parse_args()
 
     combos = [(lr, hm) for lr in LRS for hm in HEAD_MULTS]
     log: list[dict] = []

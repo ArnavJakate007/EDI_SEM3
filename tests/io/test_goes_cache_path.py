@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -19,7 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _ref(sensor: str = "goes19") -> FrameRef:
-    ts = datetime(2026, 2, 10, 16, 0, 21, tzinfo=timezone.utc)
+    ts = datetime(2026, 2, 10, 16, 0, 21, tzinfo=UTC)
     return FrameRef(ts, Path(f"raw/{sensor}.nc"), sensor)
 
 

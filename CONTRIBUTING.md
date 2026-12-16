@@ -32,8 +32,13 @@ ruff format src/ scripts/
 cd web/frontend
 npm ci
 npm run dev      # dev server on :5173, proxies /api to :8000
-npm run build    # production build → web/static/
+npm run build    # production build → web/static/ (commit the result)
 ```
+
+> **Note:** `web/static/` is the committed pre-built frontend served by FastAPI.
+> After any source change under `web/frontend/src/`, re-run `npm run build` from
+> `web/frontend/` and commit the updated `web/static/` directory.
+> CI will fail if `web/static/` is out of sync with the source.
 
 ## Branch naming
 

@@ -9,13 +9,13 @@ from __future__ import annotations
 
 import importlib.util
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sattsr.data.index import FrameRef
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "evaluate_h1prime.py"
-DAY0 = datetime(2025, 8, 11, 8, 0, 25, tzinfo=timezone.utc)
+DAY0 = datetime(2025, 8, 11, 8, 0, 25, tzinfo=UTC)
 
 
 def _mod():
@@ -27,8 +27,12 @@ def _mod():
 
 def _day(n: int = 61, jitter=(0, 3, -2, 1, 0, -3)):
     """One-minute frames with the few seconds of jitter real mesoscale granules show."""
-    return [FrameRef(DAY0 + timedelta(seconds=60 * i + jitter[i % len(jitter)]),
-                     Path(f"{i}.npy"), "goes19") for i in range(n)]
+    return [
+        FrameRef(
+            DAY0 + timedelta(seconds=60 * i + jitter[i % len(jitter)]), Path(f"{i}.npy"), "goes19"
+        )
+        for i in range(n)
+    ]
 
 
 def test_triplets_start_on_every_tenth_frame():
@@ -61,10 +65,11 @@ def test_settled_sorts_days_into_present_failed_and_pending(tmp_path):
     cache, log = tmp_path / "cache", tmp_path / "log.jsonl"
     (cache / "20250528").mkdir(parents=True)
     (cache / "20250528" / "segment.json").write_text("{}")
-    (cache / "20250605").mkdir(parents=True)          # no sidecar: still being written
+    (cache / "20250605").mkdir(parents=True)  # no sidecar: still being written
     log.write_text(json.dumps({"day": "2025-06-27", "status": mod.NO_DATA}) + "\n")
     present, failed, pending = mod.settled(
-        ["2025-05-28", "2025-06-05", "2025-06-27", "2025-07-05"], cache, log)
+        ["2025-05-28", "2025-06-05", "2025-06-27", "2025-07-05"], cache, log
+    )
     assert present == ["2025-05-28"]
     assert failed == ["2025-06-27"]
     assert pending == ["2025-06-05", "2025-07-05"]
@@ -83,8 +88,10 @@ def test_a_network_failure_leaves_a_test_day_pending_not_missing(tmp_path):
     frozen test day from the pre-registered test."""
     mod = _mod()
     log = tmp_path / "log.jsonl"
-    log.write_text(json.dumps({"day": "2026-10-16",
-                               "status": "FAILED ClientConnectorError: host unreachable"}) + "\n")
+    log.write_text(
+        json.dumps({"day": "2026-10-16", "status": "FAILED ClientConnectorError: host unreachable"})
+        + "\n"
+    )
     present, failed, pending = mod.settled(["2026-10-16"], tmp_path / "cache", log)
     assert (present, failed, pending) == ([], [], ["2026-10-16"])
 
@@ -94,11 +101,17 @@ def test_the_latest_record_decides(tmp_path):
     order -- no data, then a crash on retry -- stays pending until retried again."""
     mod = _mod()
     log = tmp_path / "log.jsonl"
-    log.write_text("\n".join(json.dumps(r) for r in (
-        {"day": "2026-01-01", "status": "FAILED TimeoutError: read"},
-        {"day": "2026-01-01", "status": mod.NO_DATA},
-        {"day": "2026-02-02", "status": mod.NO_DATA},
-        {"day": "2026-02-02", "status": "FAILED OSError: short transfer"},
-    )) + "\n")
+    log.write_text(
+        "\n".join(
+            json.dumps(r)
+            for r in (
+                {"day": "2026-01-01", "status": "FAILED TimeoutError: read"},
+                {"day": "2026-01-01", "status": mod.NO_DATA},
+                {"day": "2026-02-02", "status": mod.NO_DATA},
+                {"day": "2026-02-02", "status": "FAILED OSError: short transfer"},
+            )
+        )
+        + "\n"
+    )
     _, failed, pending = mod.settled(["2026-01-01", "2026-02-02"], tmp_path / "cache", log)
     assert failed == ["2026-01-01"] and pending == ["2026-02-02"]

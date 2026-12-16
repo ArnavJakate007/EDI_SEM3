@@ -8,7 +8,7 @@ microradian. No network or real satellite data required.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pytest
@@ -18,14 +18,12 @@ from sattsr.io.himawari import HimawariReader, is_isatss, isatss_key
 from sattsr.io.manifest import scan_raw_files
 from tests.conftest import make_himawari_file, make_isatss_scan, make_isatss_tile
 
-T0 = datetime(2019, 7, 1, 2, 0, tzinfo=timezone.utc)
+T0 = datetime(2019, 7, 1, 2, 0, tzinfo=UTC)
 
 
 def _grid() -> TargetGrid:
     """A small grid near the sub-satellite point, where the synthetic tiles sit."""
-    return TargetGrid(
-        lat_min=-2.0, lat_max=2.0, lon_min=139.0, lon_max=143.0, resolution_deg=0.25
-    )
+    return TargetGrid(lat_min=-2.0, lat_max=2.0, lon_min=139.0, lon_max=143.0, resolution_deg=0.25)
 
 
 # ------------------------------------------------------------------ identification
@@ -125,9 +123,7 @@ def test_read_returns_kelvin_on_the_target_grid(tmp_path):
 def test_mosaicking_tiles_covers_more_than_a_single_tile(tmp_path):
     """The whole point of tile assembly: more tiles, more covered target pixels."""
     scan = make_isatss_scan(tmp_path, T0, n_tiles=3)
-    wide = TargetGrid(
-        lat_min=-2.0, lat_max=2.0, lon_min=139.0, lon_max=147.0, resolution_deg=0.25
-    )
+    wide = TargetGrid(lat_min=-2.0, lat_max=2.0, lon_min=139.0, lon_max=147.0, resolution_deg=0.25)
     reader = HimawariReader()
 
     full = reader.read(scan[0], wide).bt
@@ -138,9 +134,7 @@ def test_mosaicking_tiles_covers_more_than_a_single_tile(tmp_path):
     solo = reader.read(next(solo_dir.glob("*.nc")), wide).bt
     solo_cover = np.count_nonzero(np.isfinite(solo))
 
-    assert full_cover > solo_cover, (
-        f"mosaic covered {full_cover} px, single tile {solo_cover} px"
-    )
+    assert full_cover > solo_cover, f"mosaic covered {full_cover} px, single tile {solo_cover} px"
 
 
 def test_a_corrupt_tile_is_skipped_not_fatal(tmp_path):
@@ -158,7 +152,7 @@ def test_physically_impossible_values_are_rejected(tmp_path):
     tile = make_isatss_tile(tmp_path, T0)
     with xr.open_dataset(tile) as ds:
         patched = ds.load().copy()
-    patched["Sectorized_CMI"].values[:10, :] = 70.0      # the off-disc signature
+    patched["Sectorized_CMI"].values[:10, :] = 70.0  # the off-disc signature
     tile.unlink()
     patched.to_netcdf(tile)
 
@@ -172,9 +166,7 @@ def test_physically_impossible_values_are_rejected(tmp_path):
 def test_gridded_product_still_reads(tmp_path):
     """The JAXA P-Tree fallback path must not regress."""
     gridded = make_himawari_file(tmp_path, T0)
-    grid = TargetGrid(
-        lat_min=5.0, lat_max=25.0, lon_min=75.0, lon_max=95.0, resolution_deg=1.0
-    )
+    grid = TargetGrid(lat_min=5.0, lat_max=25.0, lon_min=75.0, lon_max=95.0, resolution_deg=1.0)
     frame = HimawariReader().read(gridded, grid)
     assert frame.bt.shape == grid.shape
     finite = frame.bt[np.isfinite(frame.bt)]
@@ -185,9 +177,7 @@ def test_no_intersecting_tile_yields_an_empty_frame_not_a_crash(tmp_path, caplog
     import logging
 
     scan = make_isatss_scan(tmp_path, T0, n_tiles=2)
-    far = TargetGrid(
-        lat_min=10.0, lat_max=20.0, lon_min=-80.0, lon_max=-70.0, resolution_deg=1.0
-    )
+    far = TargetGrid(lat_min=10.0, lat_max=20.0, lon_min=-80.0, lon_max=-70.0, resolution_deg=1.0)
     with caplog.at_level(logging.WARNING, logger="sattsr.io.himawari"):
         frame = HimawariReader().read(scan[0], far)
     assert frame.bt.shape == far.shape
@@ -237,9 +227,7 @@ def test_region3_target_scans_are_not_treated_as_full_disk(tmp_path):
 
 def test_region3_files_do_not_join_a_full_disk_scan_as_siblings(tmp_path):
     scan = make_isatss_scan(tmp_path, T0, n_tiles=3)
-    intruder = tmp_path / scan[0].name.replace("OR_HFD-", "OR_HR3-").replace(
-        "-T001_", "-T009_"
-    )
+    intruder = tmp_path / scan[0].name.replace("OR_HFD-", "OR_HR3-").replace("-T001_", "-T009_")
     intruder.write_bytes(scan[0].read_bytes())
 
     assert len(HimawariReader().sibling_tiles(scan[0])) == 3

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -20,7 +20,7 @@ from sattsr.infer.frame_metadata import (
 from sattsr.io.base import Frame
 from sattsr.io.writer import write_frames_nc
 
-T0 = datetime(2025, 1, 5, tzinfo=timezone.utc)
+T0 = datetime(2025, 1, 5, tzinfo=UTC)
 GRID = TargetGrid(lat_min=10.0, lat_max=14.0, lon_min=70.0, lon_max=74.0, resolution_deg=0.5)
 
 
@@ -41,7 +41,9 @@ def _field(value: float) -> np.ndarray:
 
 def test_observed_frame_uses_itself_and_its_observed_neighbours():
     assert classification_window([False, True, False, True, False], 2) == (
-        [0, 2, 4], BASIS_OBSERVED)
+        [0, 2, 4],
+        BASIS_OBSERVED,
+    )
 
 
 def test_synthetic_frame_uses_only_the_bracketing_observations():
@@ -104,8 +106,9 @@ def test_coverage_and_nan_count_come_from_the_frame_itself(tmp_path):
     total = GRID.shape[0] * GRID.shape[1]
     assert meta["pixel_count"] == total
     assert meta["nan_count"] == 2 * GRID.shape[1]
-    assert meta["coverage_pct"] == pytest.approx(100.0 * (total - 2 * GRID.shape[1]) / total,
-                                                 abs=0.01)
+    assert meta["coverage_pct"] == pytest.approx(
+        100.0 * (total - 2 * GRID.shape[1]) / total, abs=0.01
+    )
     assert meta["bbox"] == pytest.approx([70.0, 10.0, 74.0, 14.0])
 
 
@@ -115,8 +118,9 @@ def test_synthetic_pixels_never_reach_the_classifier(tmp_path):
     Had the synthetic frame been stacked in, a third of the pixels would sit below
     220 K and classify_event would call the scene convective or cyclonic.
     """
-    nc = _write(tmp_path / "o.nc", [_field(290.0), _field(200.0), _field(290.0)],
-                [False, True, False])
+    nc = _write(
+        tmp_path / "o.nc", [_field(290.0), _field(200.0), _field(290.0)], [False, True, False]
+    )
     meta = frame_metadata(nc, 1)
     assert meta["synthetic"] is True
     assert meta["cloud_class"] == "clear"
@@ -126,8 +130,8 @@ def test_synthetic_pixels_never_reach_the_classifier(tmp_path):
 
 def test_observed_convective_frame_is_classified_as_such(tmp_path):
     cold = _field(290.0)
-    cold[:4, :4] = 205.0          # an active cell well above the 1% deep threshold
-    cloudy = _field(250.0)        # cloudy but not deep: stratiform on its own
+    cold[:4, :4] = 205.0  # an active cell well above the 1% deep threshold
+    cloudy = _field(250.0)  # cloudy but not deep: stratiform on its own
     nc = _write(tmp_path / "o.nc", [cloudy, cold, cloudy], [False, False, False])
     meta = frame_metadata(nc, 1)
     assert meta["cloud_class"] == "convective"

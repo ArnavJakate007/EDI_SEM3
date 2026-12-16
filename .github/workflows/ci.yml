@@ -17,9 +17,9 @@ jobs:
           cache: pip
       - run: pip install ruff
       - name: Ruff lint
-        run: ruff check src/ scripts/ --output-format=github
+        run: ruff check . --output-format=github
       - name: Ruff format check
-        run: ruff format --check src/ scripts/
+        run: ruff format --check .
 
   typecheck:
     name: Type check (pyright)
@@ -70,7 +70,14 @@ jobs:
           cache-dependency-path: web/frontend/package-lock.json
       - run: npm ci
         working-directory: web/frontend
-      - run: npm run build
+      - name: Build frontend into web/static
+        run: npm run build
         working-directory: web/frontend
         env:
           NODE_ENV: production
+      - name: Verify web/static is in sync with source
+        run: |
+          git diff --exit-code web/static/ || {
+            echo "::error::web/static/ is out of sync. Run: cd web/frontend && npm run build, then commit web/static/"
+            exit 1
+          }

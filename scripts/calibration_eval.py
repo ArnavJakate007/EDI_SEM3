@@ -179,9 +179,11 @@ def main() -> int:
         a = res["all"]
         print(
             f"seed {seed}: calibration error {a['calibration_error']:.3f} K, "
-            f"z-spread {a['z_spread']:.3f} -> {'CALIBRATED' if res['calibrated'] else 'not calibrated'}"
+            f"z-spread {a['z_spread']:.3f} -> "
+            f"{'CALIBRATED' if res['calibrated'] else 'not calibrated'}"
             + (
-                f"; cost vs A0: MAE {cost['mae_minus_a0']:+.3f} K, PSNR {cost['psnr_minus_a0']:+.2f} dB"
+                f"; cost vs A0: MAE {cost['mae_minus_a0']:+.3f} K, "
+                f"PSNR {cost['psnr_minus_a0']:+.2f} dB"
                 if cost
                 else ""
             ),

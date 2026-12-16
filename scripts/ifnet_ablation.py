@@ -169,11 +169,13 @@ def analyse_samples(controls: dict[int, list], arms: dict[str, dict[int, list]])
         return out
 
     margins = []
-    for seed, samples in controls.items():
+    for _seed, samples in controls.items():
         iv = compare(samples, metric="mae", a="model", b="farneback")
         margins.append(iv.estimate)
     out["seeds"] = sorted(controls)
-    out["a0_margin_over_farneback"] = {s: round(m, 4) for s, m in zip(controls, margins)}
+    out["a0_margin_over_farneback"] = {
+        s: round(m, 4) for s, m in zip(controls, margins, strict=False)
+    }
     delta = 0.25 * float(np.mean(margins))
     out["delta"] = delta
 

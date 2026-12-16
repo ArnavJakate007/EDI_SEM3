@@ -45,12 +45,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--config", default=str(CONFIG), type=Path)
-    ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--config", default=str(CONFIG), type=Path, help="YAML config path")
+    ap.add_argument("--seed", type=int, default=1337, help="Random seed (sets init and split)")
     ap.add_argument("--epochs", type=int, default=None, help="Override config epoch count")
-    ap.add_argument("--batch-size", type=int, default=None)
-    ap.add_argument("--device", default="auto")
-    ap.add_argument("--num-workers", type=int, default=4)
+    ap.add_argument("--batch-size", type=int, default=None, help="Override config batch size")
+    ap.add_argument("--device", default="auto", help="cuda / cpu / auto")
+    ap.add_argument("--num-workers", type=int, default=4, help="DataLoader worker count")
     ap.add_argument("--smoke", action="store_true", help="1 epoch, 4 triplets, for CI smoke test")
     args = ap.parse_args()
 

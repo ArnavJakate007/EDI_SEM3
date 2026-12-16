@@ -46,9 +46,7 @@ def test_second_verify_pass_after_a_retry_also_deletes_bad_files(tmp_path):
     module = _load_fetch_insat_phase()
 
     config = tmp_path / "config.json"
-    config.write_text(
-        '{"search_parameters": {"startTime": "x", "endTime": "x"}}', encoding="utf-8"
-    )
+    config.write_text('{"search_parameters": {"startTime": "x", "endTime": "x"}}', encoding="utf-8")
     module.CONFIG = config
 
     calls: list[list[str]] = []

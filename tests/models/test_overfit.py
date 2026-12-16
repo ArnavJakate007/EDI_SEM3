@@ -27,8 +27,12 @@ STEPS = 100
 def _small_model_config() -> ModelConfig:
     """A deliberately small model, so the test runs on CPU in seconds."""
     return ModelConfig(
-        base_channels=16, scales=[2, 1], use_raft_init=True,
-        flow_channels=16, flow_radius=2, flow_iters=2,
+        base_channels=16,
+        scales=[2, 1],
+        use_raft_init=True,
+        flow_channels=16,
+        flow_radius=2,
+        flow_iters=2,
     )
 
 
@@ -41,11 +45,9 @@ def _translating_triplet(shift: int = 4):
     """
     torch.manual_seed(0)
     yy, xx = torch.meshgrid(torch.arange(SIZE), torch.arange(SIZE), indexing="ij")
-    base = (
-        0.5
-        + 0.25 * torch.sin(xx.float() / 7.0)
-        + 0.2 * torch.cos(yy.float() / 9.0)
-    ).clamp(0, 1)
+    base = (0.5 + 0.25 * torch.sin(xx.float() / 7.0) + 0.2 * torch.cos(yy.float() / 9.0)).clamp(
+        0, 1
+    )
 
     def rolled(by: int):
         return torch.roll(base, shifts=by, dims=1)[None, None].float()
@@ -81,8 +83,10 @@ def test_model_overfits_a_single_batch():
 
     first, last = losses[0], losses[-1]
     best = min(losses)
-    print(f"\noverfit: first={first:.5f} last={last:.5f} best={best:.5f} "
-          f"drop={(1 - last / first) * 100:.1f}%")
+    print(
+        f"\noverfit: first={first:.5f} last={last:.5f} best={best:.5f} "
+        f"drop={(1 - last / first) * 100:.1f}%"
+    )
 
     assert all(loss == loss for loss in losses), "loss went NaN"
     assert last < first * 0.6, (

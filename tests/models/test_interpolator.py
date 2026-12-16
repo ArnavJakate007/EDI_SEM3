@@ -9,8 +9,12 @@ from sattsr.models.interpolator import RefineNet, build_model
 
 def _cfg(use_raft: bool = True) -> ModelConfig:
     return ModelConfig(
-        base_channels=16, scales=[4, 2, 1], use_raft_init=use_raft,
-        flow_channels=32, flow_radius=2, flow_iters=2,
+        base_channels=16,
+        scales=[4, 2, 1],
+        use_raft_init=use_raft,
+        flow_channels=32,
+        flow_radius=2,
+        flow_iters=2,
     )
 
 
@@ -47,9 +51,7 @@ def test_different_timesteps_give_different_frames():
 def test_raft_initialisation_can_be_disabled():
     model = build_model(_cfg(use_raft=False))
     assert model.flow_net is None
-    assert model(torch.rand(1, 1, 64, 64), torch.rand(1, 1, 64, 64))["pred"].shape == (
-        1, 1, 64, 64
-    )
+    assert model(torch.rand(1, 1, 64, 64), torch.rand(1, 1, 64, 64))["pred"].shape == (1, 1, 64, 64)
 
 
 def test_interpolate_is_a_no_grad_shortcut():
@@ -62,8 +64,11 @@ def test_interpolate_is_a_no_grad_shortcut():
 def test_gradients_reach_every_submodule():
     model = build_model(_cfg())
     model(torch.rand(1, 1, 64, 64), torch.rand(1, 1, 64, 64), 0.5)["pred"].sum().backward()
-    missing = [n for n, p in model.named_parameters()
-               if p.requires_grad and (p.grad is None or float(p.grad.abs().sum()) == 0.0)]
+    missing = [
+        n
+        for n, p in model.named_parameters()
+        if p.requires_grad and (p.grad is None or float(p.grad.abs().sum()) == 0.0)
+    ]
     assert missing == [], f"no gradient reached: {missing[:5]}"
 
 

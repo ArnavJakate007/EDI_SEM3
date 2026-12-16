@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -55,13 +55,12 @@ def test_mapping_is_monotonic_in_the_grey_band():
 
 
 def _grid() -> TargetGrid:
-    return TargetGrid(lat_min=10.0, lat_max=14.0, lon_min=70.0, lon_max=74.0,
-                      resolution_deg=0.25)
+    return TargetGrid(lat_min=10.0, lat_max=14.0, lon_min=70.0, lon_max=74.0, resolution_deg=0.25)
 
 
 def _run(tmp_path: Path, n: int = 5) -> Path:
     grid = _grid()
-    t0 = datetime(2026, 9, 4, 6, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 9, 4, 6, 0, tzinfo=UTC)
     frames, flags = [], []
     for i in range(n):
         bt = np.full(grid.shape, 240.0 + 4.0 * i, dtype=np.float32)
@@ -99,8 +98,10 @@ def test_render_run_frames_requires_an_output_netcdf(tmp_path):
 
 
 def test_make_animation_produces_a_multi_frame_gif(tmp_path):
-    pngs = [save_png(np.full((8, 8), 240.0 + 10 * i, dtype=np.float32), tmp_path / f"{i}.png")
-            for i in range(4)]
+    pngs = [
+        save_png(np.full((8, 8), 240.0 + 10 * i, dtype=np.float32), tmp_path / f"{i}.png")
+        for i in range(4)
+    ]
     gif = make_animation(pngs, tmp_path / "anim.gif", fps=4)
     assert gif.exists()
     with Image.open(gif) as img:
@@ -120,9 +121,9 @@ def test_render_run_animations_writes_both_required_animations(tmp_path):
     assert set(animations) == {"original", "interpolated"}
     assert animations["original"].exists() and animations["interpolated"].exists()
     with Image.open(animations["original"]) as img:
-        assert img.n_frames == 3          # observed frames only
+        assert img.n_frames == 3  # observed frames only
     with Image.open(animations["interpolated"]) as img:
-        assert img.n_frames == 5          # observed plus synthesized
+        assert img.n_frames == 5  # observed plus synthesized
 
 
 # ------------------------------------------------------------ provenance stamp

@@ -263,10 +263,7 @@ def pick_days(
     if n <= 0 or not weeks:
         return []
     n = min(n, len(weeks))
-    if n == 1:
-        idx = [0]
-    else:
-        idx = sorted({round(i * (len(weeks) - 1) / (n - 1)) for i in range(n)})
+    idx = [0] if n == 1 else sorted({round(i * (len(weeks) - 1) / (n - 1)) for i in range(n)})
     days: list[date] = []
     for k, i in enumerate(idx):
         year, week = weeks[i]

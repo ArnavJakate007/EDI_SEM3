@@ -28,7 +28,7 @@ GRID = TargetGrid(lat_min=0.0, lat_max=8.0, lon_min=0.0, lon_max=8.0, resolution
 def test_a_wind_blowing_east_has_positive_u_and_comes_from_the_west():
     wind = AMV(lat=0.0, lon=0.0, u=10.0, v=0.0)
     assert wind.speed == pytest.approx(10.0)
-    assert wind.direction == pytest.approx(270.0)      # westerly
+    assert wind.direction == pytest.approx(270.0)  # westerly
 
 
 def test_a_northward_wind_comes_from_the_south():
@@ -67,13 +67,16 @@ def _cloud_field(shift_x: int = 0, shift_y: int = 0) -> np.ndarray:
     field = np.full(GRID.shape, 290.0, dtype=np.float32)
     rows, cols = GRID.shape
     yy, xx = np.mgrid[0:rows, 0:cols]
-    blob = np.exp(-(((xx - (cols // 2 + shift_x)) ** 2 + (yy - (rows // 2 + shift_y)) ** 2) / 900.0))
+    blob = np.exp(
+        -(((xx - (cols // 2 + shift_x)) ** 2 + (yy - (rows // 2 + shift_y)) ** 2) / 900.0)
+    )
     return (field - 80.0 * blob).astype(np.float32)
 
 
 def test_a_cloud_moving_east_yields_an_eastward_wind():
-    winds = extract_amvs(_cloud_field(), _cloud_field(shift_x=6), GRID,
-                         dt_seconds=600.0, data_range=150.0, step=16)
+    winds = extract_amvs(
+        _cloud_field(), _cloud_field(shift_x=6), GRID, dt_seconds=600.0, data_range=150.0, step=16
+    )
     assert winds, "a moving cloud should produce vectors"
     assert np.mean([w.u for w in winds]) > 0
     assert abs(np.mean([w.v for w in winds])) < abs(np.mean([w.u for w in winds]))
@@ -81,8 +84,9 @@ def test_a_cloud_moving_east_yields_an_eastward_wind():
 
 def test_a_cloud_moving_north_yields_a_northward_wind():
     # Northward means towards smaller row indices on this grid.
-    winds = extract_amvs(_cloud_field(), _cloud_field(shift_y=-6), GRID,
-                         dt_seconds=600.0, data_range=150.0, step=16)
+    winds = extract_amvs(
+        _cloud_field(), _cloud_field(shift_y=-6), GRID, dt_seconds=600.0, data_range=150.0, step=16
+    )
     assert winds and np.mean([w.v for w in winds]) > 0
 
 
@@ -99,14 +103,20 @@ def test_pixels_with_missing_data_are_skipped():
 
 def test_mismatched_shapes_are_rejected():
     with pytest.raises(ValueError):
-        extract_amvs(_cloud_field(), np.zeros((4, 4), dtype=np.float32), GRID,
-                     dt_seconds=600.0, data_range=150.0)
+        extract_amvs(
+            _cloud_field(),
+            np.zeros((4, 4), dtype=np.float32),
+            GRID,
+            dt_seconds=600.0,
+            data_range=150.0,
+        )
 
 
 def test_physically_impossible_speeds_are_dropped():
     """A one-second gap turns any displacement into a jet; none of it is real."""
-    winds = extract_amvs(_cloud_field(), _cloud_field(shift_x=6), GRID,
-                         dt_seconds=1.0, data_range=150.0, step=16)
+    winds = extract_amvs(
+        _cloud_field(), _cloud_field(shift_x=6), GRID, dt_seconds=1.0, data_range=150.0, step=16
+    )
     assert all(w.speed <= MAX_PLAUSIBLE_SPEED_MS for w in winds)
 
 
@@ -175,18 +185,22 @@ def test_dmw_winds_are_converted_to_vectors(tmp_path):
 
 
 def test_poor_quality_retrievals_are_dropped(tmp_path):
-    path = _write_dmw(tmp_path / "dmw.nc", [4.0, 4.5], [4.0, 4.5], [10.0, 20.0], [270.0, 90.0], [0, 1])
+    path = _write_dmw(
+        tmp_path / "dmw.nc", [4.0, 4.5], [4.0, 4.5], [10.0, 20.0], [270.0, 90.0], [0, 1]
+    )
     assert len(read_dmw(path, GRID)) == 1
 
 
 def test_winds_outside_the_grid_are_dropped(tmp_path):
-    path = _write_dmw(tmp_path / "dmw.nc", [4.0, 40.0], [4.0, 40.0], [10.0, 10.0], [270.0, 270.0], [0, 0])
+    path = _write_dmw(
+        tmp_path / "dmw.nc", [4.0, 40.0], [4.0, 40.0], [10.0, 10.0], [270.0, 270.0], [0, 0]
+    )
     assert len(read_dmw(path, GRID)) == 1
     assert len(read_dmw(path, None)) == 2
 
 
 def test_a_southerly_wind_reads_as_northward_motion(tmp_path):
-    """"From 180" means blowing towards the north: v positive."""
+    """ "From 180" means blowing towards the north: v positive."""
     path = _write_dmw(tmp_path / "dmw.nc", [4.0], [4.0], [7.0], [180.0], [0])
     wind = read_dmw(path, GRID)[0]
     assert wind.v == pytest.approx(7.0, abs=1e-4)

@@ -37,7 +37,10 @@ def test_script_help_runs(path: Path):
     """--help must work: it is the contract these scripts are documented by."""
     result = subprocess.run(
         [sys.executable, str(path), "--help"],
-        capture_output=True, text=True, timeout=120, cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        cwd=REPO_ROOT,
     )
     assert result.returncode == 0, (
         f"{path.name} --help exited {result.returncode}\n{result.stderr[-2000:]}"

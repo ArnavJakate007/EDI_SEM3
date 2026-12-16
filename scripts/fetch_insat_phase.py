@@ -109,7 +109,7 @@ def fetch_one_day(day: str) -> bool:
             print(f"    {ln}")
         original = set_config_day(day)
         try:
-            retry = subprocess.run(
+            subprocess.run(
                 [sys.executable, "mdapi.py"],
                 input="y\n",
                 capture_output=True,

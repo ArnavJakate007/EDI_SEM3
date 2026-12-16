@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
 
 from sattsr.eval.plots import (
@@ -99,14 +97,16 @@ def test_head_to_head_reports_the_pooled_verdict_separately():
 
 
 def test_a_model_can_lose_pooled_yet_win_a_category():
-    s = _summary(overall={
-        "model": {"psnr": 36.0}, "farneback": {"psnr": 38.0}, "linear": {"psnr": 33.0},
-    })
+    s = _summary(
+        overall={
+            "model": {"psnr": 36.0},
+            "farneback": {"psnr": 38.0},
+            "linear": {"psnr": 33.0},
+        }
+    )
     h = head_to_head(s)
     assert h["pooled_beats_farneback"] is False
-    assert h["categories_won"] == ["convective"], (
-        "losing on average must not hide a category win"
-    )
+    assert h["categories_won"] == ["convective"], "losing on average must not hide a category win"
 
 
 def test_head_to_head_omits_empty_categories():
@@ -169,15 +169,18 @@ def test_the_verdict_can_differ_between_metrics():
     reporting only one would pick the conclusion."""
     from sattsr.eval.report import VERDICT_METRICS, head_to_head
 
-    s = _summary(by_category={
-        "convective": {
-            # Farneback wins on PSNR, the model wins on FSIM -- the real pattern
-            # observed on this archive.
-            "model": {"psnr": 38.2, "fsim": 0.9478},
-            "farneback": {"psnr": 38.6, "fsim": 0.9456},
-            "linear": {"psnr": 33.3, "fsim": 0.9051},
+    s = _summary(
+        by_category={
+            "convective": {
+                # Farneback wins on PSNR, the model wins on FSIM -- the real pattern
+                # observed on this archive.
+                "model": {"psnr": 38.2, "fsim": 0.9478},
+                "farneback": {"psnr": 38.6, "fsim": 0.9456},
+                "linear": {"psnr": 33.3, "fsim": 0.9051},
+            },
         },
-    }, counts={"convective": 99})
+        counts={"convective": 99},
+    )
 
     assert head_to_head(s, metric="psnr")["categories_won"] == []
     assert head_to_head(s, metric="fsim")["categories_won"] == ["convective"]

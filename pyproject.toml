@@ -58,6 +58,13 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = []
 
 [tool.ruff.lint.per-file-ignores]
+# typer.Option() / FastAPI Body() must appear in function defaults — library design.
 "src/sattsr/cli.py" = ["B008"]
 "src/sattsr/eval/events.py" = ["UP042", "B008"]
 "src/sattsr/eval/report.py" = ["UP042", "B008"]
+"web/app.py" = ["B008", "E501"]
+# Paper build scripts contain long bibliographic strings and figure paths.
+"docs/paper/*.py" = ["E501", "B905", "UP031"]
+# Test files: B905 (zip strict) is not safety-critical in test assertions;
+# B017 (blind except) is intentional for negative-path smoke tests.
+"tests/**/*.py" = ["B905", "B017", "E501"]

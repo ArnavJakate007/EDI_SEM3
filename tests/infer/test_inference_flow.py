@@ -19,8 +19,12 @@ NORM = NormalizationConfig(bt_min=180.0, bt_max=330.0)
 
 def _cfg(flow_source: str) -> ModelConfig:
     return ModelConfig(
-        base_channels=16, scales=[4, 2, 1], flow_source=flow_source,
-        flow_channels=32, flow_radius=2, flow_iters=2,
+        base_channels=16,
+        scales=[4, 2, 1],
+        flow_source=flow_source,
+        flow_channels=32,
+        flow_radius=2,
+        flow_iters=2,
     )
 
 
@@ -68,4 +72,4 @@ def test_classical_inference_produces_a_sane_frame():
     frame = out[0] if isinstance(out, tuple) else out
     assert frame.shape == i0.shape
     assert np.isfinite(frame).all()
-    assert 180.0 <= float(np.nanmin(frame)) and float(np.nanmax(frame)) <= 330.0
+    assert float(np.nanmin(frame)) >= 180.0 and float(np.nanmax(frame)) <= 330.0

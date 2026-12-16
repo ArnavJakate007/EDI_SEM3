@@ -63,7 +63,7 @@ def test_z_scores_have_unit_spread_when_sigma_is_honest():
 def test_z_scores_spread_reveals_the_direction_of_miscalibration():
     sigma = np.full(200_000, 2.0)
     err = _errors(sigma, seed=4)
-    assert float(np.std(z_scores(err, sigma * 0.5))) > 1.5   # overconfident
+    assert float(np.std(z_scores(err, sigma * 0.5))) > 1.5  # overconfident
     assert float(np.std(z_scores(err, sigma * 2.0))) < 0.75  # underconfident
 
 

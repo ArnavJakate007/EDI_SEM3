@@ -19,8 +19,12 @@ from sattsr.models.interpolator import build_model
 
 def _cfg(use_raft: bool = True) -> ModelConfig:
     return ModelConfig(
-        base_channels=16, scales=[4, 2, 1], use_raft_init=use_raft,
-        flow_channels=32, flow_radius=2, flow_iters=2,
+        base_channels=16,
+        scales=[4, 2, 1],
+        use_raft_init=use_raft,
+        flow_channels=32,
+        flow_radius=2,
+        flow_iters=2,
     )
 
 
@@ -57,8 +61,8 @@ def test_external_flow_is_scaled_by_t_the_same_way_the_learned_flow_is():
     model = build_model(_cfg())
     n, h, w = 2, 64, 64
     pair = torch.zeros(n, 4, h, w)
-    pair[:, 0] = 8.0        # flow_02 dx
-    pair[:, 2] = -8.0       # flow_20 dx
+    pair[:, 0] = 8.0  # flow_02 dx
+    pair[:, 2] = -8.0  # flow_20 dx
     init = model.flow_init_from_pair(pair, torch.full((n,), 0.5))
     assert init.shape == (n, 4, h, w)
     assert torch.allclose(init[:, 0], torch.full((n, h, w), -4.0))
