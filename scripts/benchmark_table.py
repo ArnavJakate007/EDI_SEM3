@@ -34,8 +34,7 @@ ARROWS = {"mae": "↓", "rmse": "↓", "mse": "↓", "psnr": "↑", "ssim": "↑
 def _fmt(interval, digits: int = 3) -> str:
     if interval is None:
         return "—"
-    return (f"{interval.estimate:.{digits}f} "
-            f"[{interval.lo:.{digits}f}, {interval.hi:.{digits}f}]")
+    return f"{interval.estimate:.{digits}f} [{interval.lo:.{digits}f}, {interval.hi:.{digits}f}]"
 
 
 def render(report: dict, *, name: str, block: str, seed: int) -> list[str]:
@@ -57,46 +56,57 @@ def render(report: dict, *, name: str, block: str, seed: int) -> list[str]:
     if available is not None and scored < available:
         lines.append(f"Truncated: {scored} of {available} triplets scored.")
     if prov.get("git_commit"):
-        lines.append(f"Code: `{prov['git_commit'][:12]}`  "
-                     f"Weights: `{(prov.get('checkpoint_sha256') or '')[:12]}`")
+        lines.append(
+            f"Code: `{prov['git_commit'][:12]}`  "
+            f"Weights: `{(prov.get('checkpoint_sha256') or '')[:12]}`"
+        )
     lines.append("")
 
     table = method_table(samples, metrics=METRICS, methods=present, block=block)
-    header = "| method | " + " | ".join(
-        f"{m.upper()} {ARROWS.get(m, '')}".strip() for m in METRICS
-    ) + " | blocks |"
+    header = (
+        "| method | "
+        + " | ".join(f"{m.upper()} {ARROWS.get(m, '')}".strip() for m in METRICS)
+        + " | blocks |"
+    )
     lines += [header, "|" + "---|" * (len(METRICS) + 2)]
     for m in present:
         row = table[m]
         any_interval = next((v for v in row.values() if v is not None), None)
-        cells = " | ".join(
-            _fmt(row[k], 4 if k == "ssim" else 3) for k in METRICS
-        )
+        cells = " | ".join(_fmt(row[k], 4 if k == "ssim" else 3) for k in METRICS)
         blocks = any_interval.n_blocks if any_interval else 0
         lines.append(f"| {m} | {cells} | {blocks} |")
     lines.append("")
 
-    lines += ["| margin (model over) | " + " | ".join(
-        f"{m.upper()}" for m in METRICS) + " | separable |", "|" + "---|" * (len(METRICS) + 2)]
+    lines += [
+        "| margin (model over) | " + " | ".join(f"{m.upper()}" for m in METRICS) + " | separable |",
+        "|" + "---|" * (len(METRICS) + 2),
+    ]
     for baseline in [b for b in BASELINES if b in methods]:
         cells, verdicts = [], []
         for metric in METRICS:
             try:
-                interval = compare(samples, metric=metric, a="model", b=baseline,
-                                   block=block, seed=seed)
+                interval = compare(
+                    samples, metric=metric, a="model", b=baseline, block=block, seed=seed
+                )
             except ValueError:
                 cells.append("—")
                 continue
             cells.append(_fmt(interval, 4 if metric == "ssim" else 3))
             verdicts.append(interval.excludes_zero)
-        verdict = ("yes" if all(verdicts) else
-                   "partly" if any(verdicts) else "no") if verdicts else "—"
+        verdict = (
+            ("yes" if all(verdicts) else "partly" if any(verdicts) else "no") if verdicts else "—"
+        )
         lines.append(f"| {baseline} | " + " | ".join(cells) + f" | {verdict} |")
-    lines += ["", "Positive margin always means the model is better, including for the "
-              "lower-is-better metrics. Intervals are percentile block bootstrap over "
-              f"whole ISO {block}s."]
-    thin = next((v for row in table.values() for v in row.values()
-                 if v is not None and v.too_few_blocks), None)
+    lines += [
+        "",
+        "Positive margin always means the model is better, including for the "
+        "lower-is-better metrics. Intervals are percentile block bootstrap over "
+        f"whole ISO {block}s.",
+    ]
+    thin = next(
+        (v for row in table.values() for v in row.values() if v is not None and v.too_few_blocks),
+        None,
+    )
     if thin is not None:
         lines.append(
             f"**{thin.n_blocks} blocks only.** A percentile bootstrap cannot resolve a "
@@ -110,17 +120,30 @@ def render(report: dict, *, name: str, block: str, seed: int) -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("reports", nargs="+", type=Path,
-                    help="Report JSONs written by `sattsr evaluate`.")
-    ap.add_argument("--block", default="week", choices=["day", "week"],
-                    help="Resampling unit for the bootstrap. Match the split's unit.")
-    ap.add_argument("--seed", type=int, default=1337,
-                    help="Bootstrap seed, so a printed interval is reproducible.")
-    ap.add_argument("--out", type=Path, default=None,
-                    help="Write markdown here as well as to stdout.")
-    ap.add_argument("--allow-non-test", action="store_true",
-                    help="Render reports not measured on the test split, clearly "
-                         "labelled. Without this they are skipped.")
+    ap.add_argument(
+        "reports", nargs="+", type=Path, help="Report JSONs written by `sattsr evaluate`."
+    )
+    ap.add_argument(
+        "--block",
+        default="week",
+        choices=["day", "week"],
+        help="Resampling unit for the bootstrap. Match the split's unit.",
+    )
+    ap.add_argument(
+        "--seed",
+        type=int,
+        default=1337,
+        help="Bootstrap seed, so a printed interval is reproducible.",
+    )
+    ap.add_argument(
+        "--out", type=Path, default=None, help="Write markdown here as well as to stdout."
+    )
+    ap.add_argument(
+        "--allow-non-test",
+        action="store_true",
+        help="Render reports not measured on the test split, clearly "
+        "labelled. Without this they are skipped.",
+    )
     args = ap.parse_args()
 
     # The table carries arrows and em-dashes, and a Windows console defaults to
@@ -140,8 +163,11 @@ def main() -> int:
         lines += render(report, name=path.stem, block=args.block, seed=args.seed)
 
     if skipped:
-        note = ("Skipped, not measured on the test split: "
-                + ", ".join(skipped) + ". Pass --allow-non-test to render anyway.")
+        note = (
+            "Skipped, not measured on the test split: "
+            + ", ".join(skipped)
+            + ". Pass --allow-non-test to render anyway."
+        )
         print(note)
         if not lines:
             return 1

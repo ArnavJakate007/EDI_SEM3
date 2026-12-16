@@ -29,7 +29,7 @@ import argparse
 import csv
 import hashlib
 import json
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from sattsr.data.splits import assign_blocks
@@ -54,10 +54,12 @@ def ten_minute_roles() -> dict[tuple[int, int], dict[int, str]]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--out", type=Path, default=OUT,
-                    help="Where to write the frozen day manifest.")
-    ap.add_argument("--force", action="store_true",
-                    help="Overwrite an existing manifest. Never used once anything is scored.")
+    ap.add_argument("--out", type=Path, default=OUT, help="Where to write the frozen day manifest.")
+    ap.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite an existing manifest. Never used once anything is scored.",
+    )
     args = ap.parse_args()
     if args.out.exists() and not args.force:
         print(f"{args.out} exists and is frozen; refusing to overwrite")
@@ -65,16 +67,20 @@ def main() -> int:
 
     plan_bytes = PLAN.read_bytes()
     planned = sorted(d["day"] for d in json.loads(plan_bytes)["days"])
-    assignment = assign_blocks(planned, val_fraction=0.2, test_fraction=0.2, seed=1337,
-                               order="quota")
+    assignment = assign_blocks(
+        planned, val_fraction=0.2, test_fraction=0.2, seed=1337, order="quota"
+    )
 
     legacy = sorted(
-        p.name for p in CACHE.iterdir()
-        if p.is_dir() and len(p.name) == 8 and p.name.isdigit()
+        p.name
+        for p in CACHE.iterdir()
+        if p.is_dir()
+        and len(p.name) == 8
+        and p.name.isdigit()
         and not (p / "segment.json").exists()
     )
     roles = ten_minute_roles()
-    for day in planned:                      # the plan's own rule, re-checked here
+    for day in planned:  # the plan's own rule, re-checked here
         wk = date.fromisoformat(day).isocalendar()[:2]
         if wk in roles:
             raise AssertionError(f"planned day {day} sits in a 10-minute week {wk}")
@@ -82,12 +88,14 @@ def main() -> int:
     fetched = sorted(
         p.name for p in CACHE.iterdir() if p.is_dir() and (p / "segment.json").exists()
     )
-    split = {name: sorted(d for d, s in assignment.items() if s == name)
-             for name in ("train", "val", "test")}
+    split = {
+        name: sorted(d for d, s in assignment.items() if s == name)
+        for name in ("train", "val", "test")
+    }
     manifest = {
-        "created": datetime.now(timezone.utc).isoformat(),
+        "created": datetime.now(UTC).isoformat(),
         "rule": "quota over the 48 planned days, val 0.2 test 0.2 seed 1337; "
-                "legacy G4 days train-only; missing planned days reported, not replaced",
+        "legacy G4 days train-only; missing planned days reported, not replaced",
         "plan_sha256": hashlib.sha256(plan_bytes).hexdigest(),
         "test": split["test"],
         "val": split["val"],
@@ -95,7 +103,8 @@ def main() -> int:
         "legacy_train": [f"{d[:4]}-{d[4:6]}-{d[6:]}" for d in legacy],
         "legacy_ten_minute_roles": {
             f"{d[:4]}-{d[4:6]}-{d[6:]}": roles.get(
-                datetime.strptime(d, "%Y%m%d").date().isocalendar()[:2])
+                datetime.strptime(d, "%Y%m%d").date().isocalendar()[:2]
+            )
             for d in legacy
         },
         "fetched_at_freeze_qc_only": [f"{d[:4]}-{d[4:6]}-{d[6:]}" for d in fetched],
@@ -111,8 +120,10 @@ def main() -> int:
         print(f"  {name:5} {len(days):2d} days  {days[0]} .. {days[-1]}")
     print(f"  legacy train: {len(legacy)} days")
     already = set(manifest["fetched_at_freeze_qc_only"])
-    print(f"  test days already on disk at freeze (QC-checked only): "
-          f"{sorted(already & set(split['test']))}")
+    print(
+        f"  test days already on disk at freeze (QC-checked only): "
+        f"{sorted(already & set(split['test']))}"
+    )
     return 0
 
 

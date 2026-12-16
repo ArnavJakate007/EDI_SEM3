@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -18,7 +18,7 @@ from sattsr.io.manifest import (
 )
 from tests.conftest import make_goes_file, make_himawari_file, make_insat_file
 
-T0 = datetime(2026, 2, 10, 6, 0, tzinfo=timezone.utc)
+T0 = datetime(2026, 2, 10, 6, 0, tzinfo=UTC)
 
 
 def _goes_dir(root: Path, n: int = 4) -> Path:

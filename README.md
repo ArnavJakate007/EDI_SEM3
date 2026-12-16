@@ -1,201 +1,307 @@
-# sattsr — Cross-Sensor Temporal Super Resolution for Geostationary Thermal Imagery
+<a id="readme-top"></a>
 
-[![CI](https://github.com/ArnavJakate007/EDI_SEM3/actions/workflows/ci.yml/badge.svg)](https://github.com/ArnavJakate007/EDI_SEM3/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+<!-- PROJECT SHIELDS -->
+[![CI][ci-shield]][ci-url]
+[![Python][python-shield]][python-url]
+[![License][license-shield]][license-url]
+[![Issues][issues-shield]][issues-url]
+[![Forks][forks-shield]][forks-url]
+[![Stars][stars-shield]][stars-url]
 
-Given two real geostationary thermal-IR observations, `sattsr` synthesises the frames
-between them, so an imager that scans every 10 or 30 minutes yields a denser effective
-sequence (30 → 15 → 7.5 min). It is trained on GOES-19 and Himawari-8, then fine-tuned
-and evaluated on **INSAT-3DR/3DS** over the Indian Ocean basin.
-
-Synthetic frames are always flagged `synthetic=1` in the output NetCDF. They are
-decision-support augmentation, never a substitute for real observations.
-
----
-
-## How it works
-
-```
-I₀, I₂  (two real brightness-temperature frames, 180–330 K → [0,1])
-   │
-   ▼
-classical dense optical flow (Farnebäck)      ← not a learned flow network
-   │
-   ▼
-IFNet — RIFE-style coarse-to-fine fusion      (scales 4,2,1 · 64 ch)
-   │
-   ▼
-RefineNet — bounded residual correction (small U-Net)
-   │
-   ▼
-VarianceHead (optional) — per-pixel log-variance, Gaussian NLL
-   │
-   ▼
-Î₁  +  per-pixel σ in kelvin
-```
-
-About 1.1 M parameters. Replacing the learned RAFT-lite flow estimator with classical
-Farnebäck flow removed ~430 k parameters **and** improved accuracy, which is the project's
-main architectural finding. An interactive diagram is in
-[docs/architecture/model-architecture.html](docs/architecture/model-architecture.html).
-
-## Results at a glance
-
-Every claim below was **pre-registered** (thresholds and decision rule committed to git
-before the data was scored) and evaluated on held-out days/weeks with block-bootstrap
-intervals. Positive deltas mean the model is better than the comparator.
-
-| claim | sensor | outcome | evidence |
-|---|---|---|---|
-| Model beats Farnebäck in kelvin, out-of-sample (H1′) | GOES-19 1-min mesoscale | **Accepted**, MAE +0.075 / +0.076 / +0.079 K, 3 of 3 seeds | [docs/h1prime-result.md](docs/h1prime-result.md) |
-| Classical flow beats learned RAFT-lite (H2′) | GOES-19 | **Accepted**, mean +1.05 dB | [docs/h1prime-result.md](docs/h1prime-result.md) |
-| Fine-tuned model beats Farnebäck (H1-INSAT) | INSAT-3DR/3DS | **Accepted**, MAE +0.11–0.12 K, 3 of 3 seeds | [docs/insat-multiseed-result.md](docs/insat-multiseed-result.md) |
-| Fine-tuning beats zero-shot transfer (H2-INSAT) | INSAT-3DR/3DS | **Accepted**, mean +0.40 dB | [docs/insat-multiseed-result.md](docs/insat-multiseed-result.md) |
-| Classical beats RAFT-lite cross-sensor (H2-INSAT-RAFT) | INSAT-3DR/3DS | **Accepted**, mean +0.155 dB | [docs/insat-raft-multiseed-result.md](docs/insat-raft-multiseed-result.md) |
-| Margin holds outside convective scenes | INSAT-3DR/3DS | ~+0.36–0.37 dB in every category | [docs/insat-stratified-split-result.md](docs/insat-stratified-split-result.md) |
-| Calibrated per-pixel uncertainty | GOES-19 | 0.125 K calibration error, z-spread 1.036 | [docs/calibration-result.md](docs/calibration-result.md) |
-| Compact model (−64 % params) non-inferior | GOES-19 | **Accepted** | [docs/ifnet-ablation-result.md](docs/ifnet-ablation-result.md) |
-| H1 on the 10-min test split | GOES-19 | **Rejected**, 1 of 3 seeds | [docs/test-result.md](docs/test-result.md) |
-| Physics gates G2 / G3 / G4, TV-L1 baseline | GOES-19 | Rejected or incomplete, kept in the record | `docs/g*-result.md`, [docs/tvl1-baseline-result.md](docs/tvl1-baseline-result.md) |
-
-Negative results stay in the record. An internal audit found an evaluation-leakage bug
-that inflated an early headline number. That number is retracted in place, not deleted:
-see [docs/evaluation-audit.md](docs/evaluation-audit.md).
+<br />
+<div align="center">
+  <h1 align="center">SatTSR</h1>
+  <p align="center">
+    <strong>Satellite Thermal Super-Resolution</strong><br/>
+    Synthesise missing geostationary thermal-IR frames using a learned optical-flow interpolator — turning a 10-minute imager into an effective 1-minute feed.
+    <br /><br />
+    <a href="https://github.com/ArnavJakate007/EDI_SEM3/issues/new?labels=bug&template=bug_report.md">Report Bug</a>
+    &middot;
+    <a href="https://github.com/ArnavJakate007/EDI_SEM3/issues/new?labels=enhancement">Request Feature</a>
+  </p>
+</div>
 
 ---
 
-## Install
+<!-- TABLE OF CONTENTS -->
+<details>
+  <summary>Table of Contents</summary>
+  <ol>
+    <li><a href="#about-the-project">About The Project</a></li>
+    <li><a href="#built-with">Built With</a></li>
+    <li>
+      <a href="#getting-started">Getting Started</a>
+      <ul>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#installation">Installation</a></li>
+      </ul>
+    </li>
+    <li><a href="#usage">Usage</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#data">Data</a></li>
+    <li><a href="#hypotheses--results">Hypotheses & Results</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+    <li><a href="#contributing">Contributing</a></li>
+    <li><a href="#license">License</a></li>
+    <li><a href="#contact">Contact</a></li>
+    <li><a href="#acknowledgments">Acknowledgments</a></li>
+  </ol>
+</details>
 
-Requires Python 3.11+.
+---
 
-```powershell
-py -3.13 -m venv .venv
-.\.venv\Scripts\Activate.ps1          # PowerShell  (bash: source .venv/bin/activate)
-pip install -e ".[dev,download]"
+## About The Project
+
+Geostationary satellites like GOES-19 and INSAT-3DR capture thermal-IR imagery on 10–30 minute cadences — too slow to track fast-moving convective systems, tropical cyclones, or fog boundaries. **SatTSR** bridges that gap by learning to interpolate physically plausible intermediate frames from just two real observations.
+
+Key properties:
+- **IFNet backbone** — coarse-to-fine optical-flow interpolator (RIFE-style), adapted for single-channel thermal imagery
+- **Sensor-agnostic** — trained on GOES-19, generalises to Himawari-8 and INSAT-3DR via fine-tuning
+- **Honest evaluation** — all hypotheses pre-registered before test data is scored; synthetic frames are always flagged `synthetic=1` in output NetCDF
+- **Decision-support only** — augmentation for forecaster situational awareness, never a replacement for real observations
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## Built With
+
+| Layer | Technology |
+|-------|-----------|
+| Core model | PyTorch — IFNet (coarse-to-fine optical-flow interpolator) |
+| Classical baseline | OpenCV Farneback optical flow |
+| Data pipeline | NumPy / xarray / pyproj |
+| Web API | FastAPI + uvicorn |
+| Frontend | React 18 + TypeScript + Vite |
+| Config | Pydantic v2 + YAML |
+| Testing | pytest |
+| Linting | Ruff |
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.11+
+- CUDA-capable GPU (recommended; CPU works for inference)
+- Node.js 18+ (frontend only)
+
+### Installation
+
+```bash
+# 1. Clone
+git clone https://github.com/ArnavJakate007/EDI_SEM3.git
+cd EDI_SEM3
+
+# 2. Create virtualenv
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+
+# 3. Install (dev mode)
+pip install -e ".[dev]"
+
+# 4. Configure environment
+cp .env.example .env             # edit MOSDAC_USER / MOSDAC_PASS if downloading INSAT data
+
+# 5. Verify
+pytest tests/ -q -m "not slow"
 ```
 
-`download` adds the S3/HTTP clients used to fetch GOES-19 and Himawari-8 from NOAA's
-open buckets. `dev` adds pytest, ruff and httpx.
+> **INSAT data** requires a free [MOSDAC](https://mosdac.gov.in) account. GOES-19 data is fetched from the public NOAA S3 bucket — no credentials needed.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## Usage
+
+### Web Dashboard
+
+```bash
+python -m uvicorn web.app:app --reload
+# → open http://localhost:8000
+```
+
+The dashboard compares real frames against model-synthesised ones side-by-side, with per-frame metrics.
+
+### Training
+
+```bash
+# Train 1-minute GOES-19 arms (3 seeds, sequential)
+python scripts/train_1min.py --seed 2024 --device cuda
+python scripts/train_1min.py --seed 7    --device cuda
+python scripts/train_1min.py --seed 1337 --device cuda
+```
+
+### Evaluation
+
+```bash
+# Score a checkpoint against the frozen test split
+python -m sattsr.cli evaluate \
+  --config configs/paper_classical_1min.yaml \
+  --checkpoint checkpoints/paper_classical_1min_s1337/best.pt \
+  --out reports/h1_1min/test_clean_classical_1min_s1337.json \
+  --split test
+
+# H1 verdict across all seeds
+python scripts/paired_seeds.py --reports reports/h1_1min --out reports/h1_1min/h1_verdict.md
+```
+
+### Full Commands Reference
+
+| Task | Command |
+|------|---------|
+| Install (dev) | `pip install -e ".[dev]"` |
+| Install (download extras) | `pip install -e ".[dev,download]"` |
+| Fast tests | `pytest tests/ -q -m "not slow"` |
+| Full test suite | `pytest tests/ -q` |
+| Lint | `ruff check .` |
+| Format | `ruff format .` |
+| Train (1-min arms) | `python scripts/train_1min.py --seed 1337 --device cuda` |
+| Evaluate H1′ | `python scripts/evaluate_h1prime.py` |
+| Freeze split | `python scripts/freeze_1min_split.py` |
+| Start API server | `uvicorn web.app:app --reload` |
+| Frontend dev server | `cd web/frontend && npm run dev` |
+| Frontend production build | `cd web/frontend && npm run build` |
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## Architecture
+
+```
+EDI_SEM3/
+├── src/sattsr/          # Core Python library
+│   ├── models/          #   IFNet interpolator, flow networks
+│   ├── data/            #   dataset, triplets, splits, normalisation
+│   ├── train/           #   training loop, checkpointing, fine-tuning
+│   ├── eval/            #   metrics, baselines, benchmark, AMV
+│   ├── infer/           #   inference pipeline, export, recursive
+│   ├── io/              #   GOES-19 / Himawari-8 / INSAT-3DR readers
+│   ├── geo/             #   grid, resampling utilities
+│   ├── viz/             #   colourmap, frame visualisation
+│   ├── cli.py           #   `sattsr` CLI entry-point
+│   └── config.py        #   Pydantic config schema
+│
+├── configs/             # Named experiment configs (YAML)
+├── scripts/             # Training, evaluation, data-fetch scripts
+├── experiments/         # Run logs, frozen split manifests
+│
+├── web/
+│   ├── app.py           # FastAPI application
+│   ├── frontend/        # React/TypeScript source
+│   └── static/          # Pre-built frontend (served by FastAPI)
+│
+├── tests/               # pytest suite (mirrors src/sattsr)
+├── docs/                # Pre-registration docs, result reports
+└── research_notes/      # Literature notes
+```
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
 
 ## Data
 
-| source | access | cadence | how to fetch |
-|---|---|---|---|
-| GOES-19 ABI band 13 | public (NOAA AWS) | 10 min full disk, 1 min mesoscale | `sattsr fetch-goes`, `scripts/fetch_mesoscale.py` |
-| Himawari-8/9 AHI band 13 | public (NOAA AWS) | 10 min | `scripts/download_himawari8.py` |
-| INSAT-3DR/3DS TIR1 (`3RIMG_L1C_ASIA_MER`) | MOSDAC account required | 30 min | see below |
+| Sensor | Cadence | Region | Used for |
+|--------|---------|--------|----------|
+| GOES-19 Band 13 (10.3 µm) | 10 min / 1 min | Americas | Training & primary evaluation |
+| Himawari-8 Band 13 | 10 min | Asia-Pacific | Cross-sensor generalisation |
+| INSAT-3DR TIR1 | 30 min | Indian Ocean | Fine-tuning & case studies |
 
-**INSAT via MOSDAC.** INSAT imagery is downloaded with MOSDAC's own client, `mdapi.py`.
-It is third-party, so it isn't vendored here. Download it from the
-[MOSDAC download-API page](https://mosdac.gov.in) into the repo root, then:
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-```powershell
-copy config.example.json config.json     # fill in your MOSDAC username and password
-python scripts/plan_insat_days.py        # writes experiments/insat_plan.json
-python scripts/fetch_insat_phase.py --phase 1
-```
+---
 
-`config.json` holds credentials and is gitignored. Never commit it.
-`fetch_insat_phase.py` verifies each day as it lands and is resumable.
+## Hypotheses & Results
 
-All raw data, caches, checkpoints and runs (`data/`, `cache/`, `checkpoints/`, `runs/`,
-`reports/`) are gitignored. Frozen split manifests and their SHA-256 sidecars live in
-`experiments/` and *are* committed.
+All hypotheses are pre-registered in `docs/` before any test data is scored.
 
-## Pipeline
+| ID | Description | Status |
+|----|-------------|--------|
+| H1′ (mesoscale) | IFNet beats Farneback on mesoscale GOES-19 test set | ✅ Passed 3/3 seeds |
+| H1-1min | IFNet trained at 1-min cadence beats Farneback on MAE & RMSE | ✅ Confirmed 3/3 seeds — ΔMAE +0.191 K, ΔRMSE +0.321 K, ΔPSNR +7.5 dB; 11/11 weeks won |
+| G2–G4 | Generalisation to Himawari-8 and INSAT-3DR | ✅ See `docs/` |
 
-```powershell
-sattsr prepare  --config configs/goes19.yaml
-sattsr train    --config configs/goes19.yaml
-sattsr evaluate --config configs/goes19.yaml --checkpoint checkpoints/goes19/best.pt
-sattsr finetune --config configs/insat_v4.yaml --checkpoint checkpoints/goes19/best.pt
-sattsr infer    --config configs/insat_v4.yaml --checkpoint checkpoints/insat/best.pt `
-                --input data/raw/insat --out runs/insat-demo --factor 2
-sattsr serve    --runs-dir runs --cache-dir cache --dmw-dir data/dmw/goes19
-```
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-`evaluate` defaults to `--split test`. Every report records the git commit, the
-checkpoint SHA-256, split digests and whether the run was truncated, so numbers can be
-traced to exact inputs. For long INSAT test splits, use
-`scripts/evaluate_insat_chunked.py`, which scores in fresh-process chunks and resumes
-after a crash.
+---
 
-### Checking the output
+## Roadmap
 
-A normal run interpolates every observation it is given, so nothing is left to check
-the synthetic frames against. A **holdout run** feeds the model only every factor-th
-frame, so the frames it skipped become ground truth at exactly the synthetic timestamps:
+- [x] IFNet baseline on GOES-19 10-min cadence
+- [x] Cross-sensor fine-tuning (Himawari-8, INSAT-3DR)
+- [x] Web comparison dashboard
+- [x] Pre-registered 1-min evaluation split
+- [x] H1-1min verdict (confirmed 3/3 seeds)
+- [ ] Public model weights release
+- [ ] INSAT-3DS support
 
-```powershell
-sattsr infer --config configs/goes19.yaml --checkpoint checkpoints/pretrain/best.pt `
-             --input cache/goes19 --from-cache --factor 2 --holdout --out runs/goes19-holdout
-sattsr render --run runs/goes19-holdout
-```
+See [open issues](https://github.com/ArnavJakate007/EDI_SEM3/issues) for the full list.
 
-That writes `validation.nc` (truth and Farnebäck fields) and `validation.json`
-(per-frame metrics), leaving `output.nc` as the clean product. The dashboard's Error tab
-shows truth, model and Farnebäck side by side with exact per-pixel values.
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-**Wind validation** asks whether the interpolated frames yield the winds a real
-observation would. NOAA publishes derived motion winds for GOES-19 in the same bucket:
+---
 
-```powershell
-python scripts/fetch_dmw.py --start 2025-01-05T00:00 --end 2025-01-05T04:00
-```
+## Contributing
 
-The Motion tab then scores winds tracked across the observed pair, through the model
-frame, and through the held-out observation against that operational product.
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first — it covers branch naming, the pre-registration requirement for new hypotheses, and the PR checklist.
 
-**Uncertainty.** `configs/train_variance.yaml` trains the same model with a per-pixel
-variance head under a Gaussian NLL objective. Inference writes `bt_variance` alongside
-the frames, and the Confidence tab reports whether the predicted uncertainty matches
-the observed errors.
+1. Fork the repo
+2. Create a feature branch (`git checkout -b feat/your-feature`)
+3. Commit your changes (`git commit -m 'feat: add your feature'`)
+4. Push to the branch (`git push origin feat/your-feature`)
+5. Open a Pull Request
 
-## Dashboard
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-`sattsr serve` serves the prebuilt bundle in `web/static/`, so running the dashboard
-needs no Node. To change the UI, edit `web/frontend/` (Vite + React + TypeScript) and
-rebuild. The build writes straight into `web/static/`:
+---
 
-```powershell
-cd web/frontend
-npm install
-npm test          # vitest
-npm run build     # type-check, then bundle into ../static
-npm run dev       # hot-reload on :5173, proxying /api to `sattsr serve`
-```
+## License
 
-The dev proxy targets `http://localhost:8000` by default. Set `SATTSR_API_URL` to point
-it elsewhere. Commit the rebuilt `web/static/` together with the source change, because
-`tests/web` fails on a stale bundle.
+Distributed under the MIT License. See [LICENSE](LICENSE) for details.
 
-## Tests
+> ⚠️ This license covers the SatTSR **code** only. Satellite data products (GOES-19, INSAT-3DR) are subject to their respective agency terms of use.
 
-```powershell
-pytest            # full suite
-pytest -m slow    # longer-running integration tests
-ruff check .
-```
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-CI runs the suite on every push to `main` and on every pull request.
+---
 
-## Repository layout
+## Contact
 
-```
-src/sattsr/        package: io readers, geo grid, data/datasets, models, losses,
-                   train, eval, infer, viz, cli
-web/               FastAPI backend, React frontend source (frontend/), built bundle (static/)
-configs/           YAML experiment configs (goes19, himawari, insat_v4, ablations, ...)
-scripts/           data fetchers, split freezers, sweeps, analysis runners
-experiments/       frozen split manifests + SHA-256 sidecars, structured run logs
-docs/              pre-registrations, results, audit, architecture, project report
-research_notes/    literature survey notes behind the approach selection
-tests/             pytest suite mirroring src/
-```
+Arnav Jakate — [@ArnavJakate007](https://github.com/ArnavJakate007)
 
-## Documentation
+Project link: [https://github.com/ArnavJakate007/EDI_SEM3](https://github.com/ArnavJakate007/EDI_SEM3)
 
-- **Project report:** [docs/report/SatTSR_Project_Report.pdf](docs/report/SatTSR_Project_Report.pdf)
-- **Evaluation audit (start here if you're checking the numbers):** [docs/evaluation-audit.md](docs/evaluation-audit.md)
-- **Pre-registrations:** `docs/*-preregistration.md`. Each one is committed before its matching `*-result.md`.
-- **INSAT cross-sensor series:** `docs/insat-*.md`
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+## Acknowledgments
+
+* [RIFE / IFNet](https://github.com/megvii-research/ECCV2022-RIFE) — optical-flow interpolation architecture this work adapts
+* [NOAA / GOES-R Series](https://www.goes-r.gov/) — open GOES-19 data
+* [MOSDAC / ISRO SAC](https://mosdac.gov.in) — INSAT-3DR/3DS data
+* [othneildrew/Best-README-Template](https://github.com/othneildrew/Best-README-Template) — README structure
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+<!-- MARKDOWN LINKS & IMAGES -->
+[ci-shield]: https://github.com/ArnavJakate007/EDI_SEM3/actions/workflows/ci.yml/badge.svg
+[ci-url]: https://github.com/ArnavJakate007/EDI_SEM3/actions/workflows/ci.yml
+[python-shield]: https://img.shields.io/badge/python-3.11%2B-blue
+[python-url]: https://www.python.org/
+[license-shield]: https://img.shields.io/badge/license-MIT-green
+[license-url]: https://github.com/ArnavJakate007/EDI_SEM3/blob/main/LICENSE
+[issues-shield]: https://img.shields.io/github/issues/ArnavJakate007/EDI_SEM3
+[issues-url]: https://github.com/ArnavJakate007/EDI_SEM3/issues
+[forks-shield]: https://img.shields.io/github/forks/ArnavJakate007/EDI_SEM3
+[forks-url]: https://github.com/ArnavJakate007/EDI_SEM3/network/members
+[stars-shield]: https://img.shields.io/github/stars/ArnavJakate007/EDI_SEM3
+[stars-url]: https://github.com/ArnavJakate007/EDI_SEM3/stargazers

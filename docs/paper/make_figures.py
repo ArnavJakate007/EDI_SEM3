@@ -6,6 +6,7 @@ real Cyclone Fani holdout run (runs/insat-cyclone-fani). Nothing is simulated.
 
     .venv/Scripts/python.exe docs/paper/make_figures.py
 """
+
 from __future__ import annotations
 
 import json
@@ -27,35 +28,37 @@ INK, INK2, GRID = "#191919", "#666666", "#d9d9d9"
 COL_W = 3.45  # IEEE single column, inches
 FULL_W = 7.16  # IEEE double column, inches
 
-plt.rcParams.update({
-    "font.family": "serif",
-    "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
-    "mathtext.fontset": "stix",
-    "font.size": 7.5,
-    "axes.titlesize": 7.5,
-    "axes.labelsize": 7.5,
-    "xtick.labelsize": 7,
-    "ytick.labelsize": 7,
-    "legend.fontsize": 6.8,
-    "axes.edgecolor": INK2,
-    "axes.labelcolor": INK,
-    "xtick.color": INK2,
-    "ytick.color": INK2,
-    "axes.linewidth": 0.6,
-    "xtick.major.width": 0.6,
-    "ytick.major.width": 0.6,
-    "axes.spines.top": False,
-    "axes.spines.right": False,
-    "axes.grid": True,
-    "axes.grid.axis": "y",
-    "grid.color": GRID,
-    "grid.linewidth": 0.5,
-    "axes.axisbelow": True,
-    "savefig.bbox": "tight",
-    "savefig.pad_inches": 0.02,
-    "hatch.linewidth": 0.6,
-    "svg.fonttype": "none",
-})
+plt.rcParams.update(
+    {
+        "font.family": "serif",
+        "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
+        "mathtext.fontset": "stix",
+        "font.size": 7.5,
+        "axes.titlesize": 7.5,
+        "axes.labelsize": 7.5,
+        "xtick.labelsize": 7,
+        "ytick.labelsize": 7,
+        "legend.fontsize": 6.8,
+        "axes.edgecolor": INK2,
+        "axes.labelcolor": INK,
+        "xtick.color": INK2,
+        "ytick.color": INK2,
+        "axes.linewidth": 0.6,
+        "xtick.major.width": 0.6,
+        "ytick.major.width": 0.6,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.grid": True,
+        "axes.grid.axis": "y",
+        "grid.color": GRID,
+        "grid.linewidth": 0.5,
+        "axes.axisbelow": True,
+        "savefig.bbox": "tight",
+        "savefig.pad_inches": 0.02,
+        "hatch.linewidth": 0.6,
+        "svg.fonttype": "none",
+    }
+)
 
 
 def save(fig, name: str) -> None:
@@ -83,17 +86,38 @@ def fig_margins() -> None:
     fig, axes = plt.subplots(1, 2, figsize=(COL_W, 1.85), sharey=False)
     x = np.arange(3)
     w = 0.36
-    for ax, g, i, title in ((axes[0], g_mae, i_mae, "(a) MAE margin"),
-                            (axes[1], g_rmse, i_rmse, "(b) RMSE margin")):
-        for off, data, color, hatch, name in ((-w / 2 - 0.01, g, BLUE, None, "GOES-19 mesoscale"),
-                                              (w / 2 + 0.01, i, ORANGE, "////", "INSAT-3DR/3DS")):
+    for ax, g, i, title in (
+        (axes[0], g_mae, i_mae, "(a) MAE margin"),
+        (axes[1], g_rmse, i_rmse, "(b) RMSE margin"),
+    ):
+        for off, data, color, hatch, name in (
+            (-w / 2 - 0.01, g, BLUE, None, "GOES-19 mesoscale"),
+            (w / 2 + 0.01, i, ORANGE, "////", "INSAT-3DR/3DS"),
+        ):
             vals = np.array([d[0] for d in data])
             lo = vals - np.array([d[1] for d in data])
             hi = np.array([d[2] for d in data]) - vals
-            ax.bar(x + off, vals, w, color=color, edgecolor="white", linewidth=0.8,
-                   hatch=hatch, label=name, zorder=2)
-            ax.errorbar(x + off, vals, yerr=[lo, hi], fmt="none", ecolor=INK,
-                        elinewidth=0.7, capsize=1.8, zorder=3)
+            ax.bar(
+                x + off,
+                vals,
+                w,
+                color=color,
+                edgecolor="white",
+                linewidth=0.8,
+                hatch=hatch,
+                label=name,
+                zorder=2,
+            )
+            ax.errorbar(
+                x + off,
+                vals,
+                yerr=[lo, hi],
+                fmt="none",
+                ecolor=INK,
+                elinewidth=0.7,
+                capsize=1.8,
+                zorder=3,
+            )
         ax.axhline(0, color=INK2, linewidth=0.6)
         ax.set_xticks(x, seeds)
         ax.set_xlabel("Training seed")
@@ -101,8 +125,9 @@ def fig_margins() -> None:
         ax.set_ylim(0, max(d[2] for d in i) * 1.12)
     axes[0].set_ylabel("Model better than Farnebäck (K)")
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=2, frameon=False,
-               bbox_to_anchor=(0.55, 1.08))
+    fig.legend(
+        handles, labels, loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.55, 1.08)
+    )
     fig.tight_layout(w_pad=1.0)
     save(fig, "fig5_margins")
 
@@ -131,8 +156,9 @@ def fig_categories() -> None:
     hatches = [None if v >= 0 else "////" for v in mae_margin]
     for xi, v, c, h in zip(x, mae_margin, colors, hatches):
         ax.bar(xi, v, 0.6, color=c, edgecolor="white", linewidth=0.8, hatch=h, zorder=2)
-        label(ax, xi, v, f"{v:+.3f}", dy=0.004 if v >= 0 else -0.004,
-              va="bottom" if v >= 0 else "top")
+        label(
+            ax, xi, v, f"{v:+.3f}", dy=0.004 if v >= 0 else -0.004, va="bottom" if v >= 0 else "top"
+        )
     ax.axhline(0, color=INK2, linewidth=0.6)
     ax.set_title("(b) MAE margin (K)", loc="left", color=INK)
     ax.set_ylim(-0.085, 0.125)
@@ -146,27 +172,48 @@ def fig_categories() -> None:
 # Fig. 9 - IFNet ablation: parameters vs share of margin lost (non-inferiority at 25%)
 # --------------------------------------------------------------------------------------
 def fig_ablation() -> None:
-    arms = [("Control", 1_126_544, 0.0),
-            ("Scales [4,2,1]→[2,1]", 804_555, 2.6),
-            ("Depth 4→2 blocks", 682_640, 5.7),
-            ("Width 64→32 ch.", 408_560, 7.8)]
+    arms = [
+        ("Control", 1_126_544, 0.0),
+        ("Scales [4,2,1]→[2,1]", 804_555, 2.6),
+        ("Depth 4→2 blocks", 682_640, 5.7),
+        ("Width 64→32 ch.", 408_560, 7.8),
+    ]
     fig, ax = plt.subplots(figsize=(COL_W, 1.75))
     ax.axhspan(25, 30, color="#f3f3f3", zorder=0)
     ax.axhline(25, color=INK2, linestyle=(0, (4, 2)), linewidth=0.8, zorder=1)
-    ax.text(1.2e6, 25.6, "non-inferiority tolerance (25 % of margin)", ha="right",
-            va="bottom", fontsize=6.2, color=INK2)
+    ax.text(
+        1.2e6,
+        25.6,
+        "non-inferiority tolerance (25 % of margin)",
+        ha="right",
+        va="bottom",
+        fontsize=6.2,
+        color=INK2,
+    )
     xs = [a[1] for a in arms]
     ys = [a[2] for a in arms]
     ax.plot(xs, ys, color=GRID, linewidth=1.0, zorder=1)
     ax.scatter(xs[0], ys[0], s=34, color=INK, zorder=3, edgecolor="white", linewidth=1)
     ax.scatter(xs[1:], ys[1:], s=34, color=BLUE, zorder=3, edgecolor="white", linewidth=1)
-    offsets = {0: (0, 6, "center", "bottom"), 1: (0, -6, "center", "top"),
-               2: (0, 6, "center", "bottom"), 3: (0, 6, "center", "bottom")}
+    offsets = {
+        0: (0, 6, "center", "bottom"),
+        1: (0, -6, "center", "top"),
+        2: (0, 6, "center", "bottom"),
+        3: (0, 6, "center", "bottom"),
+    }
     for k, (name, p, c) in enumerate(arms):
         dx, dy, ha, va = offsets[k]
         pct = "" if k == 0 else f" (−{100 * (1 - p / arms[0][1]):.0f} % params)"
-        ax.annotate(f"{name}\n{c:.1f} %{pct}", (p, c), xytext=(dx, dy),
-                    textcoords="offset points", ha=ha, va=va, fontsize=5.8, color=INK)
+        ax.annotate(
+            f"{name}\n{c:.1f} %{pct}",
+            (p, c),
+            xytext=(dx, dy),
+            textcoords="offset points",
+            ha=ha,
+            va=va,
+            fontsize=5.8,
+            color=INK,
+        )
     ax.set_xlim(2.6e5, 1.24e6)
     ax.set_ylim(-9, 30)
     ax.set_xlabel("Trainable parameters")
@@ -185,8 +232,10 @@ def fig_baselines() -> None:
     psnr = [39.851, 35.978, 33.990]
     fig, axes = plt.subplots(1, 2, figsize=(COL_W, 1.25))
     y = np.arange(3)[::-1]
-    for ax, vals, title, fmt, lim in ((axes[0], mae, "(a) MAE (K), lower is better", "{:.3f}", 2.25),
-                                      (axes[1], psnr, "(b) PSNR (dB), higher is better", "{:.2f}", 46)):
+    for ax, vals, title, fmt, lim in (
+        (axes[0], mae, "(a) MAE (K), lower is better", "{:.3f}", 2.25),
+        (axes[1], psnr, "(b) PSNR (dB), higher is better", "{:.2f}", 46),
+    ):
         ax.barh(y, vals, 0.58, color=[BLUE, "#9bbfe9", "#c7dbf3"], edgecolor="white", zorder=2)
         for yi, v in zip(y, vals):
             ax.text(v + lim * 0.015, yi, fmt.format(v), va="center", fontsize=6.2, color=INK)
@@ -208,25 +257,59 @@ def fig_fani_series() -> None:
     t = [f["truth_timestamp"][11:16] for f in v["frames"]]
     m = np.array([f["model"]["mae"] for f in v["frames"]])
     fb = np.array([f["farneback"]["mae"] for f in v["frames"]])
-    fig, axes = plt.subplots(2, 1, figsize=(COL_W, 2.35), sharex=True,
-                             gridspec_kw={"height_ratios": [1.6, 1]})
+    fig, axes = plt.subplots(
+        2, 1, figsize=(COL_W, 2.35), sharex=True, gridspec_kw={"height_ratios": [1.6, 1]}
+    )
     x = np.arange(len(t))
     ax = axes[0]
-    ax.plot(x, fb, color=ORANGE, linewidth=1.6, marker="s", markersize=3.6,
-            markeredgecolor="white", markeredgewidth=0.6, label="Farnebäck")
-    ax.plot(x, m, color=BLUE, linewidth=1.6, marker="o", markersize=3.8,
-            markeredgecolor="white", markeredgewidth=0.6, label="SatTSR (model)")
+    ax.plot(
+        x,
+        fb,
+        color=ORANGE,
+        linewidth=1.6,
+        marker="s",
+        markersize=3.6,
+        markeredgecolor="white",
+        markeredgewidth=0.6,
+        label="Farnebäck",
+    )
+    ax.plot(
+        x,
+        m,
+        color=BLUE,
+        linewidth=1.6,
+        marker="o",
+        markersize=3.8,
+        markeredgecolor="white",
+        markeredgewidth=0.6,
+        label="SatTSR (model)",
+    )
     ax.set_ylabel("MAE (K)")
     ax.set_ylim(0, 11)
     ax.legend(loc="lower left", frameon=False, ncol=2)
-    ax.annotate("largest error\nfor both methods", (5, m[5]), xytext=(6.3, 8.6),
-                fontsize=6.0, color=INK2, ha="left", va="center",
-                arrowprops={"arrowstyle": "-", "color": INK2, "linewidth": 0.5})
+    ax.annotate(
+        "largest error\nfor both methods",
+        (5, m[5]),
+        xytext=(6.3, 8.6),
+        fontsize=6.0,
+        color=INK2,
+        ha="left",
+        va="center",
+        arrowprops={"arrowstyle": "-", "color": INK2, "linewidth": 0.5},
+    )
     ax = axes[1]
     margin = fb - m
     for xi, d in zip(x, margin):
-        ax.bar(xi, d, 0.6, color=BLUE if d >= 0 else ORANGE,
-               hatch=None if d >= 0 else "////", edgecolor="white", linewidth=0.8, zorder=2)
+        ax.bar(
+            xi,
+            d,
+            0.6,
+            color=BLUE if d >= 0 else ORANGE,
+            hatch=None if d >= 0 else "////",
+            edgecolor="white",
+            linewidth=0.8,
+            zorder=2,
+        )
     ax.axhline(0, color=INK2, linewidth=0.6)
     ax.set_ylabel("Margin (K)")
     ax.set_ylim(-0.13, 0.23)
@@ -267,11 +350,18 @@ def fig_fani_panel() -> None:
     fig, axes = plt.subplots(2, 3, figsize=(FULL_W, 2.95))
     for ax, (img, title) in zip(axes.flat, panels):
         if img is gain:
-            im_g = ax.imshow(np.clip(img, -6, 6), cmap="RdBu", vmin=-6, vmax=6,
-                             extent=extent, interpolation="nearest")
+            im_g = ax.imshow(
+                np.clip(img, -6, 6),
+                cmap="RdBu",
+                vmin=-6,
+                vmax=6,
+                extent=extent,
+                interpolation="nearest",
+            )
         else:
-            im_bt = ax.imshow(img, cmap="gray_r", vmin=190, vmax=305, extent=extent,
-                              interpolation="nearest")
+            im_bt = ax.imshow(
+                img, cmap="gray_r", vmin=190, vmax=305, extent=extent, interpolation="nearest"
+            )
         ax.set_title(title, loc="left", fontsize=6.8, color=INK, pad=2)
         ax.grid(False)
         ax.set_xticks([75, 85, 95], ["75°E", "85°E", "95°E"], fontsize=5.6)
@@ -292,8 +382,10 @@ def fig_fani_panel() -> None:
     fig.savefig(OUT / "fig6_fani_panel.png", dpi=300, bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
     f = json.loads((ROOT / "runs/insat-cyclone-fani/validation.json").read_text())["frames"][1]
-    print("fani 01:45  model MAE %.3f  farneback MAE %.3f  model-closer pixels %.1f%%" % (
-        f["model"]["mae"], f["farneback"]["mae"], 100 * np.nanmean(gain > 0)))
+    print(
+        "fani 01:45  model MAE %.3f  farneback MAE %.3f  model-closer pixels %.1f%%"
+        % (f["model"]["mae"], f["farneback"]["mae"], 100 * np.nanmean(gain > 0))
+    )
 
 
 # --------------------------------------------------------------------------------------
@@ -306,19 +398,39 @@ def fig_reliability() -> None:
     fig, ax = plt.subplots(figsize=(COL_W, 2.05))
     lim = 3.7
     ax.plot([0, lim], [0, lim], color=INK2, linestyle=(0, (4, 2)), linewidth=0.8, zorder=1)
-    ax.text(3.62, 3.3, "perfect\ncalibration", fontsize=6.2, color=INK2,
-            ha="right", va="top")
+    ax.text(3.62, 3.3, "perfect\ncalibration", fontsize=6.2, color=INK2, ha="right", va="top")
     ax.plot(pred, obs, color=BLUE, linewidth=1.6, zorder=2)
     ax.scatter(pred, obs, s=22, color=BLUE, edgecolor="white", linewidth=0.8, zorder=3)
-    ax.text(0.12, 2.55, "variance head, floor −14\n(9 of 10 bins populated)",
-            fontsize=6.2, color=INK, ha="left", va="center")
+    ax.text(
+        0.12,
+        2.55,
+        "variance head, floor −14\n(9 of 10 bins populated)",
+        fontsize=6.2,
+        color=INK,
+        ha="left",
+        va="center",
+    )
     # Saturated head before the fix: predicted sigma pinned at 1.666 K (2 populated bins)
     ax.axvline(1.666, color=ORANGE, linewidth=1.2, linestyle=(0, (1, 1.5)), zorder=1)
-    ax.text(1.70, 0.25, "old floor −9: σ pinned at 1.67 K\n(82 % of pixels, 2 bins)",
-            fontsize=6.0, color=INK, ha="left", va="bottom")
-    ax.annotate("top bin under-claims:\n2.91 K claimed, 3.46 K observed", (2.905, 3.455),
-                xytext=(3.62, 1.35), fontsize=6.0, color=INK, ha="right", va="center",
-                arrowprops={"arrowstyle": "-", "color": INK2, "linewidth": 0.5})
+    ax.text(
+        1.70,
+        0.25,
+        "old floor −9: σ pinned at 1.67 K\n(82 % of pixels, 2 bins)",
+        fontsize=6.0,
+        color=INK,
+        ha="left",
+        va="bottom",
+    )
+    ax.annotate(
+        "top bin under-claims:\n2.91 K claimed, 3.46 K observed",
+        (2.905, 3.455),
+        xytext=(3.62, 1.35),
+        fontsize=6.0,
+        color=INK,
+        ha="right",
+        va="center",
+        arrowprops={"arrowstyle": "-", "color": INK2, "linewidth": 0.5},
+    )
     ax.set_xlim(0, lim)
     ax.set_ylim(0, lim)
     ax.set_aspect("auto")

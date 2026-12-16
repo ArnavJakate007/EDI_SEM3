@@ -124,19 +124,23 @@ def build_validation(
             step = RELIABILITY_STRIDE
             sigmas.append(np.sqrt(np.asarray(variance[i])[::step, ::step]))
             errors.append((frames[i].bt - matched[i].bt)[::step, ::step])
-        records.append({
-            "index": i,
-            "t": round(t, 6),
-            "truth_timestamp": matched[i].timestamp.isoformat(),
-            "bracket": [left, right],
-            "model": _clean(metric_suite(frames[i].bt, matched[i].bt, data_range=data_range)),
-            "farneback": _clean(metric_suite(fb, matched[i].bt, data_range=data_range)),
-        })
+        records.append(
+            {
+                "index": i,
+                "t": round(t, 6),
+                "truth_timestamp": matched[i].timestamp.isoformat(),
+                "bracket": [left, right],
+                "model": _clean(metric_suite(frames[i].bt, matched[i].bt, data_range=data_range)),
+                "farneback": _clean(metric_suite(fb, matched[i].bt, data_range=data_range)),
+            }
+        )
 
     reliability = (
-        reliability_bins(np.concatenate([s.ravel() for s in sigmas]),
-                         np.concatenate([e.ravel() for e in errors]))
-        if sigmas else []
+        reliability_bins(
+            np.concatenate([s.ravel() for s in sigmas]), np.concatenate([e.ravel() for e in errors])
+        )
+        if sigmas
+        else []
     )
     return truth, farneback, records, reliability
 
@@ -152,9 +156,7 @@ def calibration_error(bins: Sequence[dict[str, float]]) -> float:
     if not rows:
         return float("nan")
     total = float(sum(b["n"] for b in rows))
-    return float(
-        sum(b["n"] * abs(b["predicted"] - b["observed"]) for b in rows) / total
-    )
+    return float(sum(b["n"] * abs(b["predicted"] - b["observed"]) for b in rows) / total)
 
 
 def z_scores(error: np.ndarray, sigma: np.ndarray) -> np.ndarray:
@@ -202,11 +204,13 @@ def reliability_bins(
         n = int(sel.sum())
         if n < 10:
             continue
-        out.append({
-            "predicted": float(s[sel].mean()),
-            "observed": float(np.sqrt((e[sel] ** 2).mean())),
-            "n": n,
-        })
+        out.append(
+            {
+                "predicted": float(s[sel].mean()),
+                "observed": float(np.sqrt((e[sel] ** 2).mean())),
+                "n": n,
+            }
+        )
     return out
 
 
@@ -236,11 +240,21 @@ def write_validation(
     attrs = {"units": "K", "long_name": ""}
     ds = xr.Dataset(
         {
-            "truth": (("time", "lat", "lon"), truth,
-                      {**attrs, "long_name": "held-out observed brightness temperature"}),
-            "farneback": (("time", "lat", "lon"), farneback,
-                          {**attrs, "long_name": "Farneback optical-flow interpolation"}),
-            "has_truth": (("time",), has_truth, {"long_name": "1 where a held-out observation matches"}),
+            "truth": (
+                ("time", "lat", "lon"),
+                truth,
+                {**attrs, "long_name": "held-out observed brightness temperature"},
+            ),
+            "farneback": (
+                ("time", "lat", "lon"),
+                farneback,
+                {**attrs, "long_name": "Farneback optical-flow interpolation"},
+            ),
+            "has_truth": (
+                ("time",),
+                has_truth,
+                {"long_name": "1 where a held-out observation matches"},
+            ),
         },
         coords={"time": times, "lat": grid.lats, "lon": grid.lons},
         attrs={
@@ -254,14 +268,23 @@ def write_validation(
     encoding = {v: {"zlib": True, "complevel": 4} for v in REFERENCE_KINDS}
     ds.to_netcdf(root / VALIDATION_NC, encoding=encoding)
     (root / VALIDATION_JSON).write_text(
-        json.dumps({"factor": factor, "native_cadence_minutes": cadence_minutes,
-                    "frames": records, "reliability": reliability or []}, indent=2),
+        json.dumps(
+            {
+                "factor": factor,
+                "native_cadence_minutes": cadence_minutes,
+                "frames": records,
+                "reliability": reliability or [],
+            },
+            indent=2,
+        ),
         encoding="utf-8",
     )
     return root / VALIDATION_NC
 
 
-def render_validation_frames(run_dir: str | Path, *, vmin: float = 180.0, vmax: float = 310.0) -> int:
+def render_validation_frames(
+    run_dir: str | Path, *, vmin: float = 180.0, vmax: float = 310.0
+) -> int:
     """Render truth and Farneback frames with the same colour scale as `frames/`."""
     import xarray as xr
 
@@ -278,7 +301,11 @@ def render_validation_frames(run_dir: str | Path, *, vmin: float = 180.0, vmax: 
             out = root / f"frames_{kind}"
             out.mkdir(exist_ok=True)
             for i in np.flatnonzero(has):
-                save_png(np.asarray(ds[kind].isel(time=int(i)).values), out / f"{int(i):03d}.png",
-                         vmin=vmin, vmax=vmax)
+                save_png(
+                    np.asarray(ds[kind].isel(time=int(i)).values),
+                    out / f"{int(i):03d}.png",
+                    vmin=vmin,
+                    vmax=vmax,
+                )
                 written += 1
     return written

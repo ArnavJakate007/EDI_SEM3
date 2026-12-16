@@ -67,11 +67,17 @@ def fetch_one_day(day: str) -> bool:
         print(f"\n=== {day} ===", flush=True)
         for attempt, delay in enumerate((0, *OUTAGE_BACKOFF_SECONDS)):
             if delay:
-                print(f"  outage signature seen; backing off {delay}s before retry "
-                      f"{attempt}/{len(OUTAGE_BACKOFF_SECONDS)}", flush=True)
+                print(
+                    f"  outage signature seen; backing off {delay}s before retry "
+                    f"{attempt}/{len(OUTAGE_BACKOFF_SECONDS)}",
+                    flush=True,
+                )
                 time.sleep(delay)
             fetch = subprocess.run(
-                [sys.executable, "mdapi.py"], input="y\n", capture_output=True, text=True,
+                [sys.executable, "mdapi.py"],
+                input="y\n",
+                capture_output=True,
+                text=True,
             )
             if fetch.returncode == 0 or OUTAGE_SIGNATURE not in fetch.stdout:
                 break
@@ -85,9 +91,16 @@ def fetch_one_day(day: str) -> bool:
 
     glob = day_glob(day)
     verify = subprocess.run(
-        [sys.executable, "scripts/verify_insat_download.py", str(DOWNLOAD_DIR),
-         "--glob", glob, "--delete-bad"],
-        capture_output=True, text=True,
+        [
+            sys.executable,
+            "scripts/verify_insat_download.py",
+            str(DOWNLOAD_DIR),
+            "--glob",
+            glob,
+            "--delete-bad",
+        ],
+        capture_output=True,
+        text=True,
     )
     bad = [ln for ln in verify.stdout.splitlines() if "BAD" in ln]
     if bad:
@@ -96,15 +109,25 @@ def fetch_one_day(day: str) -> bool:
             print(f"    {ln}")
         original = set_config_day(day)
         try:
-            retry = subprocess.run(
-                [sys.executable, "mdapi.py"], input="y\n", capture_output=True, text=True,
+            subprocess.run(
+                [sys.executable, "mdapi.py"],
+                input="y\n",
+                capture_output=True,
+                text=True,
             )
         finally:
             restore_config(original)
         verify2 = subprocess.run(
-            [sys.executable, "scripts/verify_insat_download.py", str(DOWNLOAD_DIR),
-             "--glob", glob, "--delete-bad"],
-            capture_output=True, text=True,
+            [
+                sys.executable,
+                "scripts/verify_insat_download.py",
+                str(DOWNLOAD_DIR),
+                "--glob",
+                glob,
+                "--delete-bad",
+            ],
+            capture_output=True,
+            text=True,
         )
         if verify2.returncode != 0:
             print(f"  {day}: still failing verification after one retry")
@@ -115,8 +138,13 @@ def fetch_one_day(day: str) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--phase", type=int, required=True, choices=(1, 2, 3, 4),
-                    help="Which phase of experiments/insat_plan.json to fetch.")
+    ap.add_argument(
+        "--phase",
+        type=int,
+        required=True,
+        choices=(1, 2, 3, 4),
+        help="Which phase of experiments/insat_plan.json to fetch.",
+    )
     args = ap.parse_args()
 
     plan = json.loads(PLAN.read_text(encoding="utf-8"))
@@ -136,8 +164,10 @@ def main() -> int:
     print(f"\n{len(days) - len(failed)}/{len(days)} days clean")
     if failed:
         print(f"failed: {failed}")
-        print("re-run this same command -- mdapi.py skips files that already exist, "
-              "so only the missing/failed days will be re-attempted")
+        print(
+            "re-run this same command -- mdapi.py skips files that already exist, "
+            "so only the missing/failed days will be re-attempted"
+        )
     return 1 if failed else 0
 
 

@@ -9,7 +9,7 @@ manifest whose hash identifies it.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -25,9 +25,9 @@ from sattsr.data.splits import (
     split_triplets_three_way,
     write_manifest,
 )
-from sattsr.data.triplets import Triplet, build_triplets
+from sattsr.data.triplets import build_triplets
 
-_EPOCH = datetime(2025, 1, 6, tzinfo=timezone.utc)
+_EPOCH = datetime(2025, 1, 6, tzinfo=UTC)
 
 
 def _refs(n_days: int, per_day: int = 24, every_min: float = 10.0, stride_days: int = 7):
@@ -155,8 +155,11 @@ def test_assert_independent_catches_a_hand_made_leak():
     """Guard on the guard: the assertion must fail when a leak is introduced."""
     out = split_triplets_three_way(_triplets(), order="stratified")
     leaked = type(out)(
-        train=out.train, val=out.val, test=out.test + out.train[:1],
-        purged=out.purged, assignment=out.assignment,
+        train=out.train,
+        val=out.val,
+        test=out.test + out.train[:1],
+        purged=out.purged,
+        assignment=out.assignment,
     )
     with pytest.raises(AssertionError, match="appear in both"):
         assert_independent(leaked)
@@ -174,8 +177,14 @@ def test_manifest_records_every_sample_and_hashes_its_contents(tmp_path: Path):
     out = split_triplets_three_way(_triplets(16), buffer_minutes=60.0)
     path = tmp_path / "final_split_v1.csv"
     meta = write_manifest(
-        path, out, sensor="goes19", block="week", order="stratified",
-        seed=1337, buffer_minutes=60.0, valid_fraction=lambda _t: 0.98,
+        path,
+        out,
+        sensor="goes19",
+        block="week",
+        order="stratified",
+        seed=1337,
+        buffer_minutes=60.0,
+        valid_fraction=lambda _t: 0.98,
     )
     lines = path.read_text(encoding="utf-8").strip().splitlines()
     assert len(lines) - 1 == sum(out.counts.values())
@@ -195,8 +204,9 @@ def test_the_manifest_is_byte_identical_across_platforms(tmp_path: Path):
     """
     out = split_triplets_three_way(_triplets())
     path = tmp_path / "m.csv"
-    write_manifest(path, out, sensor="goes19", block="week", order="stratified",
-                   seed=1337, buffer_minutes=0.0)
+    write_manifest(
+        path, out, sensor="goes19", block="week", order="stratified", seed=1337, buffer_minutes=0.0
+    )
     raw = path.read_bytes()
     assert b"\r\n" not in raw
     assert raw.count(b"\n") == sum(out.counts.values()) + 1
@@ -204,16 +214,22 @@ def test_the_manifest_is_byte_identical_across_platforms(tmp_path: Path):
 
 def test_manifest_refuses_to_write_a_leaking_split(tmp_path: Path):
     out = split_triplets_three_way(_triplets())
-    leaked = type(out)(out.train, out.val, out.test + out.train[:1],
-                       out.purged, out.assignment)
+    leaked = type(out)(out.train, out.val, out.test + out.train[:1], out.purged, out.assignment)
     with pytest.raises(AssertionError):
-        write_manifest(tmp_path / "bad.csv", leaked, sensor="goes19", block="week",
-                       order="stratified", seed=1, buffer_minutes=0.0)
+        write_manifest(
+            tmp_path / "bad.csv",
+            leaked,
+            sensor="goes19",
+            block="week",
+            order="stratified",
+            seed=1,
+            buffer_minutes=0.0,
+        )
 
 
 def test_nearest_gap_sees_frames_on_both_sides():
     """A frame just after the span leaks as much as one just before it."""
-    base = datetime(2025, 5, 1, tzinfo=timezone.utc)
+    base = datetime(2025, 5, 1, tzinfo=UTC)
     stamps = [base - timedelta(minutes=5), base + timedelta(minutes=25)]
     lo, hi = base, base + timedelta(minutes=20)
     assert nearest_gap([stamps[0]], lo, hi) == timedelta(minutes=5)
@@ -241,14 +257,24 @@ def test_quota_makes_val_fraction_a_real_knob():
     """The defect being fixed: under `stratified` 0.05-0.20 all gave the same 20%."""
     units = list(range(41))
     sizes = {
-        f: sum(1 for v in assign_blocks(units, val_fraction=f, test_fraction=0.2,
-                                        seed=1337, order="quota").values() if v == "val")
+        f: sum(
+            1
+            for v in assign_blocks(
+                units, val_fraction=f, test_fraction=0.2, seed=1337, order="quota"
+            ).values()
+            if v == "val"
+        )
         for f in (0.05, 0.10, 0.15, 0.20)
     }
     assert sizes == {0.05: 2, 0.10: 4, 0.15: 6, 0.20: 8}
     legacy = {
-        f: sum(1 for v in assign_blocks(units, val_fraction=f, test_fraction=0.2,
-                                        seed=1337, order="stratified").values() if v == "val")
+        f: sum(
+            1
+            for v in assign_blocks(
+                units, val_fraction=f, test_fraction=0.2, seed=1337, order="stratified"
+            ).values()
+            if v == "val"
+        )
         for f in (0.05, 0.10, 0.15, 0.20)
     }
     assert len(set(legacy.values())) == 1, "precondition: stratified ignores the knob"
@@ -276,16 +302,15 @@ def test_quota_refuses_fractions_that_leave_nothing_to_train():
     """Four blocks at 0.4/0.4 round to 2 test + 2 val: none left to train on.
     (Five would leave one, which is legitimate -- the first draft of this test used
     five and so never exercised the refusal.)"""
-    assert assign_blocks(list(range(5)), val_fraction=0.4, test_fraction=0.4, seed=1,
-                         order="quota")
+    assert assign_blocks(list(range(5)), val_fraction=0.4, test_fraction=0.4, seed=1, order="quota")
     with pytest.raises(ValueError, match="nothing to train"):
-        assign_blocks(list(range(4)), val_fraction=0.4, test_fraction=0.4, seed=1,
-                      order="quota")
+        assign_blocks(list(range(4)), val_fraction=0.4, test_fraction=0.4, seed=1, order="quota")
 
 
 def test_the_three_way_split_accepts_quota_end_to_end():
-    out = split_triplets_three_way(_triplets(20), order="quota", val_fraction=0.2,
-                                   test_fraction=0.2)
+    out = split_triplets_three_way(
+        _triplets(20), order="quota", val_fraction=0.2, test_fraction=0.2
+    )
     assert_independent(out)
     assert {v for v in out.assignment.values()} == {"train", "val", "test"}
 
@@ -295,16 +320,23 @@ def test_the_three_way_split_accepts_quota_end_to_end():
 
 def test_pinned_blocks_land_in_their_named_split():
     units = list(range(20))
-    a = assign_blocks(units, val_fraction=0.2, test_fraction=0.2, seed=1337,
-                      order="quota", pinned={3: "test", 7: "val"})
+    a = assign_blocks(
+        units,
+        val_fraction=0.2,
+        test_fraction=0.2,
+        seed=1337,
+        order="quota",
+        pinned={3: "test", 7: "val"},
+    )
     assert a[3] == "test"
     assert a[7] == "val"
 
 
 def test_pinned_blocks_count_against_the_overall_quota_not_on_top_of_it():
     units = list(range(20))
-    a = assign_blocks(units, val_fraction=0.2, test_fraction=0.2, seed=1337,
-                      order="quota", pinned={3: "test"})
+    a = assign_blocks(
+        units, val_fraction=0.2, test_fraction=0.2, seed=1337, order="quota", pinned={3: "test"}
+    )
     counts = {s: sum(1 for v in a.values() if v == s) for s in ("train", "val", "test")}
     assert counts["test"] == round(20 * 0.2)
     assert counts["val"] == round(20 * 0.2)
@@ -313,28 +345,46 @@ def test_pinned_blocks_count_against_the_overall_quota_not_on_top_of_it():
 def test_pinned_is_a_no_op_when_empty():
     units = list(range(20))
     kw = dict(val_fraction=0.2, test_fraction=0.2, seed=1337, order="quota")
-    assert (assign_blocks(units, pinned=None, **kw)
-            == assign_blocks(units, pinned={}, **kw)
-            == assign_blocks(units, **kw))
+    assert (
+        assign_blocks(units, pinned=None, **kw)
+        == assign_blocks(units, pinned={}, **kw)
+        == assign_blocks(units, **kw)
+    )
 
 
 def test_pinned_requires_quota_order():
     with pytest.raises(ValueError, match="only supported with order='quota'"):
-        assign_blocks(list(range(10)), val_fraction=0.2, test_fraction=0.2, seed=1,
-                      order="stratified", pinned={0: "test"})
+        assign_blocks(
+            list(range(10)),
+            val_fraction=0.2,
+            test_fraction=0.2,
+            seed=1,
+            order="stratified",
+            pinned={0: "test"},
+        )
 
 
 def test_pinned_rejects_a_block_not_in_units():
     with pytest.raises(ValueError, match="not present in units"):
-        assign_blocks(list(range(10)), val_fraction=0.2, test_fraction=0.2, seed=1,
-                      order="quota", pinned={99: "test"})
+        assign_blocks(
+            list(range(10)),
+            val_fraction=0.2,
+            test_fraction=0.2,
+            seed=1,
+            order="quota",
+            pinned={99: "test"},
+        )
 
 
 def test_pinned_reproduces_through_split_triplets_three_way():
     tris = _triplets(20)
     units = sorted({block_key(t.t0.timestamp, "day") for t in tris})
     out = split_triplets_three_way(
-        tris, block="day", order="quota", val_fraction=0.2, test_fraction=0.2,
+        tris,
+        block="day",
+        order="quota",
+        val_fraction=0.2,
+        test_fraction=0.2,
         pinned={units[0]: "test"},
     )
     assert_independent(out)

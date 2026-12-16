@@ -1,0 +1,38 @@
+# Paper-grade 1-minute interpolation arm.
+#
+# Identical to paper_classical.yaml except cadence_minutes: 1 and
+# tolerance_minutes: 0.5 so the model is trained on the same task it is
+# tested on (1-minute frame pairs). This is the targeted fix for the H1
+# failure on 1-minute GOES-19 data, where models trained at 10-min cadence
+# were tested at 1-min cadence — a distribution shift that explains the
+# high variance across seeds.
+#
+# split_block: week is kept (same as paper_classical) so the result is
+# directly comparable and reportable.
+data:
+  sensor: goes19
+  raw_root: data/raw/goes19
+  cache_root: cache/goes19_1min
+  cadence_minutes: 1
+  tolerance_minutes: 0.5
+  grid:
+    lat_min: 10.0
+    lat_max: 45.0
+    lon_min: -105.0
+    lon_max: -60.0
+    resolution_deg: 0.04
+  normalization:
+    bt_min: 180.0
+    bt_max: 330.0
+model:
+  flow_source: classical
+train:
+  tile_size: 192
+  tile_overlap: 16
+  batch_size: 8
+  lr: 2.0e-4
+  epochs: 40
+  split_block: week
+  split_order: quota
+  amp: true
+  checkpoint_dir: checkpoints/paper_classical_1min

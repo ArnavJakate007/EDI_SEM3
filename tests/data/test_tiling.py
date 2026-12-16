@@ -18,7 +18,7 @@ def test_tile_positions_cover_the_whole_array():
     specs = tile_positions((300, 500), size=128, overlap=32)
     covered = np.zeros((300, 500), dtype=bool)
     for s in specs:
-        covered[s.row:s.row + s.size, s.col:s.col + s.size] = True
+        covered[s.row : s.row + s.size, s.col : s.col + s.size] = True
     assert covered.all()
     assert all(s.row + s.size <= 300 and s.col + s.size <= 500 for s in specs)
 

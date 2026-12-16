@@ -19,8 +19,12 @@ from sattsr.models.interpolator import VarianceHead, build_model
 
 def _cfg(**kw) -> ModelConfig:
     base = dict(
-        base_channels=16, scales=[4, 2, 1], flow_channels=32,
-        flow_radius=2, flow_iters=2, variance_head=True,
+        base_channels=16,
+        scales=[4, 2, 1],
+        flow_channels=32,
+        flow_radius=2,
+        flow_iters=2,
+        variance_head=True,
     )
     base.update(kw)
     return ModelConfig(**base)

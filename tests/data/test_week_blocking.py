@@ -9,7 +9,7 @@ Holding out whole weeks is what the project's own blueprint asks for.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -19,7 +19,7 @@ from sattsr.data.triplets import Triplet, split_triplets
 
 
 def _triplet(day_offset: int, hour: int = 0) -> Triplet:
-    t0 = datetime(2026, 1, 5, hour, tzinfo=timezone.utc) + timedelta(days=day_offset)
+    t0 = datetime(2026, 1, 5, hour, tzinfo=UTC) + timedelta(days=day_offset)
     refs = [FrameRef(t0 + timedelta(minutes=10 * k), Path(f"f{k}.npy"), "goes19") for k in range(3)]
     return Triplet(*refs)
 
@@ -46,7 +46,7 @@ def test_week_blocking_keeps_every_triplet():
 
 def test_week_blocking_spans_a_year_boundary_correctly():
     """ISO weeks, not day-of-year arithmetic: 29 Dec 2026 and 4 Jan 2027 differ."""
-    late = datetime(2026, 12, 28, tzinfo=timezone.utc)
+    late = datetime(2026, 12, 28, tzinfo=UTC)
     triplets = []
     for k in range(14):
         t0 = late + timedelta(days=k)

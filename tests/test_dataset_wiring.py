@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
-import pytest
 
 from sattsr.cli import build_datasets
 from sattsr.config import Config, DataConfig, ModelConfig, TrainConfig
@@ -17,7 +16,7 @@ def _config(tmp_path: Path, **train_kw) -> Config:
     (cache / "goes19").mkdir(parents=True)
     # Six separate weeks, ten 10-minute frames in each: enough for week-blocking to
     # have more than one unit to work with, which a single day cannot provide.
-    base = datetime(2026, 8, 3, 0, 0, tzinfo=timezone.utc)
+    base = datetime(2026, 8, 3, 0, 0, tzinfo=UTC)
     for week in range(6):
         for i in range(10):
             ts = base + timedelta(weeks=week, minutes=10 * i)
@@ -30,8 +29,11 @@ def _config(tmp_path: Path, **train_kw) -> Config:
             )
     return Config(
         data=DataConfig(
-            sensor="goes19", raw_root=tmp_path / "raw", cache_root=cache,
-            cadence_minutes=10.0, tolerance_minutes=2.0,
+            sensor="goes19",
+            raw_root=tmp_path / "raw",
+            cache_root=cache,
+            cadence_minutes=10.0,
+            tolerance_minutes=2.0,
         ),
         model=ModelConfig(**train_kw.pop("model", {})),
         train=TrainConfig(tile_size=64, epochs=4, **train_kw),

@@ -53,7 +53,7 @@ class BaseReader:
         dated: list[tuple[datetime, Path]] = []
         for p in found:
             try:
-                dated.append((self.timestamp_of(p), p))   # type: ignore[attr-defined]
+                dated.append((self.timestamp_of(p), p))  # type: ignore[attr-defined]
             except ValueError:
                 continue
         return [p for _, p in sorted(dated, key=lambda kv: (kv[0], str(kv[1])))]

@@ -4,7 +4,14 @@ import numpy as np
 import pytest
 
 from sattsr.eval.metrics import (
-    fsim, mae, metric_suite, mse, phase_congruency, psnr, rmse, ssim,
+    fsim,
+    mae,
+    metric_suite,
+    mse,
+    phase_congruency,
+    psnr,
+    rmse,
+    ssim,
 )
 
 DR = 150.0
@@ -55,8 +62,12 @@ def test_nan_pixels_are_excluded_not_propagated():
     a = _cloud_field()
     b = a.copy()
     b[:8, :] = np.nan
-    for value in (mse(a, b), psnr(a, b, data_range=DR), ssim(a, b, data_range=DR),
-                  fsim(a, b, data_range=DR)):
+    for value in (
+        mse(a, b),
+        psnr(a, b, data_range=DR),
+        ssim(a, b, data_range=DR),
+        fsim(a, b, data_range=DR),
+    ):
         assert np.isfinite(value)
     assert mse(a, b) == pytest.approx(0.0, abs=1e-6)
 
@@ -72,8 +83,12 @@ def test_ssim_agrees_with_skimage_on_clean_data():
     skimage = pytest.importorskip("skimage.metrics")
     a, b = _cloud_field(0), _cloud_field(0, shift=2)
     theirs = skimage.structural_similarity(
-        a.astype(np.float64), b.astype(np.float64), data_range=DR,
-        gaussian_weights=True, sigma=1.5, use_sample_covariance=False,
+        a.astype(np.float64),
+        b.astype(np.float64),
+        data_range=DR,
+        gaussian_weights=True,
+        sigma=1.5,
+        use_sample_covariance=False,
     )
     assert ssim(a, b, data_range=DR) == pytest.approx(theirs, abs=1e-6)
 
@@ -95,7 +110,7 @@ def test_fsim_is_bounded():
 
 def test_fsim_prefers_structural_agreement_over_a_constant_offset():
     a = _cloud_field()
-    shifted = a + 4.0                      # same structure, different bias
+    shifted = a + 4.0  # same structure, different bias
     scrambled = _cloud_field(9, shift=17)  # different structure
     assert fsim(a, shifted, data_range=DR) > fsim(a, scrambled, data_range=DR)
 

@@ -55,25 +55,36 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--start", required=True, type=date.fromisoformat,
-                        help="First UTC date (YYYY-MM-DD).")
-    parser.add_argument("--end", required=True, type=date.fromisoformat,
-                        help="Last UTC date, inclusive (YYYY-MM-DD).")
     parser.add_argument(
-        "--scan-mode", required=True, choices=sorted(SCAN_MODE_PRODUCTS),
-        help="MOSDAC product stream. 'routine' is the 30-min operational scan, "
-             "'staggered' the 15-min interleaved product used for fine-tuning, and "
-             "'rapid_scan' the ~4-min sectoral product held out as native "
-             "high-cadence ground truth. Files are routed to "
-             "data/raw/insat3dr/<scan_mode>/.",
+        "--start", required=True, type=date.fromisoformat, help="First UTC date (YYYY-MM-DD)."
     )
-    parser.add_argument("--out-dir", type=Path,
-                        default=REPO_ROOT / "data" / "raw" / "insat3dr",
-                        help="Raw root; the scan mode becomes a subdirectory of it.")
     parser.add_argument(
-        "--manual-instructions", action="store_true",
+        "--end",
+        required=True,
+        type=date.fromisoformat,
+        help="Last UTC date, inclusive (YYYY-MM-DD).",
+    )
+    parser.add_argument(
+        "--scan-mode",
+        required=True,
+        choices=sorted(SCAN_MODE_PRODUCTS),
+        help="MOSDAC product stream. 'routine' is the 30-min operational scan, "
+        "'staggered' the 15-min interleaved product used for fine-tuning, and "
+        "'rapid_scan' the ~4-min sectoral product held out as native "
+        "high-cadence ground truth. Files are routed to "
+        "data/raw/insat3dr/<scan_mode>/.",
+    )
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=REPO_ROOT / "data" / "raw" / "insat3dr",
+        help="Raw root; the scan mode becomes a subdirectory of it.",
+    )
+    parser.add_argument(
+        "--manual-instructions",
+        action="store_true",
         help="Print step-by-step manual download instructions and exit. "
-             "This is the supported path -- see the module docstring.",
+        "This is the supported path -- see the module docstring.",
     )
     return parser.parse_args(argv)
 

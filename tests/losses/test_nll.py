@@ -16,11 +16,13 @@ from sattsr.models.interpolator import build_model
 def test_nll_is_minimised_when_variance_matches_the_actual_error():
     """The whole point: the honest variance is the cheapest one."""
     pred = torch.zeros(1, 1, 16, 16)
-    target = torch.full((1, 1, 16, 16), 0.2)          # a constant error of 0.2
+    target = torch.full((1, 1, 16, 16), 0.2)  # a constant error of 0.2
     true_log_var = math.log(0.2**2)
 
     candidates = torch.linspace(true_log_var - 3, true_log_var + 3, 61)
-    losses = [float(gaussian_nll(pred, target, torch.full_like(pred, float(c)))) for c in candidates]
+    losses = [
+        float(gaussian_nll(pred, target, torch.full_like(pred, float(c)))) for c in candidates
+    ]
     best = candidates[int(torch.tensor(losses).argmin())]
     assert best == pytest.approx(true_log_var, abs=0.12)
 
@@ -37,7 +39,7 @@ def test_claiming_too_much_or_too_little_uncertainty_both_cost():
 def test_nll_ignores_masked_pixels():
     pred = torch.zeros(1, 1, 4, 4)
     target = torch.zeros(1, 1, 4, 4)
-    target[..., 0, :] = 5.0                            # a wild row, masked out
+    target[..., 0, :] = 5.0  # a wild row, masked out
     mask = torch.ones_like(pred)
     mask[..., 0, :] = 0.0
     log_var = torch.zeros_like(pred)
@@ -62,7 +64,9 @@ def _cfg(variance: bool) -> ModelConfig:
 def test_the_head_is_optional_and_small():
     plain = build_model(_cfg(False))
     with_head = build_model(_cfg(True))
-    added = sum(p.numel() for p in with_head.parameters()) - sum(p.numel() for p in plain.parameters())
+    added = sum(p.numel() for p in with_head.parameters()) - sum(
+        p.numel() for p in plain.parameters()
+    )
     assert 0 < added < 15_000, f"variance head grew to {added} parameters"
 
 

@@ -34,14 +34,14 @@ class EventThresholds:
     with margin on both sides.
     """
 
-    cloud_bt_k: float = 270.0             # below this a pixel is cloudy
-    cloud_fraction: float = 0.15          # cloudier than this and the scene is not clear
-    deep_bt_k: float = 220.0              # below this is deep convective cloud top
+    cloud_bt_k: float = 270.0  # below this a pixel is cloudy
+    cloud_fraction: float = 0.15  # cloudier than this and the scene is not clear
+    deep_bt_k: float = 220.0  # below this is deep convective cloud top
     # 1% of a scene with tops below 220 K is already an active convective cell; a
     # single storm easily covers that much of a regional tile.
-    deep_fraction: float = 0.01           # this much deep cloud makes a scene convective
+    deep_fraction: float = 0.01  # this much deep cloud makes a scene convective
     cyclonic_deep_fraction: float = 0.15  # a large cold shield, plus rotation, is cyclonic
-    vorticity: float = 0.05               # mean |curl| of the inter-frame flow, px/px
+    vorticity: float = 0.05  # mean |curl| of the inter-frame flow, px/px
 
 
 def classify_event(

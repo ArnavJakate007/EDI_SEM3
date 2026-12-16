@@ -114,9 +114,7 @@ def should_download(local: Path, remote_size: int | None = None) -> bool:
     if size == 0:
         return True
     if remote_size is not None and size != remote_size:
-        log.warning(
-            "%s is %d bytes but remote is %d -- refetching", local.name, size, remote_size
-        )
+        log.warning("%s is %d bytes but remote is %d -- refetching", local.name, size, remote_size)
         return True
     return False
 
@@ -125,7 +123,7 @@ def _remote_size(fs: Any, key: str) -> int | None:
     """Best-effort object size; `None` when the listing does not carry one."""
     try:
         info = fs.info(key)
-    except Exception:                                   # noqa: BLE001 - size is optional
+    except Exception:  # noqa: BLE001 - size is optional
         return None
     size = info.get("size") if isinstance(info, dict) else None
     return int(size) if isinstance(size, int) else None
@@ -211,20 +209,22 @@ def download_keys(
     try:
         if jobs <= 1:
             for key in keys:
-                record(key, *_fetch_one(fs, key, out_dir,
-                                        attempts=attempts, verify_size=verify_size))
+                record(
+                    key, *_fetch_one(fs, key, out_dir, attempts=attempts, verify_size=verify_size)
+                )
         else:
             with ThreadPoolExecutor(max_workers=jobs) as pool:
                 futures = {
-                    pool.submit(_fetch_one, fs, key, out_dir,
-                                attempts=attempts, verify_size=verify_size): key
+                    pool.submit(
+                        _fetch_one, fs, key, out_dir, attempts=attempts, verify_size=verify_size
+                    ): key
                     for key in keys
                 }
                 for future in as_completed(futures):
                     key = futures[future]
                     try:
                         record(key, *future.result())
-                    except Exception as exc:        # noqa: BLE001 - worker crash
+                    except Exception as exc:  # noqa: BLE001 - worker crash
                         record(key, "failed", None, f"{type(exc).__name__}: {exc}")
     finally:
         if bar is not None:
@@ -248,9 +248,7 @@ def list_goes_keys(
     for hour in hours:
         prefix = f"{bucket}/{product}/{day.year}/{day.timetuple().tm_yday:03d}/{hour:02d}/"
         try:
-            listing = with_retries(
-                lambda p=prefix: fs.ls(p), description=f"list {prefix}"
-            )
+            listing = with_retries(lambda p=prefix: fs.ls(p), description=f"list {prefix}")
         except FileNotFoundError:
             log.warning("no data at %s", prefix)
             continue
@@ -279,9 +277,9 @@ def fetch_goes_c13(
     Files already present and complete locally are not re-fetched.
     """
     fs = fs or _filesystem()
-    keys = list_goes_keys(
-        day, hours, bucket=bucket, product=product, channel=channel, fs=fs
-    )[::every]
+    keys = list_goes_keys(day, hours, bucket=bucket, product=product, channel=channel, fs=fs)[
+        ::every
+    ]
     if max_files is not None:
         keys = keys[:max_files]
 
@@ -324,8 +322,7 @@ def list_himawari_keys(
             log.warning("no data at %s", prefix)
             continue
         keys.extend(
-            k for k in listing
-            if token in k and family in k and k.endswith((".nc", ".nc4"))
+            k for k in listing if token in k and family in k and k.endswith((".nc", ".nc4"))
         )
     return sorted(keys)
 
@@ -362,9 +359,7 @@ def fetch_himawari_b13_aws(
     every frame with holes instead of giving fewer complete frames.
     """
     fs = fs or _filesystem()
-    keys = list_himawari_keys(
-        day, hours, bucket=bucket, product=product, channel=channel, fs=fs
-    )
+    keys = list_himawari_keys(day, hours, bucket=bucket, product=product, channel=channel, fs=fs)
     slots = group_isatss_keys_by_slot(keys)
     ordered = sorted(slots)[::every]
     if max_slots is not None:
@@ -375,12 +370,14 @@ def fetch_himawari_b13_aws(
         selected = selected[:max_files]
     log.info(
         "%s %s: %d slot(s) selected of %d, %d tile(s) to fetch",
-        product, day, len(ordered), len(slots), len(selected),
+        product,
+        day,
+        len(ordered),
+        len(slots),
+        len(selected),
     )
 
-    stats = download_keys(
-        fs, selected, dest, progress=progress, label=f"Himawari {day}", jobs=jobs
-    )
+    stats = download_keys(fs, selected, dest, progress=progress, label=f"Himawari {day}", jobs=jobs)
     stats.log_summary(f"Himawari AWS {day}")
     return stats
 
@@ -459,7 +456,7 @@ def fetch_himawari_b13_ptree(
     finally:
         try:
             ftp.quit()
-        except Exception:                               # noqa: BLE001 - best effort close
+        except Exception:  # noqa: BLE001 - best effort close
             ftp.close()
 
     stats.log_summary(f"Himawari P-Tree {day}")

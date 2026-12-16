@@ -37,15 +37,20 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "--config", type=Path, default=REPO_ROOT / "configs" / "train.yaml",
+        "--config",
+        type=Path,
+        default=REPO_ROOT / "configs" / "train.yaml",
         help="Training plan YAML supplying the split sources and loader settings.",
     )
     parser.add_argument(
-        "--split", default="val",
+        "--split",
+        default="val",
         help="Which loader to score: train, val, finetune, insat_rapid_scan_eval.",
     )
     parser.add_argument(
-        "--checkpoint", type=Path, default=None,
+        "--checkpoint",
+        type=Path,
+        default=None,
         help="Also score this checkpoint's model on the same batches.",
     )
     parser.add_argument("--device", default="auto", help="auto (default), cpu, or cuda.")
@@ -124,15 +129,15 @@ def main(argv: list[str] | None = None) -> int:
         margin = (totals["model"] - totals["linear_blend_t"]) / seen
         print(f"\nmodel margin over the time-weighted blend: {margin:+.2f} dB")
         if margin <= 0.0:
-            print("  -> the model is NOT yet beating a naive average. More data or "
-                  "more epochs needed before any quality claim.")
+            print(
+                "  -> the model is NOT yet beating a naive average. More data or "
+                "more epochs needed before any quality claim."
+            )
 
     if len(sensor_n) > 1:
         print("\nper sensor:")
         for sensor, n in sorted(sensor_n.items()):
-            row = "  ".join(
-                f"{k}={per_sensor[sensor][k] / n:.2f}" for k in order if k in totals
-            )
+            row = "  ".join(f"{k}={per_sensor[sensor][k] / n:.2f}" for k in order if k in totals)
             print(f"  {sensor:<12} n={n:<4} {row}")
     return 0
 

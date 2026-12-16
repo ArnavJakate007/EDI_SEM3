@@ -16,13 +16,20 @@ from fastapi.staticfiles import StaticFiles
 
 from sattsr import __version__
 from sattsr.config import NormalizationConfig
-from sattsr.infer.export import EXPORT_DIRNAME, BATCH_FORMATS, ExportRegistry, animated_webp, frame_netcdf, run_export
 from sattsr.eval.amv_run import cached_amv_report
+from sattsr.infer.export import (
+    BATCH_FORMATS,
+    EXPORT_DIRNAME,
+    ExportRegistry,
+    animated_webp,
+    frame_netcdf,
+    run_export,
+)
 from sattsr.infer.frame_metadata import SUBSATELLITE_LON, frame_metadata, grid_from_nc
 from sattsr.infer.pipeline import read_manifest
 from sattsr.infer.validation import REFERENCE_KINDS, VALIDATION_JSON, VALIDATION_NC
-from sattsr.viz.frames import FrameLabel, make_animation
 from sattsr.monitor import RequestStats, gpu_status, host_status, ingest_status, recent_scans
+from sattsr.viz.frames import FrameLabel, make_animation
 
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 ANIMATION_KINDS = frozenset({"original", "interpolated"})
@@ -73,7 +80,7 @@ def _read_field(run_dir: Path, manifest_nc: str, index: int, kind: str) -> np.nd
             raise HTTPException(
                 status_code=404,
                 detail="this run has no predicted variance; it was made by a model "
-                       "without a variance head",
+                "without a variance head",
             )
         # The has_truth gate belongs to the holdout references only; variance lives
         # in the product itself and has no truth flag.
@@ -100,8 +107,10 @@ def _animation_inputs(run_dir: Path, run_id: str, kind: str) -> tuple[list[Path]
     manifest = read_manifest(run_dir)
     entries = [f for f in manifest.frames if kind == "interpolated" or not f["synthetic"]]
     pairs = [
-        (run_dir / "frames" / f"{f['index']:03d}.png",
-         FrameLabel(run_id, str(f["timestamp"]), bool(f["synthetic"])))
+        (
+            run_dir / "frames" / f"{f['index']:03d}.png",
+            FrameLabel(run_id, str(f["timestamp"]), bool(f["synthetic"])),
+        )
         for f in entries
     ]
     pairs = [(p, lab) for p, lab in pairs if p.is_file()]
@@ -226,8 +235,11 @@ def create_app(
         nc = _require_file(run_dir / read_manifest(run_dir).output_nc, "no NetCDF product")
         try:
             report = cached_amv_report(
-                run_dir, index, grid_from_nc(nc),
-                dmw_dir=dmw_root, data_range=NormalizationConfig().data_range,
+                run_dir,
+                index,
+                grid_from_nc(nc),
+                dmw_dir=dmw_root,
+                data_range=NormalizationConfig().data_range,
             )
         except IndexError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -267,15 +279,17 @@ def create_app(
         run_dir = _safe_run_dir(runs_root, run_id)
         if index < 0:
             raise HTTPException(status_code=404, detail="no such frame")
-        path = _require_file(run_dir / f"frames_{kind}" / f"{index:03d}.png",
-                             "no rendered reference for this frame")
+        path = _require_file(
+            run_dir / f"frames_{kind}" / f"{index:03d}.png", "no rendered reference for this frame"
+        )
         return FileResponse(path, media_type="image/png")
 
     @app.get("/api/runs/{run_id}/validation")
     def validation(run_id: str) -> JSONResponse:
         run_dir = _safe_run_dir(runs_root, run_id)
-        path = _require_file(run_dir / VALIDATION_JSON,
-                             "not a holdout run; re-run infer with --holdout")
+        path = _require_file(
+            run_dir / VALIDATION_JSON, "not a holdout run; re-run infer with --holdout"
+        )
         return JSONResponse(json.loads(path.read_text(encoding="utf-8")))
 
     @app.get("/api/runs/{run_id}/animations/{kind}.gif")
@@ -351,7 +365,7 @@ def create_app(
         }
         try:
             payload["host"] = host_status(runs_root)
-        except Exception as exc:                     # psutil missing or denied
+        except Exception as exc:  # psutil missing or denied
             payload["host"] = {"error": f"{type(exc).__name__}: {exc}"}
         return payload
 
@@ -414,7 +428,9 @@ def create_app(
     def export_status(job_id: str) -> dict[str, object]:
         job = exports.get(job_id)
         if job is None:
-            raise HTTPException(status_code=404, detail="no such export job (jobs reset on restart)")
+            raise HTTPException(
+                status_code=404, detail="no such export job (jobs reset on restart)"
+            )
         return job.to_dict()
 
     @app.get("/api/exports/{job_id}/download")

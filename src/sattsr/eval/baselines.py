@@ -20,9 +20,7 @@ def linear_blend(i0: np.ndarray, i2: np.ndarray, t: float = 0.5) -> np.ndarray:
 def _remap(image: np.ndarray, flow: np.ndarray) -> np.ndarray:
     """Backward-warp `image` by `flow` (pixels), filling invalid pixels with the field mean."""
     h, w = image.shape
-    grid_x, grid_y = np.meshgrid(
-        np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)
-    )
+    grid_x, grid_y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
     finite = np.isfinite(image)
     filled = np.where(finite, image, float(image[finite].mean()) if finite.any() else 0.0)
     warped = cv2.remap(

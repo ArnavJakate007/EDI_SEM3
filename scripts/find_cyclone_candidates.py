@@ -13,7 +13,8 @@ Source data: NOAA NCEI IBTrACS v04r01, North Indian Ocean basin
 (https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.NI.list.v04r01.csv),
 ~62,000 track points back to 1842; this script only uses `--since` onward.
 
-    python scripts/find_cyclone_candidates.py --since 2017-01-01 --out experiments/cyclone_candidates.json
+    python scripts/find_cyclone_candidates.py \
+        --since 2017-01-01 --out experiments/cyclone_candidates.json
 """
 
 from __future__ import annotations
@@ -62,16 +63,18 @@ def load_track_points(csv_path: Path, since: date) -> list[dict]:
             if not (LAT_MIN <= lat <= LAT_MAX and LON_MIN <= lon <= LON_MAX):
                 continue
             wind = _float(row[idx["NEWDELHI_WIND"]]) or _float(row[idx["USA_WIND"]])
-            points.append({
-                "sid": row[idx["SID"]],
-                "name": row[idx["NAME"]].strip() or "UNNAMED",
-                "season": row[idx["SEASON"]].strip(),
-                "timestamp": ts.isoformat(),
-                "day": ts.date().isoformat(),
-                "lat": lat,
-                "lon": lon,
-                "wind_kt": wind,
-            })
+            points.append(
+                {
+                    "sid": row[idx["SID"]],
+                    "name": row[idx["NAME"]].strip() or "UNNAMED",
+                    "season": row[idx["SEASON"]].strip(),
+                    "timestamp": ts.isoformat(),
+                    "day": ts.date().isoformat(),
+                    "lat": lat,
+                    "lon": lon,
+                    "wind_kt": wind,
+                }
+            )
         return points
 
 
@@ -85,43 +88,62 @@ def group_by_storm(points: list[dict]) -> list[dict]:
         pts.sort(key=lambda p: p["timestamp"])
         days = sorted({p["day"] for p in pts})
         winds = [p["wind_kt"] for p in pts if p["wind_kt"] is not None]
-        storms.append({
-            "sid": sid,
-            "name": pts[0]["name"],
-            "season": pts[0]["season"],
-            "days_in_grid": days,
-            "n_days_in_grid": len(days),
-            "peak_wind_kt": max(winds) if winds else None,
-            "first_in_grid": pts[0]["timestamp"],
-            "last_in_grid": pts[-1]["timestamp"],
-        })
+        storms.append(
+            {
+                "sid": sid,
+                "name": pts[0]["name"],
+                "season": pts[0]["season"],
+                "days_in_grid": days,
+                "n_days_in_grid": len(days),
+                "peak_wind_kt": max(winds) if winds else None,
+                "first_in_grid": pts[0]["timestamp"],
+                "last_in_grid": pts[-1]["timestamp"],
+            }
+        )
     storms.sort(key=lambda s: s["first_in_grid"])
     return storms
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--csv", type=Path, default=Path("experiments/_ibtracs_ni.csv"),
-                     help="Local IBTrACS NI-basin CSV (download via curl if missing).")
-    ap.add_argument("--since", type=date.fromisoformat, default=DEFAULT_SINCE,
-                     help="Earliest track date to consider (ISO date); default is "
-                          "shortly after INSAT-3DR's 2016-09-08 launch.")
-    ap.add_argument("--out", type=Path, default=Path("experiments/cyclone_candidates.json"),
-                     help="Where to write the candidate storm/day list.")
+    ap.add_argument(
+        "--csv",
+        type=Path,
+        default=Path("experiments/_ibtracs_ni.csv"),
+        help="Local IBTrACS NI-basin CSV (download via curl if missing).",
+    )
+    ap.add_argument(
+        "--since",
+        type=date.fromisoformat,
+        default=DEFAULT_SINCE,
+        help="Earliest track date to consider (ISO date); default is "
+        "shortly after INSAT-3DR's 2016-09-08 launch.",
+    )
+    ap.add_argument(
+        "--out",
+        type=Path,
+        default=Path("experiments/cyclone_candidates.json"),
+        help="Where to write the candidate storm/day list.",
+    )
     args = ap.parse_args()
 
     if not args.csv.exists():
-        raise SystemExit(f"{args.csv} not found -- fetch it first:\n  curl -sL -o "
-                          f"{args.csv} {IBTRACS_URL}")
+        raise SystemExit(
+            f"{args.csv} not found -- fetch it first:\n  curl -sL -o {args.csv} {IBTRACS_URL}"
+        )
 
     points = load_track_points(args.csv, args.since)
     storms = group_by_storm(points)
 
-    print(f"{len(storms)} storms crossed the project grid "
-          f"(lat {LAT_MIN}-{LAT_MAX}, lon {LON_MIN}-{LON_MAX}) since {args.since}:")
+    print(
+        f"{len(storms)} storms crossed the project grid "
+        f"(lat {LAT_MIN}-{LAT_MAX}, lon {LON_MIN}-{LON_MAX}) since {args.since}:"
+    )
     for s in storms:
-        print(f"  {s['season']} {s['name']:12s} {s['n_days_in_grid']:2d} day(s) in grid, "
-              f"peak {s['peak_wind_kt']} kt, {s['days_in_grid'][0]} to {s['days_in_grid'][-1]}")
+        print(
+            f"  {s['season']} {s['name']:12s} {s['n_days_in_grid']:2d} day(s) in grid, "
+            f"peak {s['peak_wind_kt']} kt, {s['days_in_grid'][0]} to {s['days_in_grid'][-1]}"
+        )
 
     payload = {
         "source": IBTRACS_URL,

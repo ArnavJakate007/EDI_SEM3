@@ -38,7 +38,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -87,13 +87,18 @@ def _local_std(bt: np.ndarray, window: int = 5) -> np.ndarray:
     filled = np.where(valid, a, 0.0)
 
     pad = window // 2
+
     def _boxsum(x: np.ndarray) -> np.ndarray:
         padded = np.pad(x, pad, mode="edge")
         c = np.cumsum(np.cumsum(padded, axis=0), axis=1)
         c = np.pad(c, ((1, 0), (1, 0)))
         h, w = x.shape
-        return (c[window:window + h, window:window + w] - c[0:h, window:window + w]
-                - c[window:window + h, 0:w] + c[0:h, 0:w])
+        return (
+            c[window : window + h, window : window + w]
+            - c[0:h, window : window + w]
+            - c[window : window + h, 0:w]
+            + c[0:h, 0:w]
+        )
 
     n = _boxsum(valid.astype(np.float64))
     s = _boxsum(filled)
@@ -138,16 +143,11 @@ def classify_scene(
     return out
 
 
-def scene_samples(
-    bt: np.ndarray, *, land_mask: np.ndarray | None = None
-) -> dict[str, np.ndarray]:
+def scene_samples(bt: np.ndarray, *, land_mask: np.ndarray | None = None) -> dict[str, np.ndarray]:
     """Split one frame's valid BT values by scene category."""
     labels = classify_scene(bt, land_mask=land_mask)
     a = np.asarray(bt, dtype=np.float32)
-    return {
-        scene: a[(labels == scene) & np.isfinite(a)]
-        for scene in SCENE_CATEGORIES
-    }
+    return {scene: a[(labels == scene) & np.isfinite(a)] for scene in SCENE_CATEGORIES}
 
 
 @dataclass(frozen=True)
@@ -201,8 +201,11 @@ class Provenance:
         def box(b):
             if not b:
                 return "unknown extent"
-            return (f"lat {b.get('lat_min'):.1f}..{b.get('lat_max'):.1f}, "
-                    f"lon {b.get('lon_min'):.1f}..{b.get('lon_max'):.1f}")
+            return (
+                f"lat {b.get('lat_min'):.1f}..{b.get('lat_max'):.1f}, "
+                f"lon {b.get('lon_min'):.1f}..{b.get('lon_max'):.1f}"
+            )
+
         src = f"{self.n_source_frames} frame(s), {box(self.source_bounds)}"
         dst = f"{self.n_target_frames} frame(s), {box(self.target_bounds)}"
         return f"scene={self.scene}; source: {src}; reference: {dst}"
@@ -233,9 +236,9 @@ class QuantileMap:
         finite = np.isfinite(a)
         out = np.full(a.shape, np.nan, dtype=np.float32)
         if np.any(finite):
-            out[finite] = np.interp(
-                a[finite], self.source_values, self.target_values
-            ).astype(np.float32)
+            out[finite] = np.interp(a[finite], self.source_values, self.target_values).astype(
+                np.float32
+            )
         return out
 
     def summary(self) -> dict[str, float]:
@@ -258,9 +261,7 @@ class QuantileMap:
             "iqr_ratio": dst_iqr / src_iqr if src_iqr > 1e-6 else float("nan"),
         }
 
-    def implausibility(
-        self, *, max_shift_k: float = PLAUSIBLE_MEDIAN_SHIFT_K
-    ) -> list[str]:
+    def implausibility(self, *, max_shift_k: float = PLAUSIBLE_MEDIAN_SHIFT_K) -> list[str]:
         """Reasons this map does not look like a sensor-calibration correction.
 
         Empty list means it passes. See `PLAUSIBLE_MEDIAN_SHIFT_K` for the rationale
@@ -360,8 +361,7 @@ def fit_quantile_map(
         target_bounds=provenance.target_bounds,
         source_dates=provenance.source_dates,
         target_dates=provenance.target_dates,
-        fitted_at=provenance.fitted_at
-        or datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        fitted_at=provenance.fitted_at or datetime.now(UTC).isoformat(timespec="seconds"),
         notes=provenance.notes,
     )
 
@@ -437,9 +437,7 @@ class RenormRegistry:
         self, reference: str, maps: dict[str, dict[str, QuantileMap]] | None = None
     ) -> None:
         self.reference = reference
-        self.maps: dict[str, dict[str, QuantileMap]] = {
-            k: dict(v) for k, v in (maps or {}).items()
-        }
+        self.maps: dict[str, dict[str, QuantileMap]] = {k: dict(v) for k, v in (maps or {}).items()}
 
     def __contains__(self, sensor: str) -> bool:
         return sensor in self.maps
@@ -491,18 +489,14 @@ class RenormRegistry:
                 "reference": self.reference,
                 "scenes": {s: m.to_dict() for s, m in sorted(scenes.items())},
             }
-            (out / f"{sensor}.json").write_text(
-                json.dumps(payload, indent=2), encoding="utf-8"
-            )
+            (out / f"{sensor}.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
         (out / "registry.json").write_text(
             json.dumps(
                 {
                     "reference": self.reference,
                     "sensors": sorted(self.maps),
-                    "scenes_per_sensor": {
-                        s: sorted(v) for s, v in sorted(self.maps.items())
-                    },
-                    "written_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    "scenes_per_sensor": {s: sorted(v) for s, v in sorted(self.maps.items())},
+                    "written_at": datetime.now(UTC).isoformat(timespec="seconds"),
                 },
                 indent=2,
             ),
@@ -517,9 +511,7 @@ class RenormRegistry:
         src = Path(directory)
         index_path = src / "registry.json"
         if not index_path.exists():
-            raise FileNotFoundError(
-                f"no registry.json in {src}; run scripts/fit_renorm.py first"
-            )
+            raise FileNotFoundError(f"no registry.json in {src}; run scripts/fit_renorm.py first")
         index = json.loads(index_path.read_text(encoding="utf-8"))
         registry = cls(reference=index["reference"])
         for sensor in index.get("sensors", []):

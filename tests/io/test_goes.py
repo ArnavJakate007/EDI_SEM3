@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 import pytest
@@ -15,7 +15,7 @@ def _grid() -> TargetGrid:
 
 
 def test_timestamp_is_parsed_from_the_abi_filename(tmp_path):
-    ts = datetime(2026, 9, 4, 6, 30, 20, tzinfo=timezone.utc)
+    ts = datetime(2026, 9, 4, 6, 30, 20, tzinfo=UTC)
     path = make_goes_file(tmp_path, ts)
     assert Goes19Reader().timestamp_of(path) == ts
 
@@ -28,7 +28,7 @@ def test_bad_filename_raises(tmp_path):
 
 
 def test_read_returns_kelvin_on_the_target_grid(tmp_path):
-    ts = datetime(2026, 9, 4, 6, 0, tzinfo=timezone.utc)
+    ts = datetime(2026, 9, 4, 6, 0, tzinfo=UTC)
     path = make_goes_file(tmp_path, ts)
     frame = Goes19Reader().read(path, _grid())
     assert frame.sensor == "goes19"
@@ -41,9 +41,10 @@ def test_read_returns_kelvin_on_the_target_grid(tmp_path):
 
 
 def test_read_marks_off_disk_area_nan(tmp_path):
-    path = make_goes_file(tmp_path, datetime(2026, 9, 4, 6, 0, tzinfo=timezone.utc))
-    far_grid = TargetGrid(lat_min=5.0, lat_max=15.0, lon_min=-100.0, lon_max=-90.0,
-                          resolution_deg=1.0)
+    path = make_goes_file(tmp_path, datetime(2026, 9, 4, 6, 0, tzinfo=UTC))
+    far_grid = TargetGrid(
+        lat_min=5.0, lat_max=15.0, lon_min=-100.0, lon_max=-90.0, resolution_deg=1.0
+    )
     assert np.all(np.isnan(Goes19Reader().read(path, far_grid).bt))
 
 

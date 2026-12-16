@@ -72,7 +72,7 @@ def _run_epoch(
     psnr_sum = 0.0
     seen = 0
     batches = 0
-    applied = 0          # optimizer steps that actually changed the weights
+    applied = 0  # optimizer steps that actually changed the weights
 
     for batch in loader:
         # Mixed-sensor batches carry per-sample `sensor`/`scan_mode` strings alongside
@@ -88,7 +88,9 @@ def _run_epoch(
                 # A dataset configured for classical flow ships it with the batch;
                 # passing it is what makes the model use it instead of its own.
                 out = model(
-                    batch["i0"], batch["i2"], batch["t"],
+                    batch["i0"],
+                    batch["i2"],
+                    batch["t"],
                     flow_pair=batch.get("flow_pair"),
                 )
                 loss, parts = criterion(out, batch)
@@ -136,15 +138,19 @@ def _run_epoch(
             log.warning(
                 "only %d of %d optimizer steps applied; the rest had inf/nan "
                 "gradients and were skipped by the AMP scaler",
-                applied, batches,
+                applied,
+                batches,
             )
 
     if seen == 0:
         return EpochResult(loss=float("nan"), components={}, psnr=float("nan"))
     components = {k: v / seen for k, v in totals.items()}
     return EpochResult(
-        loss=components["total"], components=components, psnr=psnr_sum / seen,
-        applied_steps=applied, batches=batches,
+        loss=components["total"],
+        components=components,
+        psnr=psnr_sum / seen,
+        applied_steps=applied,
+        batches=batches,
     )
 
 
@@ -219,16 +225,34 @@ def fit(
 
         log.info(
             "epoch %d/%d train_loss=%.4f train_psnr=%.2f val_loss=%.4f val_psnr=%.2f",
-            epoch + 1, epochs, train_result.loss, train_result.psnr,
-            val_result.loss, val_result.psnr,
+            epoch + 1,
+            epochs,
+            train_result.loss,
+            train_result.psnr,
+            val_result.loss,
+            val_result.psnr,
         )
 
-        save_checkpoint(ckpt_dir / "last.pt", model=model, optimizer=optimizer, epoch=epoch,
-                        best_metric=best_psnr, config=config, extra=extra)
+        save_checkpoint(
+            ckpt_dir / "last.pt",
+            model=model,
+            optimizer=optimizer,
+            epoch=epoch,
+            best_metric=best_psnr,
+            config=config,
+            extra=extra,
+        )
         if val_result.psnr > best_psnr or not best_path.exists():
             best_psnr = max(best_psnr, val_result.psnr)
-            save_checkpoint(best_path, model=model, optimizer=optimizer, epoch=epoch,
-                            best_metric=best_psnr, config=config, extra=extra)
+            save_checkpoint(
+                best_path,
+                model=model,
+                optimizer=optimizer,
+                epoch=epoch,
+                best_metric=best_psnr,
+                config=config,
+                extra=extra,
+            )
 
         if on_epoch is not None:
             on_epoch(epoch, train_result, val_result)

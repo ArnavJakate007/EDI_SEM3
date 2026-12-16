@@ -7,7 +7,7 @@ the "not an observation" warning are impossible to omit.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -49,9 +49,7 @@ def write_frames_nc(
     if data.shape[1:] != grid.shape:
         raise ValueError(f"frame shape {data.shape[1:]} does not match grid {grid.shape}")
 
-    times = pd.to_datetime(
-        [f.timestamp.astimezone(timezone.utc).replace(tzinfo=None) for f in frames]
-    )
+    times = pd.to_datetime([f.timestamp.astimezone(UTC).replace(tzinfo=None) for f in frames])
 
     ds = xr.Dataset(
         {
@@ -85,7 +83,7 @@ def write_frames_nc(
             "source": frames[0].sensor,
             "model_version": model_version,
             "comment": SYNTHETIC_WARNING,
-            "history": f"{datetime.now(timezone.utc).isoformat()} created by sattsr",
+            "history": f"{datetime.now(UTC).isoformat()} created by sattsr",
         },
     )
     if variance is not None:
@@ -118,7 +116,10 @@ def write_frames_nc(
     }
     if variance is not None:
         encoding["bt_variance"] = {
-            "zlib": True, "complevel": 4, "dtype": "float32", "_FillValue": np.float32(np.nan),
+            "zlib": True,
+            "complevel": 4,
+            "dtype": "float32",
+            "_FillValue": np.float32(np.nan),
         }
     ds.to_netcdf(out, engine="netcdf4", encoding=encoding)
     return out
@@ -131,9 +132,7 @@ def read_frames_nc(
     p = Path(path)
     with xr.open_dataset(p, engine="netcdf4", mask_and_scale=True) as ds:
         data = np.asarray(ds["brightness_temperature"].values, dtype=np.float32)
-        times = [
-            ts.to_pydatetime() for ts in pd.to_datetime(np.asarray(ds["time"].values))
-        ]
+        times = [ts.to_pydatetime() for ts in pd.to_datetime(np.asarray(ds["time"].values))]
         flags = (
             [bool(v) for v in np.asarray(ds["synthetic"].values)]
             if "synthetic" in ds
@@ -142,7 +141,7 @@ def read_frames_nc(
         src = sensor or str(ds.attrs.get("source", "unknown"))
 
     frames = [
-        Frame(timestamp=t.replace(tzinfo=timezone.utc), bt=data[i], sensor=src, source_path=p)
+        Frame(timestamp=t.replace(tzinfo=UTC), bt=data[i], sensor=src, source_path=p)
         for i, t in enumerate(times)
     ]
     return frames, flags

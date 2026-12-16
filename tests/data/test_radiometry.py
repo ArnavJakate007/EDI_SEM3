@@ -25,7 +25,7 @@ def test_planck_inversion_lands_in_a_physical_range():
     )
     assert bt.dtype == np.float32
     assert np.all(bt > 150.0) and np.all(bt < 350.0)
-    assert np.all(np.diff(bt, axis=1) > 0)      # radiance and BT increase together
+    assert np.all(np.diff(bt, axis=1) > 0)  # radiance and BT increase together
 
 
 def test_planck_inversion_rejects_non_positive_radiance():

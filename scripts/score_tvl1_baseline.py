@@ -51,9 +51,12 @@ def _load_h1prime():
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--device", default="cpu",
-                    help="These are classical/CPU methods; no GPU is needed and using "
-                         "one would needlessly contend with any concurrent training run.")
+    ap.add_argument(
+        "--device",
+        default="cpu",
+        help="These are classical/CPU methods; no GPU is needed and using "
+        "one would needlessly contend with any concurrent training run.",
+    )
     args = ap.parse_args()
     with contextlib.suppress(Exception):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -73,16 +76,23 @@ def main() -> int:
     triplets = []
     for day in present:
         triplets += h1p.grid_triplets([r for r in refs if r.timestamp.date().isoformat() == day])
-    print(f"{len(present)} day(s), {len(triplets)} triplets"
-          + (f"; missing test days: {failed}" if failed else ""))
+    print(
+        f"{len(present)} day(s), {len(triplets)} triplets"
+        + (f"; missing test days: {failed}" if failed else "")
+    )
 
     # Any one existing config supplies the normalisation constants (bt_min/bt_max),
     # which are shared across every arm -- not read from a checkpoint.
     cfg = load_config("experiments/configs/clean_classical_s1337.yaml")
     results = evaluate_triplets(
-        None, triplets, device=torch.device(args.device), norm=cfg.data.normalization,
-        tile_size=cfg.train.tile_size, tile_overlap=cfg.train.tile_overlap,
-        methods=["linear", "farneback", "tvl1"], progress=True,
+        None,
+        triplets,
+        device=torch.device(args.device),
+        norm=cfg.data.normalization,
+        tile_size=cfg.train.tile_size,
+        tile_overlap=cfg.train.tile_overlap,
+        methods=["linear", "farneback", "tvl1"],
+        progress=True,
     )
 
     by_method: dict[str, list[dict]] = {}
@@ -95,18 +105,28 @@ def main() -> int:
         summary[method] = {k: sum(row[k] for row in rows) / len(rows) for k in keys}
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps({
-        "days_scored": present, "days_missing": failed, "n_triplets": len(triplets),
-        "methods": list(by_method),
-        "mean_metrics": summary,
-        "note": "linear/farneback here are a correctness cross-check against the "
+    OUT.write_text(
+        json.dumps(
+            {
+                "days_scored": present,
+                "days_missing": failed,
+                "n_triplets": len(triplets),
+                "methods": list(by_method),
+                "mean_metrics": summary,
+                "note": "linear/farneback here are a correctness cross-check against the "
                 "already-committed h1prime reports, not a new result for those two.",
-    }, indent=2), encoding="utf-8")
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
 
     print(f"\nmean metrics over {len(triplets)} triplets:")
     for method, m in summary.items():
-        print(f"  {method:10} MAE {m['mae']:.4f} K  RMSE {m['rmse']:.4f} K  "
-              f"PSNR {m['psnr']:.3f} dB  SSIM {m['ssim']:.4f}")
+        print(
+            f"  {method:10} MAE {m['mae']:.4f} K  RMSE {m['rmse']:.4f} K  "
+            f"PSNR {m['psnr']:.3f} dB  SSIM {m['ssim']:.4f}"
+        )
     print(f"\nwritten to {OUT}")
     return 0
 

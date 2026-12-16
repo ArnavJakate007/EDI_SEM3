@@ -37,16 +37,22 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "--dest", type=Path, default=REPO_ROOT / "data" / "raw" / "goes19",
+        "--dest",
+        type=Path,
+        default=REPO_ROOT / "data" / "raw" / "goes19",
         help="Destination directory (default: data/raw/goes19).",
     )
     parser.add_argument(
-        "--jobs", type=int, default=8,
+        "--jobs",
+        type=int,
+        default=8,
         help="Concurrent download threads. The workload is latency-bound, so this "
-             "scales well past the core count. Default 8.",
+        "scales well past the core count. Default 8.",
     )
     parser.add_argument(
-        "--max-files", type=int, default=None,
+        "--max-files",
+        type=int,
+        default=None,
         help="Stop after this many files per day. Useful for a quick smoke test.",
     )
     return parser.parse_args(argv)
@@ -59,8 +65,12 @@ def main(argv: list[str] | None = None) -> int:
     total = 0
     for day in DAYS:
         paths = fetch_goes_c13(
-            args.dest, day=day, hours=HOURS, progress=True,
-            max_files=args.max_files, jobs=args.jobs,
+            args.dest,
+            day=day,
+            hours=HOURS,
+            progress=True,
+            max_files=args.max_files,
+            jobs=args.jobs,
         )
         total += len(paths)
         log.info("%s: %d files (running total %d)", day, len(paths), total)

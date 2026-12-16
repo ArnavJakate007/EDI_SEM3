@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from sattsr.io.mesoscale import free_weeks, iso_week, pick_days
@@ -35,7 +35,7 @@ PLAN = Path("experiments/insat_plan.json")
 #: in chat history). Not re-verified here; if the range turns out unavailable at the
 #: fetch step, that fetch fails loudly rather than this plan silently being wrong.
 DEFAULT_START = date(2024, 1, 1)
-PHASE_SIZES = (5, 15, 30)       # cumulative: 5, 20, 50
+PHASE_SIZES = (5, 15, 30)  # cumulative: 5, 20, 50
 
 
 def build_plan(total_days: int, start: date, end: date) -> list[str]:
@@ -46,38 +46,51 @@ def build_plan(total_days: int, start: date, end: date) -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--start", type=date.fromisoformat, default=DEFAULT_START,
-                    help="Earliest eligible day, YYYY-MM-DD.")
-    ap.add_argument("--end", type=date.fromisoformat, default=datetime.now(timezone.utc).date(),
-                    help="Latest eligible day, YYYY-MM-DD. Defaults to today.")
-    ap.add_argument("--phases", type=int, nargs="+", default=list(PHASE_SIZES),
-                    help="Cumulative phase sizes, e.g. 5 15 30 means phase boundaries "
-                         "at day 5, day 20, day 50.")
-    ap.add_argument("--out", type=Path, default=PLAN,
-                    help="Where to write the frozen plan JSON.")
-    ap.add_argument("--dry-run", action="store_true",
-                    help="Print the plan without writing it.")
+    ap.add_argument(
+        "--start",
+        type=date.fromisoformat,
+        default=DEFAULT_START,
+        help="Earliest eligible day, YYYY-MM-DD.",
+    )
+    ap.add_argument(
+        "--end",
+        type=date.fromisoformat,
+        default=datetime.now(UTC).date(),
+        help="Latest eligible day, YYYY-MM-DD. Defaults to today.",
+    )
+    ap.add_argument(
+        "--phases",
+        type=int,
+        nargs="+",
+        default=list(PHASE_SIZES),
+        help="Cumulative phase sizes, e.g. 5 15 30 means phase boundaries "
+        "at day 5, day 20, day 50.",
+    )
+    ap.add_argument("--out", type=Path, default=PLAN, help="Where to write the frozen plan JSON.")
+    ap.add_argument("--dry-run", action="store_true", help="Print the plan without writing it.")
     args = ap.parse_args()
 
     total = sum(args.phases)
     days = build_plan(total, args.start, args.end)
     if len(days) < total:
-        print(f"only {len(days)} distinct weeks available for {total} requested days "
-              f"between {args.start} and {args.end}")
+        print(
+            f"only {len(days)} distinct weeks available for {total} requested days "
+            f"between {args.start} and {args.end}"
+        )
 
     phases: list[dict] = []
     cursor = 0
     for i, size in enumerate(args.phases, 1):
         chunk = days[cursor : cursor + size]
-        phases.append({"phase": i, "days": chunk,
-                       "cumulative_days": cursor + len(chunk)})
+        phases.append({"phase": i, "days": chunk, "cumulative_days": cursor + len(chunk)})
         cursor += size
 
     plan = {
-        "created": datetime.now(timezone.utc).isoformat(),
-        "start": args.start.isoformat(), "end": args.end.isoformat(),
+        "created": datetime.now(UTC).isoformat(),
+        "start": args.start.isoformat(),
+        "end": args.end.isoformat(),
         "rule": "free_weeks/pick_days, weather-blind, evenly spread, frozen before "
-                "any day beyond phase 1 is fetched",
+        "any day beyond phase 1 is fetched",
         "total_days_planned": len(days),
         "phases": phases,
     }
@@ -85,9 +98,11 @@ def main() -> int:
     print(f"{len(days)} days planned, {len(args.phases)} phases")
     for p in phases:
         gb = len(p["days"]) * 1.04
-        print(f"  phase {p['phase']}: {len(p['days'])} days (~{gb:.1f} GB), "
-              f"cumulative {p['cumulative_days']} days "
-              f"(~{p['cumulative_days']*1.04:.1f} GB)")
+        print(
+            f"  phase {p['phase']}: {len(p['days'])} days (~{gb:.1f} GB), "
+            f"cumulative {p['cumulative_days']} days "
+            f"(~{p['cumulative_days'] * 1.04:.1f} GB)"
+        )
         print(f"    weeks: {sorted({iso_week(date.fromisoformat(d)) for d in p['days']})}")
 
     if args.dry_run:

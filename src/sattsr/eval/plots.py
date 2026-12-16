@@ -44,7 +44,10 @@ def _finite(value: Any) -> float | None:
 
 
 def category_rows(
-    summary: dict[str, Any], metric: str, *, methods: Sequence[str] = ("model", "farneback", "linear")
+    summary: dict[str, Any],
+    metric: str,
+    *,
+    methods: Sequence[str] = ("model", "farneback", "linear"),
 ) -> list[dict[str, Any]]:
     """Per-category values for `metric`, skipping categories with no samples."""
     counts = summary.get("counts", {}) or {}
@@ -53,10 +56,7 @@ def category_rows(
         n = int(_finite(counts.get(category, 0)) or 0)
         if not per_method or n == 0:
             continue
-        values = {
-            m: _finite((per_method.get(m) or {}).get(metric))
-            for m in methods
-        }
+        values = {m: _finite((per_method.get(m) or {}).get(metric)) for m in methods}
         if values.get("model") is None:
             continue
         rows.append({"category": category, "n": n, "values": values})
@@ -87,24 +87,23 @@ def margin_chart(summary: dict[str, Any], *, metric: str = "psnr", width: int = 
     """
     rows = category_rows(summary, metric)
     if not rows:
-        return _svg(width, 60,
-                    f'<text x="12" y="34" fill="{MUTED}">no scored categories yet</text>')
+        return _svg(
+            width, 60, f'<text x="12" y="34" fill="{MUTED}">no scored categories yet</text>'
+        )
 
     row_h, top, left, right = 38, 52, 150, 28
     height = top + row_h * len(rows) + 34
     plot_w = width - left - right
     mid = left + plot_w / 2
 
-    span = max(
-        (abs(margin(r["values"], metric) or 0.0) for r in rows), default=1.0
-    ) or 1.0
+    span = max((abs(margin(r["values"], metric) or 0.0) for r in rows), default=1.0) or 1.0
     span *= 1.25
 
     parts = [
         f'<text x="12" y="20" font-weight="600" fill="{TEXT}">'
-        f'Model vs Farneback by event type &#8212; {escape(metric.upper())}</text>',
+        f"Model vs Farneback by event type &#8212; {escape(metric.upper())}</text>",
         f'<text x="12" y="38" fill="{MUTED}">bar to the right = model wins that '
-        f'category; length = margin</text>',
+        f"category; length = margin</text>",
         f'<line x1="{mid}" y1="{top - 8}" x2="{mid}" y2="{top + row_h * len(rows)}" '
         f'stroke="{AXIS}" stroke-width="1"/>',
     ]
@@ -142,14 +141,18 @@ def margin_chart(summary: dict[str, Any], *, metric: str = "psnr", width: int = 
 
 
 def grouped_chart(
-    summary: dict[str, Any], *, metric: str = "psnr", width: int = 680,
+    summary: dict[str, Any],
+    *,
+    metric: str = "psnr",
+    width: int = 680,
     methods: Sequence[str] = ("model", "farneback", "linear"),
 ) -> str:
     """Absolute per-category values for each method, for context under the margins."""
     rows = category_rows(summary, metric, methods=methods)
     if not rows:
-        return _svg(width, 60,
-                    f'<text x="12" y="34" fill="{MUTED}">no scored categories yet</text>')
+        return _svg(
+            width, 60, f'<text x="12" y="34" fill="{MUTED}">no scored categories yet</text>'
+        )
 
     bar_h, gap, top, left, right = 14, 6, 56, 150, 70
     group_h = len(methods) * (bar_h + gap) + 12
@@ -166,7 +169,7 @@ def grouped_chart(
 
     parts = [
         f'<text x="12" y="20" font-weight="600" fill="{TEXT}">'
-        f'{escape(metric.upper())} by event type</text>',
+        f"{escape(metric.upper())} by event type</text>",
         f'<text x="12" y="38" fill="{MUTED}">'
         + "  ".join(
             f'<tspan fill="{METHOD_COLOURS.get(m, MUTED)}">&#9632;</tspan> {escape(m)}'

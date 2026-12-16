@@ -144,7 +144,7 @@ def test_download_keys_is_resumable(tmp_path):
 
 def test_download_keys_refetches_a_truncated_file(tmp_path):
     fs = FakeFS({"b/a.nc": b"aaaaaaa"})
-    (tmp_path / "a.nc").write_bytes(b"aa")          # partial from a killed run
+    (tmp_path / "a.nc").write_bytes(b"aa")  # partial from a killed run
 
     stats = download_keys(fs, ["b/a.nc"], tmp_path)
     assert stats.downloaded == 1
@@ -185,7 +185,9 @@ def test_stats_summary_is_loggable(caplog):
 
 def test_date_range_is_inclusive():
     assert date_range(date(2026, 2, 10), date(2026, 2, 12)) == [
-        date(2026, 2, 10), date(2026, 2, 11), date(2026, 2, 12)
+        date(2026, 2, 10),
+        date(2026, 2, 11),
+        date(2026, 2, 12),
     ]
 
 

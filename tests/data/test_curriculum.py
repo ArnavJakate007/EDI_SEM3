@@ -10,11 +10,10 @@ motion-difficulty training bought +2.02 dB on X-TEST-2K while Vimeo90K moved 36.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
-import pytest
 
 from sattsr.config import NormalizationConfig
 from sattsr.data.dataset import TripletDataset
@@ -25,7 +24,7 @@ NORM = NormalizationConfig(bt_min=180.0, bt_max=330.0)
 
 
 def _refs(n: int = 24, every: int = 10, tmp_path: Path | None = None) -> list[FrameRef]:
-    t0 = datetime(2026, 9, 4, 0, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 9, 4, 0, 0, tzinfo=UTC)
     out = []
     for i in range(n):
         path = Path("unused.npy") if tmp_path is None else tmp_path / f"c{i}.npy"
@@ -48,7 +47,9 @@ def test_multi_gap_builder_does_not_duplicate_triplets():
     refs = _refs(n=24)
     steps = [timedelta(minutes=10), timedelta(minutes=10)]
     triplets = build_triplets_multi(refs, steps=steps, tolerance=timedelta(minutes=2))
-    assert len(triplets) == len({(t.t0.timestamp, t.t1.timestamp, t.t2.timestamp) for t in triplets})
+    assert len(triplets) == len(
+        {(t.t0.timestamp, t.t1.timestamp, t.t2.timestamp) for t in triplets}
+    )
 
 
 def test_curriculum_starts_narrow_and_ends_with_every_span():
@@ -77,8 +78,12 @@ def test_dataset_exposes_only_the_active_spans(tmp_path):
     steps = [timedelta(minutes=10), timedelta(minutes=20)]
     triplets = build_triplets_multi(refs, steps=steps, tolerance=timedelta(minutes=2))
     ds = TripletDataset(
-        triplets, NORM, tile_size=64, augment=False,
-        curriculum_epochs=10, curriculum=True,
+        triplets,
+        NORM,
+        tile_size=64,
+        augment=False,
+        curriculum_epochs=10,
+        curriculum=True,
     )
     ds.set_epoch(0)
     narrow = len(ds)
@@ -92,7 +97,8 @@ def test_dataset_exposes_only_the_active_spans(tmp_path):
 def test_curriculum_is_off_by_default(tmp_path):
     refs = _refs(n=24, tmp_path=tmp_path)
     triplets = build_triplets_multi(
-        refs, steps=[timedelta(minutes=10), timedelta(minutes=20)],
+        refs,
+        steps=[timedelta(minutes=10), timedelta(minutes=20)],
         tolerance=timedelta(minutes=2),
     )
     ds = TripletDataset(triplets, NORM, tile_size=64, augment=False)
@@ -102,7 +108,7 @@ def test_curriculum_is_off_by_default(tmp_path):
 
 def _jittered_refs(tmp_path: Path, n: int = 30) -> list[FrameRef]:
     """Real scan times drift by seconds; nominal 10-min frames are never exact."""
-    t0 = datetime(2026, 9, 4, 0, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 9, 4, 0, 0, tzinfo=UTC)
     rng = np.random.default_rng(7)
     out = []
     for i in range(n):
@@ -122,8 +128,12 @@ def test_curriculum_buckets_jittered_spans_into_nominal_gaps(tmp_path):
         tolerance=timedelta(minutes=2),
     )
     ds = TripletDataset(
-        triplets, NORM, tile_size=64, augment=False,
-        curriculum=True, curriculum_epochs=12,
+        triplets,
+        NORM,
+        tile_size=64,
+        augment=False,
+        curriculum=True,
+        curriculum_epochs=12,
     )
     assert len(ds._spans) == 3, f"jitter split the gaps into {len(ds._spans)} buckets"
     ds.set_epoch(0)

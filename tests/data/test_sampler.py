@@ -21,7 +21,7 @@ class _Tagged:
     def __len__(self) -> int:
         return self._n
 
-    def __getitem__(self, i):        # pragma: no cover - never sampled here
+    def __getitem__(self, i):  # pragma: no cover - never sampled here
         return i
 
 

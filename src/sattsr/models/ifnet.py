@@ -38,10 +38,9 @@ class IFBlock(nn.Module):
         if scale != 1:
             inv = 1.0 / float(scale)
             x = F.interpolate(x, scale_factor=inv, mode="bilinear", align_corners=False)
-            flow = (
-                F.interpolate(flow, scale_factor=inv, mode="bilinear", align_corners=False)
-                / float(scale)
-            )
+            flow = F.interpolate(
+                flow, scale_factor=inv, mode="bilinear", align_corners=False
+            ) / float(scale)
         out = self.head(self.body(self.stem(torch.cat([x, flow], dim=1))))
         out = F.interpolate(
             out, scale_factor=float(scale) * 2.0, mode="bilinear", align_corners=False

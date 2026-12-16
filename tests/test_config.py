@@ -8,10 +8,7 @@ from sattsr.config import Config, load_config
 def test_load_config_applies_defaults(tmp_path):
     cfg_path = tmp_path / "c.yaml"
     cfg_path.write_text(
-        "data:\n"
-        "  sensor: goes19\n"
-        "  raw_root: data/raw/goes19\n"
-        "  cache_root: cache/goes19\n",
+        "data:\n  sensor: goes19\n  raw_root: data/raw/goes19\n  cache_root: cache/goes19\n",
         encoding="utf-8",
     )
     cfg = load_config(cfg_path)

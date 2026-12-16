@@ -7,8 +7,8 @@ import math
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from enum import Enum
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -27,8 +27,16 @@ from sattsr.infer.recursive import predict_midframe
 from sattsr.models.interpolator import FrameInterpolator
 
 METRIC_KEYS: tuple[str, ...] = (
-    "mse", "mae", "rmse", "psnr", "ssim", "fsim", "displacement_error",
-    "csi", "pod", "far",
+    "mse",
+    "mae",
+    "rmse",
+    "psnr",
+    "ssim",
+    "fsim",
+    "displacement_error",
+    "csi",
+    "pod",
+    "far",
 )
 
 #: Unit, direction and definition for every reported metric, carried in the report
@@ -36,30 +44,56 @@ METRIC_KEYS: tuple[str, ...] = (
 #: and "1.45 K RMSE" cannot be read off a bare key name, and PSNR in particular is
 #: meaningless without the data range it was computed against.
 METRIC_DEFINITIONS: dict[str, dict[str, str]] = {
-    "mse": {"unit": "K^2", "better": "lower",
-            "definition": "Mean squared error over finite pixels."},
-    "mae": {"unit": "K", "better": "lower",
-            "definition": "Mean absolute error over finite pixels."},
+    "mse": {
+        "unit": "K^2",
+        "better": "lower",
+        "definition": "Mean squared error over finite pixels.",
+    },
+    "mae": {
+        "unit": "K",
+        "better": "lower",
+        "definition": "Mean absolute error over finite pixels.",
+    },
     "rmse": {"unit": "K", "better": "lower", "definition": "sqrt(mse)."},
-    "psnr": {"unit": "dB", "better": "higher",
-             "definition": "10*log10(data_range^2 / mse), data_range = bt_max - bt_min "
-                           "from the config's normalisation (150 K by default). Not "
-                           "comparable with a PSNR computed against another range."},
-    "ssim": {"unit": "dimensionless", "better": "higher",
-             "definition": "Structural similarity, Gaussian window, same data_range."},
-    "fsim": {"unit": "dimensionless", "better": "higher",
-             "definition": "Feature similarity from phase congruency and gradient "
-                           "magnitude."},
-    "displacement_error": {"unit": "pixels", "better": "lower",
-                           "definition": "Mean magnitude of the difference between "
-                                         "predicted and observed Farneback flow."},
-    "csi": {"unit": "dimensionless", "better": "higher",
-            "definition": "Critical success index on the cold-cloud mask: "
-                          "hits / (hits + misses + false alarms)."},
-    "pod": {"unit": "dimensionless", "better": "higher",
-            "definition": "Probability of detection on the cold-cloud mask."},
-    "far": {"unit": "dimensionless", "better": "lower",
-            "definition": "False alarm ratio on the cold-cloud mask."},
+    "psnr": {
+        "unit": "dB",
+        "better": "higher",
+        "definition": "10*log10(data_range^2 / mse), data_range = bt_max - bt_min "
+        "from the config's normalisation (150 K by default). Not "
+        "comparable with a PSNR computed against another range.",
+    },
+    "ssim": {
+        "unit": "dimensionless",
+        "better": "higher",
+        "definition": "Structural similarity, Gaussian window, same data_range.",
+    },
+    "fsim": {
+        "unit": "dimensionless",
+        "better": "higher",
+        "definition": "Feature similarity from phase congruency and gradient magnitude.",
+    },
+    "displacement_error": {
+        "unit": "pixels",
+        "better": "lower",
+        "definition": "Mean magnitude of the difference between "
+        "predicted and observed Farneback flow.",
+    },
+    "csi": {
+        "unit": "dimensionless",
+        "better": "higher",
+        "definition": "Critical success index on the cold-cloud mask: "
+        "hits / (hits + misses + false alarms).",
+    },
+    "pod": {
+        "unit": "dimensionless",
+        "better": "higher",
+        "definition": "Probability of detection on the cold-cloud mask.",
+    },
+    "far": {
+        "unit": "dimensionless",
+        "better": "lower",
+        "definition": "False alarm ratio on the cold-cloud mask.",
+    },
 }
 
 CATEGORY_DISCLAIMER = (
@@ -84,8 +118,8 @@ KNOWN_METHODS: frozenset[str] = frozenset({"model"}) | _BASELINE_NAMES
 #: Cloud-top cooling thresholds from the convective-initiation literature, converted
 #: from the per-15-minute form it is published in. Mecikalski & Bedka (2006) and
 #: Roberts & Rutledge treat 4 K/15 min as weak growth and 8 K/15 min as vigorous.
-_GROWING_K_PER_MIN = 4.0 / 15.0          # 0.267
-_VIGOROUS_K_PER_MIN = 8.0 / 15.0         # 0.533
+_GROWING_K_PER_MIN = 4.0 / 15.0  # 0.267
+_VIGOROUS_K_PER_MIN = 8.0 / 15.0  # 0.533
 #: Below this the scene is neither growing nor decaying in any meaningful sense.
 _STEADY_K_PER_MIN = 0.05
 #: Only the coldest tops carry a growth signal; warmer pixels dilute it with surface.
@@ -209,17 +243,21 @@ def evaluate_triplets(
         for method in methods:
             if method == "model":
                 pred = predict_midframe(
-                    model, i0, i2, device=device, norm=norm, tile_size=tile_size,
-                    tile_overlap=tile_overlap, t=float(triplet.t),
+                    model,
+                    i0,
+                    i2,
+                    device=device,
+                    norm=norm,
+                    tile_size=tile_size,
+                    tile_overlap=tile_overlap,
+                    t=float(triplet.t),
                 )
             else:
                 pred = run_baseline(method, i0, i2, float(triplet.t), data_range=norm.data_range)
 
             metrics = metric_suite(pred, truth, data_range=norm.data_range)
             metrics.update(motion_suite(i0, pred, truth, data_range=norm.data_range))
-            results.append(
-                SampleResult(triplet.t1.timestamp, category, method, metrics, band)
-            )
+            results.append(SampleResult(triplet.t1.timestamp, category, method, metrics, band))
     return results
 
 
@@ -242,9 +280,15 @@ def _summarise(results: Sequence[SampleResult]) -> dict[str, dict[str, float]]:
 def aggregate(results: Sequence[SampleResult]) -> dict[str, Any]:
     """Mean of every metric, overall and per event category."""
     if not results:
-        return {"n_samples": 0, "methods": [], "counts": category_counts([]),
-                "overall": {}, "by_category": {}, "by_cooling": {},
-                "cooling_counts": {}}
+        return {
+            "n_samples": 0,
+            "methods": [],
+            "counts": category_counts([]),
+            "overall": {},
+            "by_category": {},
+            "by_cooling": {},
+            "cooling_counts": {},
+        }
 
     per_timestamp: dict[datetime, EventCategory] = {r.timestamp: r.category for r in results}
     by_category: dict[str, dict[str, dict[str, float]]] = {}
@@ -294,9 +338,7 @@ def _sanitise(node: Any) -> Any:
 VERDICT_METRICS = ("psnr", "ssim", "mse", "fsim")
 
 
-def head_to_head(
-    summary: dict[str, Any], *, metric: str = "psnr"
-) -> dict[str, Any]:
+def head_to_head(summary: dict[str, Any], *, metric: str = "psnr") -> dict[str, Any]:
     """Model vs Farneback per event category, decided rather than left implicit.
 
     The project's premise is that classical optical flow fails specifically on fast,
@@ -345,7 +387,7 @@ def write_report(
     """Write the comparison report as browser-safe JSON and return it."""
     report: dict[str, Any] = {
         "run_id": run_id,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "config": config_summary,
         "notes": notes,
         "metric_keys": list(METRIC_KEYS),
@@ -358,7 +400,7 @@ def write_report(
         ),
         "samples": [
             {
-                "timestamp": r.timestamp.astimezone(timezone.utc).isoformat(),
+                "timestamp": r.timestamp.astimezone(UTC).isoformat(),
                 "category": r.category.value,
                 "method": r.method,
                 "metrics": {k: _clean(v) for k, v in r.metrics.items()},

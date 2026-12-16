@@ -7,8 +7,9 @@ disk. These tests pin the fields that make the difference visible.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
+from sattsr.eval.events import EventCategory
 from sattsr.eval.report import (
     METRIC_DEFINITIONS,
     METRIC_KEYS,
@@ -16,14 +17,18 @@ from sattsr.eval.report import (
     SampleResult,
     write_report,
 )
-from sattsr.eval.events import EventCategory
 
 
 def _results():
-    stamp = datetime(2025, 4, 1, tzinfo=timezone.utc)
+    stamp = datetime(2025, 4, 1, tzinfo=UTC)
     return [
-        SampleResult(stamp, EventCategory.STRATIFORM, method,
-                     {"psnr": value, "rmse": 1.5, "mae": 1.1}, CoolingBand.STEADY)
+        SampleResult(
+            stamp,
+            EventCategory.STRATIFORM,
+            method,
+            {"psnr": value, "rmse": 1.5, "mae": 1.1},
+            CoolingBand.STEADY,
+        )
         for method, value in (("model", 40.5), ("farneback", 40.0), ("linear", 35.0))
     ]
 
@@ -44,7 +49,9 @@ def test_psnr_definition_names_its_data_range():
 def test_the_report_carries_the_definitions_and_the_provenance(tmp_path):
     out = tmp_path / "run" / "report.json"
     report = write_report(
-        out, _results(), run_id="run",
+        out,
+        _results(),
+        run_id="run",
         config_summary={"sensor": "goes19", "provenance": {"split": "test"}},
     )
     assert report["metric_definitions"] == METRIC_DEFINITIONS

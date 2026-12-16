@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +11,7 @@ from sattsr.data.prune import prune_verified_raw, subsample_index
 
 
 def _refs(tmp_path: Path, n: int = 6) -> list[FrameRef]:
-    t0 = datetime(2026, 9, 4, tzinfo=timezone.utc)
+    t0 = datetime(2026, 9, 4, tzinfo=UTC)
     raw = tmp_path / "raw"
     raw.mkdir(parents=True, exist_ok=True)
     refs = []
@@ -58,7 +58,7 @@ def test_dry_run_is_the_default_and_deletes_nothing(tmp_path):
 
 def test_deletion_removes_only_verified_files(tmp_path):
     refs = _refs(tmp_path, 4)
-    cache_root = _cache(tmp_path, refs, [0, 2])         # only two are cached
+    cache_root = _cache(tmp_path, refs, [0, 2])  # only two are cached
     removed, skipped = prune_verified_raw(refs, cache_root, dry_run=False)
 
     assert {p.name for p in removed} == {"f0.nc", "f2.nc"}

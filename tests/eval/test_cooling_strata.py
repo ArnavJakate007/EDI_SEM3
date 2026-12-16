@@ -12,6 +12,8 @@ weak growth and 8 K/15 min as vigorous, i.e. 0.27 and 0.53 K/min.
 
 from __future__ import annotations
 
+from datetime import UTC
+
 import numpy as np
 import pytest
 
@@ -46,8 +48,8 @@ def test_a_static_scene_has_no_cooling():
 def test_bands_follow_the_convective_initiation_literature():
     """4 K/15 min = weak, 8 K/15 min = vigorous, per Mecikalski & Bedka."""
     assert cooling_band(0.01) is CoolingBand.STEADY
-    assert cooling_band(0.35) is CoolingBand.GROWING      # between 0.27 and 0.53
-    assert cooling_band(0.80) is CoolingBand.VIGOROUS     # beyond 8 K/15 min
+    assert cooling_band(0.35) is CoolingBand.GROWING  # between 0.27 and 0.53
+    assert cooling_band(0.80) is CoolingBand.VIGOROUS  # beyond 8 K/15 min
     assert cooling_band(-0.40) is CoolingBand.DECAYING
 
 
@@ -71,21 +73,23 @@ def test_zero_interval_does_not_divide_by_zero():
 
 def test_aggregate_reports_metrics_per_cooling_band():
     """The band must reach the report, or it is a function nobody calls."""
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from sattsr.eval.events import EventCategory
     from sattsr.eval.report import SampleResult, aggregate
 
-    t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    t0 = datetime(2026, 1, 1, tzinfo=UTC)
     results = [
-        SampleResult(t0, EventCategory.CONVECTIVE, "model", {"psnr": 38.0},
-                     cooling=CoolingBand.VIGOROUS),
-        SampleResult(t0, EventCategory.CONVECTIVE, "farneback", {"psnr": 36.0},
-                     cooling=CoolingBand.VIGOROUS),
-        SampleResult(t0, EventCategory.CLEAR, "model", {"psnr": 44.0},
-                     cooling=CoolingBand.STEADY),
-        SampleResult(t0, EventCategory.CLEAR, "farneback", {"psnr": 44.5},
-                     cooling=CoolingBand.STEADY),
+        SampleResult(
+            t0, EventCategory.CONVECTIVE, "model", {"psnr": 38.0}, cooling=CoolingBand.VIGOROUS
+        ),
+        SampleResult(
+            t0, EventCategory.CONVECTIVE, "farneback", {"psnr": 36.0}, cooling=CoolingBand.VIGOROUS
+        ),
+        SampleResult(t0, EventCategory.CLEAR, "model", {"psnr": 44.0}, cooling=CoolingBand.STEADY),
+        SampleResult(
+            t0, EventCategory.CLEAR, "farneback", {"psnr": 44.5}, cooling=CoolingBand.STEADY
+        ),
     ]
     out = aggregate(results)
     assert "by_cooling" in out

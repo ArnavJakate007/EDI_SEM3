@@ -19,7 +19,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sattsr.data.splits import assign_blocks
@@ -33,10 +33,12 @@ FETCHED_PHASES = (1, 2, 3)
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--out", type=Path, default=OUT,
-                    help="Where to write the frozen day manifest.")
-    ap.add_argument("--force", action="store_true",
-                    help="Overwrite an existing manifest. Never used once anything is scored.")
+    ap.add_argument("--out", type=Path, default=OUT, help="Where to write the frozen day manifest.")
+    ap.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite an existing manifest. Never used once anything is scored.",
+    )
     args = ap.parse_args()
     if args.out.exists() and not args.force:
         print(f"{args.out} exists and is frozen; refusing to overwrite")
@@ -44,21 +46,18 @@ def main() -> int:
 
     plan_bytes = PLAN.read_bytes()
     plan = json.loads(plan_bytes)
-    days = sorted(
-        d
-        for p in plan["phases"] if p["phase"] in FETCHED_PHASES
-        for d in p["days"]
-    )
+    days = sorted(d for p in plan["phases"] if p["phase"] in FETCHED_PHASES for d in p["days"])
 
-    assignment = assign_blocks(days, val_fraction=0.2, test_fraction=0.2, seed=1337,
-                               order="quota")
-    split = {name: sorted(d for d, s in assignment.items() if s == name)
-             for name in ("train", "val", "test")}
+    assignment = assign_blocks(days, val_fraction=0.2, test_fraction=0.2, seed=1337, order="quota")
+    split = {
+        name: sorted(d for d, s in assignment.items() if s == name)
+        for name in ("train", "val", "test")
+    }
 
     manifest = {
-        "created": datetime.now(timezone.utc).isoformat(),
+        "created": datetime.now(UTC).isoformat(),
         "rule": "quota over the 20 fetched+verified days (phases 1-2), "
-                "val 0.2 test 0.2 seed 1337, frozen before any day is scored",
+        "val 0.2 test 0.2 seed 1337, frozen before any day is scored",
         "plan_sha256": hashlib.sha256(plan_bytes).hexdigest(),
         "fetched_phases": list(FETCHED_PHASES),
         "test": split["test"],

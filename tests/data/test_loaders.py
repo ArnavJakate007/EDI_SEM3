@@ -5,7 +5,7 @@ Builds a tiny synthetic cache tree; no real satellite data is required.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -24,8 +24,8 @@ from sattsr.data.loaders import (
 )
 from sattsr.data.triplets import Triplet
 
-T0 = datetime(2026, 2, 10, 0, 0, tzinfo=timezone.utc)
-FRAME = 48          # cached frame edge length
+T0 = datetime(2026, 2, 10, 0, 0, tzinfo=UTC)
+FRAME = 48  # cached frame edge length
 TILE = 32
 
 
@@ -56,8 +56,10 @@ def write_sensor_config(
                     "cadence_minutes": cadence,
                     "tolerance_minutes": tolerance,
                     "grid": {
-                        "lat_min": 0.0, "lat_max": 10.0,
-                        "lon_min": 70.0, "lon_max": 80.0,
+                        "lat_min": 0.0,
+                        "lat_max": 10.0,
+                        "lon_min": 70.0,
+                        "lon_max": 80.0,
                         "resolution_deg": 1.0,
                     },
                 }
@@ -77,17 +79,25 @@ def plan(tmp_path):
     write_cache(caches / "himawari", "himawari8", T0, n=20, step_minutes=10)
     # Staggered and rapid-scan deliberately live on DIFFERENT days, so the default
     # fixture is leak-free and individual tests can introduce a leak on purpose.
-    write_cache(caches / "insat_staggered", "insat3dr",
-                T0 + timedelta(days=1), n=16, step_minutes=15)
-    write_cache(caches / "insat_rapidscan", "insat3dr",
-                T0 + timedelta(days=5), n=16, step_minutes=4)
+    write_cache(
+        caches / "insat_staggered", "insat3dr", T0 + timedelta(days=1), n=16, step_minutes=15
+    )
+    write_cache(
+        caches / "insat_rapidscan", "insat3dr", T0 + timedelta(days=5), n=16, step_minutes=4
+    )
 
     write_sensor_config(configs / "goes19.yaml", "goes19", caches / "goes19", 10.0)
     write_sensor_config(configs / "himawari.yaml", "himawari8", caches / "himawari", 10.0)
-    write_sensor_config(configs / "insat_staggered.yaml", "insat3dr",
-                        caches / "insat_staggered", 15.0, tolerance=3.0)
-    write_sensor_config(configs / "insat_rapidscan.yaml", "insat3dr",
-                        caches / "insat_rapidscan", 4.0, tolerance=1.0)
+    write_sensor_config(
+        configs / "insat_staggered.yaml",
+        "insat3dr",
+        caches / "insat_staggered",
+        15.0,
+        tolerance=3.0,
+    )
+    write_sensor_config(
+        configs / "insat_rapidscan.yaml", "insat3dr", caches / "insat_rapidscan", 4.0, tolerance=1.0
+    )
 
     train_yaml = tmp_path / "train.yaml"
     train_yaml.write_text(
@@ -99,8 +109,11 @@ def plan(tmp_path):
                     "rapid_scan_eval": ["configs/insat_rapidscan.yaml"],
                 },
                 "loader": {
-                    "batch_size": 4, "num_workers": 0, "tile_size": TILE,
-                    "val_fraction": 0.25, "min_valid_fraction": 0.0,
+                    "batch_size": 4,
+                    "num_workers": 0,
+                    "tile_size": TILE,
+                    "val_fraction": 0.25,
+                    "min_valid_fraction": 0.0,
                     "rapid_scan_guard_minutes": 30.0,
                 },
             }
@@ -186,7 +199,7 @@ def test_guard_rejects_near_duplicate_scenes():
     rapid = [_triplet(T0 + timedelta(minutes=2), i, 4) for i in range(4)]
 
     assert not (frame_times(finetune) & frame_times(rapid)), "fixture must not collide exactly"
-    assert_no_split_overlap(finetune, rapid, guard_minutes=0.0)      # exact-only: passes
+    assert_no_split_overlap(finetune, rapid, guard_minutes=0.0)  # exact-only: passes
     with pytest.raises(AssertionError, match="near-duplicate"):
         assert_no_split_overlap(finetune, rapid, guard_minutes=30.0)
 
@@ -204,10 +217,18 @@ def test_build_dataloaders_enforces_the_holdout(plan, monkeypatch):
 
 def test_collate_keeps_sensor_tags_as_a_list_not_a_tensor():
     batch = [
-        {"i0": torch.zeros(1, 4, 4), "t": torch.tensor(0.5),
-         "sensor": "goes19", "scan_mode": "full_disk"},
-        {"i0": torch.ones(1, 4, 4), "t": torch.tensor(0.5),
-         "sensor": "himawari8", "scan_mode": "full_disk"},
+        {
+            "i0": torch.zeros(1, 4, 4),
+            "t": torch.tensor(0.5),
+            "sensor": "goes19",
+            "scan_mode": "full_disk",
+        },
+        {
+            "i0": torch.ones(1, 4, 4),
+            "t": torch.tensor(0.5),
+            "sensor": "himawari8",
+            "scan_mode": "full_disk",
+        },
     ]
     out = mixed_sensor_collate(batch)
 

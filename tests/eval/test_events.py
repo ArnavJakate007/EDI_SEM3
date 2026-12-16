@@ -21,14 +21,14 @@ def test_warm_scene_is_clear():
 
 def test_uniform_cool_cloud_deck_is_stratiform():
     deck = _warm()
-    deck[:, :] = 255.0                       # cloudy but nowhere near deep convection
+    deck[:, :] = 255.0  # cloudy but nowhere near deep convection
     assert classify_event(_stack(deck, np.roll(deck, 2, axis=1))) == EventCategory.STRATIFORM
 
 
 def test_small_very_cold_core_is_convective():
     scene = _warm()
     scene[:, :] = 260.0
-    scene[40:52, 40:52] = 205.0              # ~1.5% of the scene below 220 K
+    scene[40:52, 40:52] = 205.0  # ~1.5% of the scene below 220 K
     assert classify_event(_stack(scene, np.roll(scene, 2, axis=1))) == EventCategory.CONVECTIVE
 
 
@@ -43,8 +43,9 @@ def test_large_rotating_cold_shield_is_cyclonic():
     cy = cx = size / 2.0
     sy = np.cos(angle) * (yy - cy) - np.sin(angle) * (xx - cx) + cy
     sx = np.sin(angle) * (yy - cy) + np.cos(angle) * (xx - cx) + cx
-    rotated = scene[np.clip(sy.round().astype(int), 0, size - 1),
-                    np.clip(sx.round().astype(int), 0, size - 1)]
+    rotated = scene[
+        np.clip(sy.round().astype(int), 0, size - 1), np.clip(sx.round().astype(int), 0, size - 1)
+    ]
 
     assert classify_event(_stack(scene, rotated)) == EventCategory.CYCLONIC
 
@@ -57,7 +58,7 @@ def test_all_nan_scene_is_clear_not_a_crash():
 def test_thresholds_are_configurable():
     scene = _warm()
     scene[:, :] = 255.0
-    strict = EventThresholds(cloud_bt_k=250.0)     # 255 K no longer counts as cloud
+    strict = EventThresholds(cloud_bt_k=250.0)  # 255 K no longer counts as cloud
     assert classify_event(_stack(scene, scene), thresholds=strict) == EventCategory.CLEAR
 
 
@@ -71,6 +72,5 @@ def test_category_values_match_the_spec_spelling():
 
 
 def test_category_counts_zero_fills_every_category():
-    counts = category_counts([EventCategory.CLEAR, EventCategory.CLEAR,
-                              EventCategory.CONVECTIVE])
+    counts = category_counts([EventCategory.CLEAR, EventCategory.CLEAR, EventCategory.CONVECTIVE])
     assert counts == {"clear": 2, "stratiform": 0, "convective": 1, "cyclonic": 0}

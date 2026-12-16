@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -31,7 +31,7 @@ class Goes19Reader(BaseReader):
         s = m.group("stamp")
         year, doy = int(s[0:4]), int(s[4:7])
         hh, mm, ss = int(s[7:9]), int(s[9:11]), int(s[11:13])
-        base = datetime(year, 1, 1, tzinfo=timezone.utc)
+        base = datetime(year, 1, 1, tzinfo=UTC)
         return base + timedelta(days=doy - 1, hours=hh, minutes=mm, seconds=ss)
 
     def read(self, path: Path, grid: TargetGrid) -> Frame:

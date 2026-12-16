@@ -215,7 +215,10 @@ def assert_no_split_overlap(
                     )
     log.info(
         "split guard ok: %s (%d frames) and %s (%d frames) are disjoint",
-        labels[0], len(a), labels[1], len(b),
+        labels[0],
+        len(a),
+        labels[1],
+        len(b),
     )
 
 
@@ -272,7 +275,11 @@ def triplets_for(source: SplitSource) -> list[Triplet]:
     triplets = build_triplets(refs, step=source.cadence, tolerance=source.tolerance)
     log.info(
         "%s [%s/%s]: %d cached frame(s) -> %d triplet(s)",
-        source.split, source.sensor, source.scan_mode, len(refs), len(triplets),
+        source.split,
+        source.sensor,
+        source.scan_mode,
+        len(refs),
+        len(triplets),
     )
     return triplets
 
@@ -312,13 +319,16 @@ def _loader(
                 labels, loader_cfg.batch_size, seed=loader_cfg.seed
             )
             loader = DataLoader(dataset, batch_sampler=sampler, **common)
-            loader.batch_sampler_ref = sampler      # type: ignore[attr-defined]
+            loader.batch_sampler_ref = sampler  # type: ignore[attr-defined]
             return loader
         log.info("only one sensor present; balanced sampling would be a no-op")
 
     return DataLoader(
-        dataset, batch_size=loader_cfg.batch_size, shuffle=shuffle,
-        drop_last=False, **common,
+        dataset,
+        batch_size=loader_cfg.batch_size,
+        shuffle=shuffle,
+        drop_last=False,
+        **common,
     )
 
 
@@ -354,7 +364,9 @@ def build_dataloaders(
             train_part, val_part = time_based_split(triplets, loader_cfg.val_fraction)
             log.info(
                 "  %s: %d train / %d val triplet(s) (chronological holdout)",
-                source.sensor, len(train_part), len(val_part),
+                source.sensor,
+                len(train_part),
+                len(val_part),
             )
             if train_part:
                 pretrain_train.append((train_part, source))
@@ -374,24 +386,26 @@ def build_dataloaders(
 
     loaders: dict[str, DataLoader] = {}
 
-    def add(name: str, parts: list[tuple[list[Triplet], SplitSource]], *, augment: bool,
-            shuffle: bool, balance: bool = False) -> None:
+    def add(
+        name: str,
+        parts: list[tuple[list[Triplet], SplitSource]],
+        *,
+        augment: bool,
+        shuffle: bool,
+        balance: bool = False,
+    ) -> None:
         datasets = [_make_dataset(t, s, loader_cfg, augment=augment) for t, s in parts]
         if not datasets:
             log.warning("split %r is empty; no loader built for it", name)
             return
-        combined: Dataset = (
-            datasets[0] if len(datasets) == 1 else EpochAwareConcatDataset(datasets)
-        )
+        combined: Dataset = datasets[0] if len(datasets) == 1 else EpochAwareConcatDataset(datasets)
         loader = _loader(combined, loader_cfg, shuffle=shuffle, balance=balance)
-        loader.renorm_registry = renorm_registry        # type: ignore[attr-defined]
+        loader.renorm_registry = renorm_registry  # type: ignore[attr-defined]
         loaders[name] = loader
 
-    add("train", pretrain_train, augment=True, shuffle=True,
-        balance=loader_cfg.balance_sensors)
+    add("train", pretrain_train, augment=True, shuffle=True, balance=loader_cfg.balance_sensors)
     add("val", pretrain_val, augment=False, shuffle=False)
-    add("finetune", finetune, augment=True, shuffle=True,
-        balance=loader_cfg.balance_sensors)
+    add("finetune", finetune, augment=True, shuffle=True, balance=loader_cfg.balance_sensors)
     add("insat_rapid_scan_eval", rapid, augment=False, shuffle=False)
 
     log.info(

@@ -8,7 +8,7 @@ motion in the opposite direction.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -24,7 +24,7 @@ NORM = NormalizationConfig(bt_min=180.0, bt_max=330.0)
 
 def _drifting_triplets(tmp_path: Path, shift: int = 3, size: int = 96):
     """A textured field translating steadily to the right, frame to frame."""
-    t0 = datetime(2026, 9, 4, 0, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 9, 4, 0, 0, tzinfo=UTC)
     rng = np.random.default_rng(0)
     field = rng.random((size, size * 3)).astype(np.float32)
     field = np.cumsum(field - 0.5, axis=1) * 0.4 + 260.0

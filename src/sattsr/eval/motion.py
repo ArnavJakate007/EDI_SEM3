@@ -140,9 +140,7 @@ def motion_suite(
 ) -> dict[str, float]:
     """Every cloud-motion metric in one call."""
     result = {
-        "displacement_error": motion_displacement_error(
-            i0, pred_mid, gt_mid, data_range=data_range
-        )
+        "displacement_error": motion_displacement_error(i0, pred_mid, gt_mid, data_range=data_range)
     }
     result.update(cold_cloud_scores(pred_mid, gt_mid, threshold_k=threshold_k))
     return result

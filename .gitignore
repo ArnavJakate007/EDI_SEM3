@@ -66,3 +66,56 @@ experiments/*.log
 
 # Stray root-level package-lock.json (real lock lives in web/frontend/).
 /package-lock.json
+
+# ── OS / editor ──────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.Spotlight-V100
+.Trashes
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.iml
+
+# ── Python misc ───────────────────────────────────────────────────────────────
+*.pyo
+*.pyd
+*.so
+*.dll
+dist/
+build/
+*.whl
+pip-wheel-metadata/
+.mypy_cache/
+.pytype/
+*.log
+
+# ── Jupyter ───────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── Node / frontend ───────────────────────────────────────────────────────────
+web/frontend/dist/
+web/frontend/.cache/
+web/frontend/coverage/
+
+# ── Environment / secrets ─────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+config.json
+
+# ── Coverage / test artifacts ─────────────────────────────────────────────────
+.coverage
+coverage.xml
+htmlcov/
+*.lcov
+
+# ── Temporary / scratch ───────────────────────────────────────────────────────
+*.tmp
+*.bak
+*.orig

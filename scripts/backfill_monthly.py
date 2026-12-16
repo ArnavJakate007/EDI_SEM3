@@ -112,10 +112,9 @@ def day_window_cached(
     day_dir = cache_root / day.strftime("%Y%m%d")
     if not day_dir.is_dir():
         return False
-    expected = (hi - lo + 1) * 6            # 10-minute cadence
+    expected = (hi - lo + 1) * 6  # 10-minute cadence
     have = sum(
-        1 for f in day_dir.glob("*.npy")
-        if f.stem[:2].isdigit() and lo <= int(f.stem[:2]) <= hi
+        1 for f in day_dir.glob("*.npy") if f.stem[:2].isdigit() and lo <= int(f.stem[:2]) <= hi
     )
     return have >= expected * min_fraction
 
@@ -156,8 +155,14 @@ def run(cmd: list[str], *, label: str) -> tuple[int, str]:
 
 
 def download_month(
-    sensor: str, year: int, month: int, days: list[int], hours_per_day: int, jobs: int,
-    *, cache_root: Path | None = None,
+    sensor: str,
+    year: int,
+    month: int,
+    days: list[int],
+    hours_per_day: int,
+    jobs: int,
+    *,
+    cache_root: Path | None = None,
 ) -> int:
     """Fetch this month's chosen days, each on its own rotating hour window.
 
@@ -175,14 +180,33 @@ def download_month(
             skipped += 1
             continue
         if sensor == "goes19":
-            cmd = [sys.executable, "scripts/download_goes19.py",
-                   "--start", d.isoformat(), "--end", d.isoformat(),
-                   "--hours", f"{lo}-{hi}", "--jobs", str(jobs)]
+            cmd = [
+                sys.executable,
+                "scripts/download_goes19.py",
+                "--start",
+                d.isoformat(),
+                "--end",
+                d.isoformat(),
+                "--hours",
+                f"{lo}-{hi}",
+                "--jobs",
+                str(jobs),
+            ]
         else:
-            cmd = [sys.executable, "scripts/download_himawari8.py",
-                   "--start", d.isoformat(), "--end", d.isoformat(),
-                   "--hours", f"{lo}-{hi}", "--jobs", str(jobs),
-                   "--out-dir", "data/raw/himawari"]
+            cmd = [
+                sys.executable,
+                "scripts/download_himawari8.py",
+                "--start",
+                d.isoformat(),
+                "--end",
+                d.isoformat(),
+                "--hours",
+                f"{lo}-{hi}",
+                "--jobs",
+                str(jobs),
+                "--out-dir",
+                "data/raw/himawari",
+            ]
         _, out = run(cmd, label=f"download {sensor} {d} {lo:02d}-{hi:02d}z")
         for line in out.splitlines():
             if "TOTAL" in line or "ERROR" in line:
@@ -193,12 +217,31 @@ def download_month(
 def process_month(sensor: str, config: Path, workers: int) -> str:
     """Manifest, then preprocess with raw deletion."""
     raw_root = Path(load_config(config).data.raw_root)
-    run([sys.executable, "scripts/build_manifest.py", "--sensor", sensor,
-         "--raw-root", str(raw_root)], label=f"manifest {sensor}")
+    run(
+        [
+            sys.executable,
+            "scripts/build_manifest.py",
+            "--sensor",
+            sensor,
+            "--raw-root",
+            str(raw_root),
+        ],
+        label=f"manifest {sensor}",
+    )
     _, out = run(
-        [sys.executable, "scripts/preprocess.py", "--sensor", sensor,
-         "--config", str(config), "--workers", str(workers),
-         "--renorm", "off", "--delete-raw-after-cache"],
+        [
+            sys.executable,
+            "scripts/preprocess.py",
+            "--sensor",
+            sensor,
+            "--config",
+            str(config),
+            "--workers",
+            str(workers),
+            "--renorm",
+            "off",
+            "--delete-raw-after-cache",
+        ],
         label=f"preprocess {sensor}",
     )
     for line in out.splitlines():
@@ -212,30 +255,50 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "--sensors", default="goes19,himawari8",
+        "--sensors",
+        default="goes19,himawari8",
         help="Comma-separated sensors to backfill. INSAT-3DR is deliberately not "
-             "supported here: it has no automated download path.",
+        "supported here: it has no automated download path.",
     )
-    parser.add_argument("--year", type=int, default=None,
-                        help="Backfill all 12 months of this year.")
-    parser.add_argument("--months", default=None,
-                        help="Explicit months as YYYY-MM,YYYY-MM (overrides --year). "
-                             "Needed for Himawari, whose archive has real gaps.")
-    parser.add_argument("--days-per-month", type=int, default=3,
-                        help="Days sampled per month (default 3). Each gets a "
-                             "different 8-hour window so the month tiles 24 hours.")
-    parser.add_argument("--hours-per-day", type=int, default=8,
-                        help="Hours fetched per sampled day (default 8).")
-    parser.add_argument("--jobs", type=int, default=8,
-                        help="Concurrent download threads (default 8). The link "
-                             "saturates near 8; more only adds contention.")
-    parser.add_argument("--workers", type=int, default=6,
-                        help="Preprocessing worker processes (default 6).")
-    parser.add_argument("--min-free-gb", type=float, default=20.0,
-                        help="Refuse to start a month unless this much space is free "
-                             "BEYOND that month's expected download (default 20).")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="Print the plan and disk projection, fetch nothing.")
+    parser.add_argument(
+        "--year", type=int, default=None, help="Backfill all 12 months of this year."
+    )
+    parser.add_argument(
+        "--months",
+        default=None,
+        help="Explicit months as YYYY-MM,YYYY-MM (overrides --year). "
+        "Needed for Himawari, whose archive has real gaps.",
+    )
+    parser.add_argument(
+        "--days-per-month",
+        type=int,
+        default=3,
+        help="Days sampled per month (default 3). Each gets a "
+        "different 8-hour window so the month tiles 24 hours.",
+    )
+    parser.add_argument(
+        "--hours-per-day", type=int, default=8, help="Hours fetched per sampled day (default 8)."
+    )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=8,
+        help="Concurrent download threads (default 8). The link "
+        "saturates near 8; more only adds contention.",
+    )
+    parser.add_argument(
+        "--workers", type=int, default=6, help="Preprocessing worker processes (default 6)."
+    )
+    parser.add_argument(
+        "--min-free-gb",
+        type=float,
+        default=20.0,
+        help="Refuse to start a month unless this much space is free "
+        "BEYOND that month's expected download (default 20).",
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Print the plan and disk projection, fetch nothing."
+    )
     return parser.parse_args(argv)
 
 
@@ -246,18 +309,23 @@ def main(argv: list[str] | None = None) -> int:
     sensors = [s.strip() for s in args.sensors.split(",") if s.strip()]
     unknown = [s for s in sensors if s not in SENSOR_CONFIG]
     if unknown:
-        log.error("unsupported sensor(s) %s; this tool covers %s only",
-                  unknown, sorted(SENSOR_CONFIG))
+        log.error(
+            "unsupported sensor(s) %s; this tool covers %s only", unknown, sorted(SENSOR_CONFIG)
+        )
         return 2
 
     months = parse_months(args.months, args.year)
-    frames_per_day = args.hours_per_day * 6          # 10-minute cadence
+    frames_per_day = args.hours_per_day * 6  # 10-minute cadence
     results: list[MonthResult] = []
     start_free = free_gb(REPO_ROOT)
-    log.info("starting: %.1f GB free | %d month(s) x %d sensor(s) | "
-             "%d day(s)/month x %d h/day",
-             start_free, len(months), len(sensors),
-             args.days_per_month, args.hours_per_day)
+    log.info(
+        "starting: %.1f GB free | %d month(s) x %d sensor(s) | %d day(s)/month x %d h/day",
+        start_free,
+        len(months),
+        len(sensors),
+        args.days_per_month,
+        args.hours_per_day,
+    )
 
     for year, month in months:
         for sensor in sensors:
@@ -272,16 +340,22 @@ def main(argv: list[str] | None = None) -> int:
             result = MonthResult(sensor, year, month, free_gb_after=available)
 
             log.info("")
-            log.info("=== %04d-%02d %s | days %s | expect ~%.1f GB raw | %.1f GB free ===",
-                     year, month, sensor, days, expected_gb, available)
+            log.info(
+                "=== %04d-%02d %s | days %s | expect ~%.1f GB raw | %.1f GB free ===",
+                year,
+                month,
+                sensor,
+                days,
+                expected_gb,
+                available,
+            )
 
             if available < expected_gb + args.min_free_gb:
                 result.skipped = (
                     f"only {available:.1f} GB free; need {expected_gb:.1f} GB "
                     f"+ {args.min_free_gb:.1f} GB margin"
                 )
-                log.error("STOPPING before %04d-%02d %s: %s", year, month, sensor,
-                          result.skipped)
+                log.error("STOPPING before %04d-%02d %s: %s", year, month, sensor, result.skipped)
                 results.append(result)
                 report(results, start_free)
                 return 1
@@ -295,7 +369,12 @@ def main(argv: list[str] | None = None) -> int:
             before_cache = len(list(cache_root.rglob("*.npy")))
 
             n_skipped = download_month(
-                sensor, year, month, days, args.hours_per_day, args.jobs,
+                sensor,
+                year,
+                month,
+                days,
+                args.hours_per_day,
+                args.jobs,
                 cache_root=cache_root,
             )
             if n_skipped:
@@ -321,8 +400,14 @@ def main(argv: list[str] | None = None) -> int:
             log.info(
                 "--- %04d-%02d %s: +%.2f GB raw -> %d frames cached, %.2f GB reclaimed, "
                 "%.2f GB raw left, %.1f GB free",
-                year, month, sensor, result.downloaded_gb, result.frames_cached,
-                result.deleted_gb, result.raw_left_gb, result.free_gb_after,
+                year,
+                month,
+                sensor,
+                result.downloaded_gb,
+                result.frames_cached,
+                result.deleted_gb,
+                result.raw_left_gb,
+                result.free_gb_after,
             )
             for note in result.notes:
                 log.warning("    %s", note)
@@ -339,24 +424,30 @@ def report(results: list[MonthResult], start_free: float) -> None:
     print("\n" + "=" * 98)
     print("PER-MONTH BACKFILL LOG")
     print("=" * 98)
-    print(f"{'month':<9}{'sensor':<12}{'raw DL GB':>10}{'cached':>8}"
-          f"{'freed GB':>10}{'raw left':>10}{'free GB':>10}  note")
+    print(
+        f"{'month':<9}{'sensor':<12}{'raw DL GB':>10}{'cached':>8}"
+        f"{'freed GB':>10}{'raw left':>10}{'free GB':>10}  note"
+    )
     print("-" * 98)
     tot_dl = tot_freed = 0.0
     tot_frames = 0
     for r in results:
         note = r.skipped or "; ".join(r.notes)
-        print(f"{r.year:04d}-{r.month:02d} {r.sensor:<12}{r.downloaded_gb:>10.2f}"
-              f"{r.frames_cached:>8}{r.deleted_gb:>10.2f}{r.raw_left_gb:>10.2f}"
-              f"{r.free_gb_after:>10.1f}  {note}")
+        print(
+            f"{r.year:04d}-{r.month:02d} {r.sensor:<12}{r.downloaded_gb:>10.2f}"
+            f"{r.frames_cached:>8}{r.deleted_gb:>10.2f}{r.raw_left_gb:>10.2f}"
+            f"{r.free_gb_after:>10.1f}  {note}"
+        )
         tot_dl += r.downloaded_gb
         tot_frames += r.frames_cached
         tot_freed += r.deleted_gb
     print("-" * 98)
     print(f"{'TOTAL':<21}{tot_dl:>10.2f}{tot_frames:>8}{tot_freed:>10.2f}")
-    print(f"\nfree space: {start_free:.1f} GB at start -> "
-          f"{results[-1].free_gb_after:.1f} GB now "
-          f"(net {results[-1].free_gb_after - start_free:+.1f} GB)")
+    print(
+        f"\nfree space: {start_free:.1f} GB at start -> "
+        f"{results[-1].free_gb_after:.1f} GB now "
+        f"(net {results[-1].free_gb_after - start_free:+.1f} GB)"
+    )
 
 
 if __name__ == "__main__":

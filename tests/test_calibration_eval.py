@@ -9,7 +9,7 @@ must come back out as that sigma, in kelvin, after the real inference path.
 from __future__ import annotations
 
 import importlib.util
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -64,7 +64,10 @@ def test_the_band_edges_are_the_pre_registered_ones():
 
 def test_replication_needs_two_of_three_seeds():
     m = _mod()
-    good, bad = {"z_spread": 1.0, "calibration_error": 0.1}, {"z_spread": 1.4, "calibration_error": 0.5}
+    good, bad = (
+        {"z_spread": 1.0, "calibration_error": 0.1},
+        {"z_spread": 1.4, "calibration_error": 0.5},
+    )
     assert m.replicates([good, good, bad])
     assert not m.replicates([good, bad, bad])
 
@@ -89,7 +92,7 @@ class _Spy:
 
 
 def _triplet(tmp_path: Path, *, hole: bool = False) -> Triplet:
-    base = datetime(2025, 5, 1, 12, 0, tzinfo=timezone.utc)
+    base = datetime(2025, 5, 1, 12, 0, tzinfo=UTC)
     refs = []
     for i, ts in enumerate(base + timedelta(minutes=10 * k) for k in range(3)):
         a = np.full((64, 64), 250.0 + i, np.float32)
@@ -106,8 +109,13 @@ def test_sigma_comes_back_in_kelvin_through_the_real_inference_path(tmp_path):
     factor anywhere would scale every calibration number."""
     m = _mod()
     sig, err, tru, cln, rows = m.collect(
-        _Spy(1.7), [_triplet(tmp_path)], device=torch.device("cpu"), norm=NORM,
-        tile_size=64, tile_overlap=0)
+        _Spy(1.7),
+        [_triplet(tmp_path)],
+        device=torch.device("cpu"),
+        norm=NORM,
+        tile_size=64,
+        tile_overlap=0,
+    )
     assert np.allclose(sig, 1.7, rtol=1e-4)
     assert sig.size == (64 // m.STRIDE) ** 2
 
@@ -115,8 +123,13 @@ def test_sigma_comes_back_in_kelvin_through_the_real_inference_path(tmp_path):
 def test_collect_subsamples_and_flags_degraded_inputs(tmp_path):
     m = _mod()
     sig, err, tru, cln, rows = m.collect(
-        _Spy(1.0), [_triplet(tmp_path, hole=True)], device=torch.device("cpu"), norm=NORM,
-        tile_size=64, tile_overlap=0)
+        _Spy(1.0),
+        [_triplet(tmp_path, hole=True)],
+        device=torch.device("cpu"),
+        norm=NORM,
+        tile_size=64,
+        tile_overlap=0,
+    )
     assert rows[0]["clean"] is False
     assert not cln.any()
     assert np.isfinite(err).all() and np.isfinite(sig).all()

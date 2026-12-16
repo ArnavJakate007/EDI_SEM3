@@ -28,7 +28,7 @@ import argparse
 import hashlib
 import json
 from collections import defaultdict
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from sattsr.data.splits import assign_blocks
@@ -44,10 +44,12 @@ SEED = 1337
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--out", type=Path, default=OUT,
-                    help="Where to write the frozen day manifest.")
-    ap.add_argument("--force", action="store_true",
-                    help="Overwrite an existing manifest. Never used once anything is scored.")
+    ap.add_argument("--out", type=Path, default=OUT, help="Where to write the frozen day manifest.")
+    ap.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite an existing manifest. Never used once anything is scored.",
+    )
     args = ap.parse_args()
     if args.out.exists() and not args.force:
         print(f"{args.out} exists and is frozen; refusing to overwrite")
@@ -57,17 +59,19 @@ def main() -> int:
     plan = json.loads(plan_bytes)
     days = sorted(
         date.fromisoformat(d)
-        for p in plan["phases"] if p["phase"] in FETCHED_PHASES
+        for p in plan["phases"]
+        if p["phase"] in FETCHED_PHASES
         for d in p["days"]
     )
 
     census = json.loads(CENSUS.read_text(encoding="utf-8"))
-    dominant_by_day = {date.fromisoformat(d): cat
-                        for d, cat in census["dominant_by_day"].items()}
+    dominant_by_day = {date.fromisoformat(d): cat for d, cat in census["dominant_by_day"].items()}
     missing = set(days) - set(dominant_by_day)
     if missing:
-        raise SystemExit(f"day(s) in the plan have no census entry (re-run "
-                          f"insat_category_census.py?): {sorted(missing)}")
+        raise SystemExit(
+            f"day(s) in the plan have no census entry (re-run "
+            f"insat_category_census.py?): {sorted(missing)}"
+        )
 
     by_category: dict[str, list[date]] = defaultdict(list)
     for d in days:
@@ -81,9 +85,13 @@ def main() -> int:
     category_splits: dict[str, dict[str, list[str]]] = {}
     for category in sorted(by_category):
         cat_days = sorted(by_category[category])
-        cat_assignment = assign_blocks(cat_days, val_fraction=VAL_FRACTION,
-                                        test_fraction=TEST_FRACTION, seed=SEED,
-                                        order="quota")
+        cat_assignment = assign_blocks(
+            cat_days,
+            val_fraction=VAL_FRACTION,
+            test_fraction=TEST_FRACTION,
+            seed=SEED,
+            order="quota",
+        )
         assignment.update(cat_assignment)
         category_splits[category] = {
             name: sorted(d.isoformat() for d, s in cat_assignment.items() if s == name)
@@ -95,17 +103,19 @@ def main() -> int:
     # it rather than assume it.
     assert set(assignment) == set(days), "category merge did not cover every day"
 
-    split = {name: sorted(d.isoformat() for d, s in assignment.items() if s == name)
-             for name in ("train", "val", "test")}
+    split = {
+        name: sorted(d.isoformat() for d, s in assignment.items() if s == name)
+        for name in ("train", "val", "test")
+    }
 
     manifest = {
-        "created": datetime.now(timezone.utc).isoformat(),
+        "created": datetime.now(UTC).isoformat(),
         "rule": "category-stratified quota draw: each dominant category "
-                "(per insat_category_census.json) is quota-split independently "
-                f"(val {VAL_FRACTION} test {TEST_FRACTION} seed {SEED}), then merged -- "
-                "every split gets its share of every category with enough days to "
-                "support one, rather than one archive-wide draw diluting rare "
-                "categories wherever they happen to land",
+        "(per insat_category_census.json) is quota-split independently "
+        f"(val {VAL_FRACTION} test {TEST_FRACTION} seed {SEED}), then merged -- "
+        "every split gets its share of every category with enough days to "
+        "support one, rather than one archive-wide draw diluting rare "
+        "categories wherever they happen to land",
         "supersedes": "experiments/manifests/insat_days_v3.json",
         "plan_sha256": hashlib.sha256(plan_bytes).hexdigest(),
         "fetched_phases": list(FETCHED_PHASES),

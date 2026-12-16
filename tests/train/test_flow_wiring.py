@@ -44,8 +44,12 @@ class _Batch(Dataset):
 
 def _model_and_loss():
     cfg = ModelConfig(
-        base_channels=16, scales=[4, 2, 1], use_raft_init=True,
-        flow_channels=32, flow_radius=2, flow_iters=2,
+        base_channels=16,
+        scales=[4, 2, 1],
+        use_raft_init=True,
+        flow_channels=32,
+        flow_radius=2,
+        flow_iters=2,
     )
     return build_model(cfg), CompositeLoss(LossConfig())
 

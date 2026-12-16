@@ -14,7 +14,7 @@ import uuid
 import zipfile
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 EXPORT_DIRNAME = "exports"
@@ -40,14 +40,19 @@ def frame_netcdf(run_dir: str | Path, index: int, out_path: str | Path) -> Path:
         out.parent.mkdir(parents=True, exist_ok=True)
         encoding = {
             name: {"zlib": True, "complevel": 4}
-            for name in ("brightness_temperature", "bt_variance") if name in single
+            for name in ("brightness_temperature", "bt_variance")
+            if name in single
         }
         single.to_netcdf(out, engine="netcdf4", encoding=encoding)
     return out
 
 
 def animated_webp(
-    png_paths: Sequence[str | Path], out_path: str | Path, *, fps: int = 6, labels: Sequence | None = None,
+    png_paths: Sequence[str | Path],
+    out_path: str | Path,
+    *,
+    fps: int = 6,
+    labels: Sequence | None = None,
 ) -> Path:
     """Combine frames into an animated WebP (royalty-free, unlike MP4/H.264).
 
@@ -71,8 +76,14 @@ def animated_webp(
             images.append(stamp_image(src, labels[i]) if labels is not None else src.convert("RGB"))
     try:
         images[0].save(
-            out, format="WEBP", save_all=True, append_images=images[1:],
-            duration=max(int(1000 / max(fps, 1)), 20), loop=0, quality=80, method=4,
+            out,
+            format="WEBP",
+            save_all=True,
+            append_images=images[1:],
+            duration=max(int(1000 / max(fps, 1)), 20),
+            loop=0,
+            quality=80,
+            method=4,
         )
     finally:
         for image in images:
@@ -91,11 +102,11 @@ class ExportJob:
     run_id: str
     fmt: str
     indices: list[int]
-    state: str = "queued"          # queued | running | done | failed
+    state: str = "queued"  # queued | running | done | failed
     done: int = 0
     path: Path | None = None
     error: str | None = None
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -177,7 +188,7 @@ def run_export(job: ExportJob, run_dir: str | Path) -> Path:
                 job.done += 1
         job.path = target
         job.state = "done"
-    except Exception as exc:                       # surfaced to the UI, not swallowed
+    except Exception as exc:  # surfaced to the UI, not swallowed
         job.state = "failed"
         job.error = f"{type(exc).__name__}: {exc}"
         target.unlink(missing_ok=True)

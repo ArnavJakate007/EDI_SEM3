@@ -43,15 +43,23 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess:
     started = time.time()
     done = subprocess.run(cmd, capture_output=True, text=True)
     tail = (done.stdout or done.stderr).strip().splitlines()[-1:] or [""]
-    print(f"    {'FAILED' if done.returncode else 'ok'} "
-          f"in {(time.time() - started) / 60:.1f} min: {tail[0][:140]}", flush=True)
+    print(
+        f"    {'FAILED' if done.returncode else 'ok'} "
+        f"in {(time.time() - started) / 60:.1f} min: {tail[0][:140]}",
+        flush=True,
+    )
     return done
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--seeds", type=int, nargs="+", default=[1337, 2024, 7],
-                    help="Seeds to replicate over; each sets both init and the split.")
+    ap.add_argument(
+        "--seeds",
+        type=int,
+        nargs="+",
+        default=[1337, 2024, 7],
+        help="Seeds to replicate over; each sets both init and the split.",
+    )
     args = ap.parse_args()
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
@@ -66,8 +74,18 @@ def main() -> int:
         )
 
         print("  fine-tune:", flush=True)
-        ft = run([sys.executable, "-m", "sattsr.cli", "finetune",
-                  "-c", str(cfg_path), "--checkpoint", str(START_CHECKPOINT)])
+        ft = run(
+            [
+                sys.executable,
+                "-m",
+                "sattsr.cli",
+                "finetune",
+                "-c",
+                str(cfg_path),
+                "--checkpoint",
+                str(START_CHECKPOINT),
+            ]
+        )
         entry = {"seed": seed, "config": str(cfg_path), "finetune_returncode": ft.returncode}
         if ft.returncode != 0:
             failed_seeds.append(seed)
@@ -77,17 +95,43 @@ def main() -> int:
 
         print("  evaluate fine-tuned vs farneback:", flush=True)
         ft_report = REPORT_DIR / f"finetuned_s{seed}.json"
-        ev1 = run([sys.executable, "-m", "sattsr.cli", "evaluate",
-                   "-c", str(cfg_path), "--checkpoint", str(ckpt_dir / "best.pt"),
-                   "--methods", "model,farneback", "--out", str(ft_report)])
+        ev1 = run(
+            [
+                sys.executable,
+                "-m",
+                "sattsr.cli",
+                "evaluate",
+                "-c",
+                str(cfg_path),
+                "--checkpoint",
+                str(ckpt_dir / "best.pt"),
+                "--methods",
+                "model,farneback",
+                "--out",
+                str(ft_report),
+            ]
+        )
         entry["finetuned_eval_returncode"] = ev1.returncode
         entry["finetuned_report"] = str(ft_report)
 
         print("  evaluate zero-shot (same seed's test split):", flush=True)
         zs_report = REPORT_DIR / f"zeroshot_s{seed}.json"
-        ev2 = run([sys.executable, "-m", "sattsr.cli", "evaluate",
-                   "-c", str(cfg_path), "--checkpoint", str(START_CHECKPOINT),
-                   "--methods", "model", "--out", str(zs_report)])
+        ev2 = run(
+            [
+                sys.executable,
+                "-m",
+                "sattsr.cli",
+                "evaluate",
+                "-c",
+                str(cfg_path),
+                "--checkpoint",
+                str(START_CHECKPOINT),
+                "--methods",
+                "model",
+                "--out",
+                str(zs_report),
+            ]
+        )
         entry["zeroshot_eval_returncode"] = ev2.returncode
         entry["zeroshot_report"] = str(zs_report)
 

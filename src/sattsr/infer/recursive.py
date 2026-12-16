@@ -8,10 +8,10 @@ import numpy as np
 import torch
 
 from sattsr.config import NormalizationConfig
-from sattsr.models.flow import classical_flow_pair
 from sattsr.data.radiometry import denormalize_bt, fill_missing, normalize_bt
 from sattsr.data.tiling import crop_to, extract_tile, pad_to_multiple, reassemble, tile_positions
 from sattsr.io.base import Frame
+from sattsr.models.flow import classical_flow_pair
 from sattsr.models.interpolator import FrameInterpolator
 
 
@@ -73,10 +73,12 @@ def _predict(
         pair = None
         if getattr(model, "flow_source", "raft") == "classical":
             pair = torch.from_numpy(
-                np.stack([
-                    np.concatenate(classical_flow_pair(p0, p2), axis=0)
-                    for p0, p2 in zip(tiles_a[chunk], tiles_b[chunk], strict=True)
-                ])
+                np.stack(
+                    [
+                        np.concatenate(classical_flow_pair(p0, p2), axis=0)
+                        for p0, p2 in zip(tiles_a[chunk], tiles_b[chunk], strict=True)
+                    ]
+                )
             ).to(device=device, dtype=x0.dtype)
         out_tiles = model(x0, x2, tt, flow_pair=pair)
         predictions.extend(out_tiles["pred"].float().cpu().numpy()[:, 0])
@@ -112,8 +114,15 @@ def predict_midframe(
 ) -> np.ndarray:
     """Synthesize the frame at normalised time `t` over an arbitrarily large grid."""
     frame, _ = _predict(
-        model, i0, i2, device=device, norm=norm, tile_size=tile_size,
-        tile_overlap=tile_overlap, t=t, batch_size=batch_size,
+        model,
+        i0,
+        i2,
+        device=device,
+        norm=norm,
+        tile_size=tile_size,
+        tile_overlap=tile_overlap,
+        t=t,
+        batch_size=batch_size,
     )
     return frame
 
@@ -146,7 +155,9 @@ def bisect_pair(
         "batch_size": batch_size,
     }
 
-    def _recurse(a: np.ndarray, b: np.ndarray, depth: int) -> list[tuple[np.ndarray, np.ndarray | None]]:
+    def _recurse(
+        a: np.ndarray, b: np.ndarray, depth: int
+    ) -> list[tuple[np.ndarray, np.ndarray | None]]:
         if depth == 0:
             return []
         mid, var = _predict(model, a, b, t=0.5, want_variance=want_variance, **kwargs)
@@ -188,8 +199,15 @@ def densify(
         variances.append(None)
 
         middles = bisect_pair(
-            model, left.bt, right.bt, factor=factor, device=device, norm=norm,
-            tile_size=tile_size, tile_overlap=tile_overlap, batch_size=batch_size,
+            model,
+            left.bt,
+            right.bt,
+            factor=factor,
+            device=device,
+            norm=norm,
+            tile_size=tile_size,
+            tile_overlap=tile_overlap,
+            batch_size=batch_size,
             want_variance=True,
         )
         gap = (right.timestamp - left.timestamp) / factor
@@ -224,7 +242,13 @@ def interpolate_sequence(
 ) -> tuple[list[Frame], list[bool]]:
     """Densify a whole series, returning the interleaved frames and their synthetic flags."""
     out, flags, _ = densify(
-        frames, model, factor=factor, device=device, norm=norm,
-        tile_size=tile_size, tile_overlap=tile_overlap, batch_size=batch_size,
+        frames,
+        model,
+        factor=factor,
+        device=device,
+        norm=norm,
+        tile_size=tile_size,
+        tile_overlap=tile_overlap,
+        batch_size=batch_size,
     )
     return out, flags
