@@ -226,6 +226,7 @@ All hypotheses are pre-registered in `docs/` before any test data is scored.
 | H1′ (mesoscale) | IFNet beats Farneback on mesoscale GOES-19 test set | ✅ Passed 3/3 seeds |
 | H1-1min | IFNet trained at 1-min cadence beats Farneback on MAE & RMSE | ✅ Confirmed 3/3 seeds — ΔMAE +0.191 K, ΔRMSE +0.321 K, ΔPSNR +7.5 dB; 11/11 weeks won |
 | G2–G4 | Generalisation to Himawari-8 and INSAT-3DR | ✅ See `docs/` |
+| Himawari generalisation sweep | IFNet trained on Himawari-8 beats Farneback 3/3 seeds | ✅ Confirmed 3/3 seeds — ΔPSNR +0.63/+0.51/+0.54 dB (mean +0.56 dB); model 38.56 dB vs Farneback 37.99 dB |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -238,6 +239,7 @@ All hypotheses are pre-registered in `docs/` before any test data is scored.
 - [x] Web comparison dashboard
 - [x] Pre-registered 1-min evaluation split
 - [x] H1-1min verdict (confirmed 3/3 seeds)
+- [x] Himawari-8 generalisation sweep (confirmed 3/3 seeds, mean ΔPSNR +0.56 dB)
 - [ ] Public model weights release
 - [ ] INSAT-3DS support
 
