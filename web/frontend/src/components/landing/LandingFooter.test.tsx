@@ -15,5 +15,5 @@ test("renders the outline wordmark and the repo link", () => {
   render(<LandingFooter />);
   expect(screen.getByText(HERO_TITLE.toUpperCase())).toBeTruthy();
   const repoLink = screen.getByRole("link", { name: /github/i });
-  expect(repoLink.getAttribute("href")).toBe("https://github.com/ArnavJakate007/EDI_SEM3");
+  expect(repoLink.getAttribute("href")).toBe("https://github.com/ArnavJakate007/sattsr-thermal-interpolation");
 });

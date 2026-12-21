@@ -4,8 +4,8 @@
 
 ```bash
 # 1. Clone
-git clone https://github.com/ArnavJakate007/EDI_SEM3.git
-cd EDI_SEM3
+git clone https://github.com/ArnavJakate007/sattsr-thermal-interpolation.git
+cd sattsr-thermal-interpolation
 
 # 2. Create virtualenv (Python 3.11+)
 python -m venv .venv

@@ -2,7 +2,7 @@
 
 ## Orbital Research / Midnight Atmosphere
 
-**Repository:** https://github.com/ArnavJakate007/EDI_SEM3\
+**Repository:** https://github.com/ArnavJakate007/sattsr-thermal-interpolation\
 **Base branch:** `feat/temporal-super-resolution`\
 **Working branch:** `feat/sattsr-frontend-redesign`\
 **Target:** 12--15 focused hours\
@@ -674,7 +674,7 @@ ready for pull-request review.
 
 # 10. Git strategy
 
-Repository: `https://github.com/ArnavJakate007/EDI_SEM3`
+Repository: `https://github.com/ArnavJakate007/sattsr-thermal-interpolation`
 
 Base: `feat/temporal-super-resolution`
 

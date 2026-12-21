@@ -17,7 +17,7 @@ export function Cta() {
           <p className="lead cta__body">{CTA_BODY}</p>
           <div className="cta__buttons">
             <Link to="/dashboard" className="button button--primary">{CTA_BUTTON_LABEL}</Link>
-            <a href="https://github.com/ArnavJakate007/EDI_SEM3" className="button button--secondary">
+            <a href="https://github.com/ArnavJakate007/sattsr-thermal-interpolation" className="button button--secondary">
               {CTA_SECONDARY_LABEL}
             </a>
           </div>
