@@ -42,7 +42,7 @@
 | Hypothesis | Description | Status | Result doc |
 |-----------|-------------|--------|-----------|
 | **H1** | 10-min-trained model beats Farneback on 1-min test gaps | ❌ Rejected: 1 of 3 seeds passed. Likely cause: distribution shift (not tested) | [docs/test-result.md](docs/test-result.md) |
-| **H1′** | Same 10-min models on mesoscale 10-min hold-out | ✅ Accepted 3/3 seeds — ΔMAE +0.073–0.081 K vs Farneback | [docs/h1prime-result.md](docs/h1prime-result.md) |
+| **H1′** | Same 10-min models on mesoscale 10-min hold-out (10-min cadence, 356 triplets, 10 weeks) | ✅ Accepted 3/3 seeds — ΔMAE +0.075–+0.079 K vs Farneback | [docs/h1prime-result.md](docs/h1prime-result.md) |
 | **H2** | Classical flow beats RAFT-lite | ✅ Accepted 3/3 seeds — RAFT worse on every metric | [docs/test-result.md](docs/test-result.md) |
 | **H1-1min** | Model trained and tested at 1-min cadence | ✅ Confirmed 3/3 seeds — ΔMAE +0.05 K vs linear (+0.19 K vs Farneback), 11/11 weeks (not pre-registered; observed result) | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
 | **H2-1min** | Model beats linear baseline on PSNR (pre-registered: all 3 deltas positive, mean > +0.3 dB) | ✅ Confirmed 3/3 seeds — mean ΔPSNR +2.59 dB vs linear | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
@@ -65,13 +65,13 @@ ABI Band 13 NEdT is approximately 0.1 K (inferred from other IR bands — the Ba
 | 2024 | +0.1924 | +7.582 | +2.670 | 11/11 | 11/11 |
 | 7    | +0.1901 | +7.488 | +2.576 | 11/11 | 11/11 |
 
-**H1′ — per-seed** (source: )
+**H1′ — per-seed** (source: `reports/h1prime/test_clean_classical_s{seed}.json`, mesoscale hold-out, 356 triplets, 10 weeks)
 
 | Seed | ΔMAE vs fb (K) | ΔPSNR vs fb (dB) |
 |---|---|---|
-| 1337 | +0.0808 | +0.599 |
-| 2024 | +0.0734 | +0.523 |
-| 7    | +0.0759 | +0.730 |
+| 1337 | +0.075 | +0.727 |
+| 2024 | +0.076 | +0.753 |
+| 7    | +0.079 | +0.760 |
 
 **Himawari sweep — per-seed** (source: )
 
