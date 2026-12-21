@@ -11,9 +11,9 @@
 
 ## In 30 seconds
 
-- **What it does.** Given two real brightness-temperature frames from a geostationary satellite (e.g. 10 minutes apart), the model predicts the frame at the midpoint using a coarse-to-fine optical-flow interpolator (IFNet). Every output is flagged `synthetic=1` in the NetCDF so it can never be confused with a real observation.
-- **What works.** When trained and tested on 1-minute GOES-19 data, the model reduces MAE by **0.05 K over linear interpolation** (ΔPSNR +2.5–2.7 dB) and 0.19 K over the Farneback baseline (ΔPSNR +7.5 dB), confirmed in all 3 seeds and all 11 held-out test weeks. The linear margin is the more informative headline: Farneback is weak at 1-minute spacing (simple linear blending also beats it by 0.14 K). It also generalises to Himawari-8 without retraining (mean ΔPSNR +0.56 dB).
-- **What does not work yet.** 10-minute to 1-minute densification (producing 9 consecutive frames from one gap) has not been tested end-to-end. Model weights are not yet released. The original H1 hypothesis (10-min-trained model on 1-min gaps) was rejected in 1 of 3 seeds due to distribution shift.
+- **What it does.** Given two real brightness-temperature frames 1 minute apart (a 2-minute gap — predict the midpoint), the model synthesises the missing frame using a coarse-to-fine optical-flow interpolator (IFNet). This is the only tested cadence; other gaps are untested. Every output is flagged `synthetic=1` in the NetCDF so it can never be confused with a real observation.
+- **What works.** When trained and tested on 1-minute GOES-19 data, the model reduces MAE by **0.05 K over linear interpolation** (ΔPSNR +2.5–2.7 dB) and 0.19 K over the Farneback baseline (ΔPSNR +7.5 dB), confirmed in all 3 seeds and all 11 held-out test weeks. The linear margin is the more informative headline: Farneback is weak at 1-minute spacing (simple linear blending also beats it by 0.14 K). The same architecture, retrained on Himawari-8 10-minute data with identical hyperparameters, achieves mean ΔPSNR +0.56 dB over Farneback (3 seeds). ABI Band 13 NEdT is approximately 0.1 K (inferred from other IR bands — not separately documented for Band 13 in the GOES-R fact sheets); sensor noise sets a floor on achievable error; the model’s MAE of 0.14 K is already near it, so headroom is small, but a 0.05 K mean gain can still be statistically real.
+- **What does not work yet.** 10-minute to 1-minute densification (producing 9 consecutive frames from one gap) has not been tested end-to-end. Model weights are not yet released. H1 (10-min-trained model on 1-min gaps) was rejected: 1 of 3 seeds passed. Likely cause: distribution shift (not tested).
 
 ---
 
@@ -41,17 +41,18 @@
 
 | Hypothesis | Description | Status | Result doc |
 |-----------|-------------|--------|-----------|
-| **H1** | 10-min-trained model beats Farneback on 1-min test gaps | ❌ Rejected — 1/3 seeds (distribution shift) | [docs/test-result.md](docs/test-result.md) |
-| **H1′** | Same 10-min models on mesoscale 10-min hold-out | ✅ Accepted 3/3 seeds — ΔMAE +0.073–0.081 K | [docs/h1prime-result.md](docs/h1prime-result.md) |
+| **H1** | 10-min-trained model beats Farneback on 1-min test gaps | ❌ Rejected: 1 of 3 seeds passed. Likely cause: distribution shift (not tested) | [docs/test-result.md](docs/test-result.md) |
+| **H1′** | Same 10-min models on mesoscale 10-min hold-out | ✅ Accepted 3/3 seeds — ΔMAE +0.073–0.081 K vs Farneback | [docs/h1prime-result.md](docs/h1prime-result.md) |
 | **H2** | Classical flow beats RAFT-lite | ✅ Accepted 3/3 seeds — RAFT worse on every metric | [docs/test-result.md](docs/test-result.md) |
-| **H1-1min** | Model trained and tested at 1-min cadence | ✅ Confirmed 3/3 seeds — ΔMAE +0.05 K vs linear (+0.19 K vs Farneback), 11/11 weeks | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
-| **Himawari sweep** | Cross-sensor generalisation to Himawari-8 | ✅ Confirmed 3/3 seeds — mean ΔPSNR +0.56 dB | [docs/himawari-sweep-result.md](docs/himawari-sweep-result.md) |
+| **H1-1min** | Model trained and tested at 1-min cadence | ✅ Confirmed 3/3 seeds — ΔMAE +0.05 K vs linear (+0.19 K vs Farneback), 11/11 weeks (not pre-registered; observed result) | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
+| **H2-1min** | Model beats linear baseline on PSNR (pre-registered: all 3 deltas positive, mean > +0.3 dB) | ✅ Confirmed 3/3 seeds — mean ΔPSNR +2.59 dB vs linear | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
+| **Himawari sweep** | Same architecture retrained on Himawari-8 (10-min cadence, identical hyperparameters) | ✅ Confirmed 3/3 seeds — mean ΔPSNR +0.56 dB vs Farneback | [docs/himawari-sweep-result.md](docs/himawari-sweep-result.md) |
 | **Calibration** | Variance head z-spread ∈ [0.90, 1.10] in ≥2/3 seeds | ✅ Replicates 2/3 seeds (seed 1337 z=0.891, 0.009 below band) | [docs/calibration-rerun-result.md](docs/calibration-rerun-result.md) |
 | **G2** | Convective predictability (P1–P4) | ⚠️ Amended — P1–P3 pass, P4 fails (quiet-weather control unavailable) | [docs/g2-result.md](docs/g2-result.md) |
 | **G3** | CNN predicts convective growth from interpolation error | ⚠️ Undecided — r=0.487, between stop (0.40) and proceed (0.60) thresholds | [docs/g3-result.md](docs/g3-result.md) |
 | **G4** | Multi-spectral channels improve G3 CNN | ❌ Incomplete — CNN arm not run | [docs/g4-result.md](docs/g4-result.md) |
 
-**The margins:** the model's mean absolute error is 0.05 K lower than linear interpolation and 0.19 K lower than the Farneback optical-flow baseline (1-minute test set, 3 273 triplets, 11 held-out weeks, 3 seeds). The linear margin is the more informative figure: Farneback is not competitive at 1-minute spacing. The ABI Band 13 NEdT specification is ~0.1 K at 300 K (NOAA GOES-R ABI; the Band 16 fact sheet states 0.3 K = “three times the other IR bands”); the model-vs-linear margin of 0.05 K is **below that noise floor**. It shows the model improves on existing reconstruction methods on this task, but does not establish that the improvement is useful for operational applications.
+ABI Band 13 NEdT is approximately 0.1 K (inferred from other IR bands — the Band 16 fact sheet states 0.3 K = “three times the other IR bands”; Band 13 is not separately documented in the GOES-R ABI fact sheets). The model’s MAE of 0.14 K is already near that noise floor, so headroom is small; a 0.05 K mean gain can still be statistically real. The MAE-vs-linear margin (+0.05 K) was not pre-registered — the pre-registered H2-1min rule was PSNR-based (see row above). The MAE margin is an observed result only.
 
 <details>
 <summary>Extended per-seed verification table</summary>
