@@ -10,9 +10,9 @@ export function LandingFooter() {
           <p className="landing-footer__description">{FOOTER_DESCRIPTION}</p>
 
           <nav className="landing-footer__links" aria-label="Project">
-            <a href="https://github.com/ArnavJakate007/EDI_SEM3">GitHub</a>
-            <a href="https://github.com/ArnavJakate007/EDI_SEM3/tree/main/docs">Documentation</a>
-            <a href="https://github.com/ArnavJakate007/EDI_SEM3/blob/main/README.md">Methodology</a>
+            <a href="https://github.com/ArnavJakate007/sattsr-thermal-interpolation">GitHub</a>
+            <a href="https://github.com/ArnavJakate007/sattsr-thermal-interpolation/tree/main/docs">Documentation</a>
+            <a href="https://github.com/ArnavJakate007/sattsr-thermal-interpolation/blob/main/README.md">Methodology</a>
           </nav>
         </div>
 
