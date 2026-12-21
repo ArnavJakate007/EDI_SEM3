@@ -119,3 +119,7 @@ htmlcov/
 *.tmp
 *.bak
 *.orig
+
+# Claude Code workflow artifacts
+docs/superpowers/
+.superpowers/
