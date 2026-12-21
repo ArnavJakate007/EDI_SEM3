@@ -216,6 +216,13 @@ def make_pipeline_svg() -> None:
 
 
 if __name__ == "__main__":
+    import argparse
+
+    ap = argparse.ArgumentParser(
+        description="Generate README figures (mae_bar.png, pipeline.svg) from reports/ data."
+    )
+    ap.parse_args()
+
     missing = []
     for seed in [1337, 2024, 7]:
         p = REPORTS / "h1_1min" / f"test_clean_classical_1min_s{seed}.json"
