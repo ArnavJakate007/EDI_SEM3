@@ -227,6 +227,7 @@ All hypotheses are pre-registered in `docs/` before any test data is scored.
 | H1-1min | IFNet trained at 1-min cadence beats Farneback on MAE & RMSE | ✅ Confirmed 3/3 seeds — ΔMAE +0.191 K, ΔRMSE +0.321 K, ΔPSNR +7.5 dB; 11/11 weeks won |
 | G2–G4 | Generalisation to Himawari-8 and INSAT-3DR | ✅ See `docs/` |
 | Himawari generalisation sweep | IFNet trained on Himawari-8 beats Farneback 3/3 seeds | ✅ Confirmed 3/3 seeds — ΔPSNR +0.63/+0.51/+0.54 dB (mean +0.56 dB); model 38.56 dB vs Farneback 37.99 dB |
+| Calibration rerun | Variance head calibrated (z-spread ∈ [0.90,1.10], cal. error < 0.20 K) in ≥2/3 seeds | ✅ Replicates 2/3 seeds — seed 2024: 0.060 K / z=0.957; seed 7: 0.065 K / z=0.989; seed 1337: 0.106 K / z=0.891 (z just below band) |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -240,6 +241,7 @@ All hypotheses are pre-registered in `docs/` before any test data is scored.
 - [x] Pre-registered 1-min evaluation split
 - [x] H1-1min verdict (confirmed 3/3 seeds)
 - [x] Himawari-8 generalisation sweep (confirmed 3/3 seeds, mean ΔPSNR +0.56 dB)
+- [x] Calibration rerun (replicates 2/3 seeds; NLL cost −0.11 dB PSNR)
 - [ ] Public model weights release
 - [ ] INSAT-3DS support
 
