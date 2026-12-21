@@ -46,7 +46,7 @@
 | **H2** | Classical flow beats RAFT-lite | ✅ Accepted 3/3 seeds — RAFT worse on every metric | [docs/test-result.md](docs/test-result.md) |
 | **H1-1min** | Model trained and tested at 1-min cadence | ✅ Confirmed 3/3 seeds — ΔMAE +0.05 K vs linear (+0.19 K vs Farneback), 11/11 weeks (not pre-registered; observed result) | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
 | **H2-1min** | Model beats linear baseline on PSNR (pre-registered: all 3 deltas positive, mean > +0.3 dB) | ✅ Confirmed 3/3 seeds — mean ΔPSNR +2.59 dB vs linear | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
-| **Himawari sweep** | Same architecture retrained on Himawari-8 (10-min cadence, identical hyperparameters) | ✅ Confirmed 3/3 seeds — mean ΔPSNR +0.56 dB vs Farneback | [docs/himawari-sweep-result.md](docs/himawari-sweep-result.md) |
+| **Architecture retrained on Himawari-8** | Same IFNet architecture, retrained from scratch on Himawari-8 (10-min cadence, identical hyperparameters) | ✅ Observed 3/3 seeds — mean ΔPSNR +0.56 dB vs Farneback (not pre-registered) | [docs/himawari-sweep-result.md](docs/himawari-sweep-result.md) |
 | **Calibration** | Variance head z-spread ∈ [0.90, 1.10] in ≥2/3 seeds | ✅ Replicates 2/3 seeds (seed 1337 z=0.891, 0.009 below band) | [docs/calibration-rerun-result.md](docs/calibration-rerun-result.md) |
 | **G2** | Convective predictability (P1–P4) | ⚠️ Amended — P1–P3 pass, P4 fails (quiet-weather control unavailable) | [docs/g2-result.md](docs/g2-result.md) |
 | **G3** | CNN predicts convective growth from interpolation error | ⚠️ Undecided — r=0.487, between stop (0.40) and proceed (0.60) thresholds | [docs/g3-result.md](docs/g3-result.md) |
@@ -242,7 +242,7 @@ sattsr-thermal-interpolation/
 | Sensor | Cadence | Region | Used for |
 |--------|---------|--------|----------|
 | GOES-19 Band 13 (10.3 µm) | 10 min / 1 min | Americas | Training & primary evaluation |
-| Himawari-8 Band 13 | 10 min | Asia-Pacific | Cross-sensor generalisation |
+| Himawari-8 Band 13 | 10 min | Asia-Pacific | Architecture transfer (retrained from scratch) |
 | INSAT-3DR TIR1 | 30 min | Indian Ocean | Fine-tuning & case studies |
 
 </details>

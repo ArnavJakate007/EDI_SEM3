@@ -1,7 +1,7 @@
 [project]
 name = "sattsr"
 version = "0.1.0"
-description = "Cross-sensor temporal super resolution for geostationary thermal imagery"
+description = "Learned optical-flow frame interpolation for geostationary thermal-IR imagery (GOES-19)"
 requires-python = ">=3.11"
 dependencies = [
     "torch>=2.2",
