@@ -1,6 +1,6 @@
 # SatTSR — Satellite Thermal Interpolation
 
-**A learned optical-flow interpolator that synthesises the missing frame between two real geostationary thermal-IR observations.**
+**A learned optical-flow interpolator that synthesises the missing frame between two real geostationary thermal-IR observations, reducing MAE by 0.05 K over linear interpolation and 0.19 K over the Farneback optical-flow baseline (1-minute GOES-19, 3 seeds confirmed).**
 
 [![CI](https://github.com/ArnavJakate007/sattsr-thermal-interpolation/actions/workflows/ci.yml/badge.svg)](https://github.com/ArnavJakate007/sattsr-thermal-interpolation/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -12,14 +12,14 @@
 ## In 30 seconds
 
 - **What it does.** Given two real brightness-temperature frames from a geostationary satellite (e.g. 10 minutes apart), the model predicts the frame at the midpoint using a coarse-to-fine optical-flow interpolator (IFNet). Every output is flagged `synthetic=1` in the NetCDF so it can never be confused with a real observation.
-- **What works.** When trained and tested on 1-minute GOES-19 data, the model reduces mean absolute error from 0.33 K (Farneback baseline) to 0.14 K — a 0.19 K improvement, confirmed in all 3 seeds and all 11 held-out test weeks. It also generalises to Himawari-8 without retraining (mean ΔPSNR +0.56 dB).
+- **What works.** When trained and tested on 1-minute GOES-19 data, the model reduces MAE by **0.05 K over linear interpolation** (ΔPSNR +2.5–2.7 dB) and 0.19 K over the Farneback baseline (ΔPSNR +7.5 dB), confirmed in all 3 seeds and all 11 held-out test weeks. The linear margin is the more informative headline: Farneback is weak at 1-minute spacing (simple linear blending also beats it by 0.14 K). It also generalises to Himawari-8 without retraining (mean ΔPSNR +0.56 dB).
 - **What does not work yet.** 10-minute to 1-minute densification (producing 9 consecutive frames from one gap) has not been tested end-to-end. Model weights are not yet released. The original H1 hypothesis (10-min-trained model on 1-min gaps) was rejected in 1 of 3 seeds due to distribution shift.
 
 ---
 
 ## Hero figure
 
-![MAE bar chart: linear blend 0.190 K, Farneback 0.247 K, SatTSR model 0.141 K, with seed-range error bars](docs/figures/mae_bar.png)
+![MAE bar chart: linear blend 0.190 K, Farneback 0.331 K, SatTSR model 0.141 K (mean across 3 seeds), with seed-range error bars, y-axis from zero](docs/figures/mae_bar.png)
 
 **Figure 1.** Mean absolute error (K) on the 1-minute GOES-19 held-out test set (3 273 triplets, 11 weeks). Error bars show the min–max range across 3 seeds (1337, 2024, 7). Lower is better. Source: `reports/h1_1min/test_clean_classical_1min_s{1337,2024,7}.json`.
 
@@ -44,14 +44,14 @@
 | **H1** | 10-min-trained model beats Farneback on 1-min test gaps | ❌ Rejected — 1/3 seeds (distribution shift) | [docs/test-result.md](docs/test-result.md) |
 | **H1′** | Same 10-min models on mesoscale 10-min hold-out | ✅ Accepted 3/3 seeds — ΔMAE +0.073–0.081 K | [docs/h1prime-result.md](docs/h1prime-result.md) |
 | **H2** | Classical flow beats RAFT-lite | ✅ Accepted 3/3 seeds — RAFT worse on every metric | [docs/test-result.md](docs/test-result.md) |
-| **H1-1min** | Model trained and tested at 1-min cadence | ✅ Confirmed 3/3 seeds — ΔMAE +0.19 K, 11/11 weeks | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
+| **H1-1min** | Model trained and tested at 1-min cadence | ✅ Confirmed 3/3 seeds — ΔMAE +0.05 K vs linear (+0.19 K vs Farneback), 11/11 weeks | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
 | **Himawari sweep** | Cross-sensor generalisation to Himawari-8 | ✅ Confirmed 3/3 seeds — mean ΔPSNR +0.56 dB | [docs/himawari-sweep-result.md](docs/himawari-sweep-result.md) |
 | **Calibration** | Variance head z-spread ∈ [0.90, 1.10] in ≥2/3 seeds | ✅ Replicates 2/3 seeds (seed 1337 z=0.891, 0.009 below band) | [docs/calibration-rerun-result.md](docs/calibration-rerun-result.md) |
 | **G2** | Convective predictability (P1–P4) | ⚠️ Amended — P1–P3 pass, P4 fails (quiet-weather control unavailable) | [docs/g2-result.md](docs/g2-result.md) |
 | **G3** | CNN predicts convective growth from interpolation error | ⚠️ Undecided — r=0.487, between stop (0.40) and proceed (0.60) thresholds | [docs/g3-result.md](docs/g3-result.md) |
 | **G4** | Multi-spectral channels improve G3 CNN | ❌ Incomplete — CNN arm not run | [docs/g4-result.md](docs/g4-result.md) |
 
-**The 0.19 K MAE improvement** means the model's average per-pixel error on the held-out 1-minute test set is 0.19 K smaller than the Farneback baseline. This is on a sensor with ±0.1 K calibration noise and scene variability of tens of kelvin; it shows the model is better than the classical baseline on this task, but does not prove it is useful for operational forecasting.
+**The margins:** the model's mean absolute error is 0.05 K lower than linear interpolation and 0.19 K lower than the Farneback optical-flow baseline (1-minute test set, 3 273 triplets, 11 held-out weeks, 3 seeds). The linear margin is the more informative figure: Farneback is not competitive at 1-minute spacing. The ABI Band 13 NEdT specification is ~0.1 K at 300 K (NOAA GOES-R ABI; the Band 16 fact sheet states 0.3 K = “three times the other IR bands”); the model-vs-linear margin of 0.05 K is **below that noise floor**. It shows the model improves on existing reconstruction methods on this task, but does not establish that the improvement is useful for operational applications.
 
 <details>
 <summary>Extended per-seed verification table</summary>
