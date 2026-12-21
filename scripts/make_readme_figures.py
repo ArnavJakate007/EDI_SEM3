@@ -46,6 +46,7 @@ def make_mae_bar() -> None:
     """Bar chart: mean MAE ± range for linear / Farneback / model (1-min task)."""
     try:
         import matplotlib
+
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         import numpy as np
@@ -60,7 +61,7 @@ def make_mae_bar() -> None:
     per_seed = _mae_across_seeds(report_dir, pattern, seeds)
 
     means = {m: float(np.mean(per_seed[m])) for m in METHODS}
-    lows  = {m: float(np.min(per_seed[m])) for m in METHODS}
+    lows = {m: float(np.min(per_seed[m])) for m in METHODS}
     highs = {m: float(np.max(per_seed[m])) for m in METHODS}
 
     fig, ax = plt.subplots(figsize=(6, 4), dpi=150)
@@ -78,7 +79,7 @@ def make_mae_bar() -> None:
         x,
         [means[m] for m in METHODS],
         yerr=[
-            [means[m] - lows[m]  for m in METHODS],
+            [means[m] - lows[m] for m in METHODS],
             [highs[m] - means[m] for m in METHODS],
         ],
         fmt="none",

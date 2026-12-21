@@ -73,3 +73,5 @@ ignore = []
 # Test files: B905 (zip strict) is not safety-critical in test assertions;
 # B017 (blind except) is intentional for negative-path smoke tests.
 "tests/**/*.py" = ["B905", "B017", "E501"]
+# make_readme_figures.py contains long SVG literal strings that cannot be wrapped.
+"scripts/make_readme_figures.py" = ["E501", "B905"]
