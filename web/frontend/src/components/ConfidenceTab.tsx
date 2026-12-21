@@ -1,4 +1,4 @@
-import { BrutalBadge, BrutalButton, BrutalPanel } from "./brutal";
+﻿import { BrutalBadge, BrutalButton, BrutalPanel } from "./brutal";
 import { ReliabilityDiagram } from "./ReliabilityDiagram";
 import { UncertaintyCaveat } from "./StageNotes";
 import { useFields } from "../hooks/useFields";
@@ -101,8 +101,10 @@ export function ConfidenceTab({ manifest, shown, validation, runs, onRun }: Prop
               <>The model is <strong>underconfident</strong>: the observed error runs
                 {" "}{Math.abs(calibration).toFixed(2)} K below the σ it predicted.</>
             ) : (
-              <>The predicted σ is <strong>well calibrated</strong>: observed error sits within
-                {" "}{Math.abs(calibration).toFixed(2)} K of it across {bins.length} bins.</>
+              <>The predicted σ for this seed is <strong>within the calibration band</strong>: observed
+                error sits within {" "}{Math.abs(calibration).toFixed(2)} K of it across {bins.length} bins.
+                {" "}(2 of 3 training seeds met the pre-registered calibration rule; seed 1337 z-spread = 0.891,
+                narrowly below the [0.90, 1.10] band.)</>
             )}
           </p>
           <TableScroll label="Calibration bins">
