@@ -4,14 +4,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 REPO_ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = REPO_ROOT / "experiments" / "manifests" / "split_1min_v1.csv"
 
 
-@pytest.mark.slow
-@pytest.mark.skipif(not MANIFEST.exists(), reason="1-min manifest not present")
 def test_train_smoke_1_epoch():
     result = subprocess.run(
         [

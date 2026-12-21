@@ -42,7 +42,7 @@
 | Hypothesis | Description | Status | Result doc |
 |-----------|-------------|--------|-----------|
 | **H1** | 10-min-trained model beats Farneback on 1-min test gaps | ❌ Rejected — 1/3 seeds (distribution shift) | [docs/test-result.md](docs/test-result.md) |
-| **H1′** | Same 10-min models on mesoscale 10-min hold-out | ✅ Accepted 3/3 seeds — ΔMAE +0.075–0.079 K | [docs/h1prime-result.md](docs/h1prime-result.md) |
+| **H1′** | Same 10-min models on mesoscale 10-min hold-out | ✅ Accepted 3/3 seeds — ΔMAE +0.073–0.081 K | [docs/h1prime-result.md](docs/h1prime-result.md) |
 | **H2** | Classical flow beats RAFT-lite | ✅ Accepted 3/3 seeds — RAFT worse on every metric | [docs/test-result.md](docs/test-result.md) |
 | **H1-1min** | Model trained and tested at 1-min cadence | ✅ Confirmed 3/3 seeds — ΔMAE +0.19 K, 11/11 weeks | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
 | **Himawari sweep** | Cross-sensor generalisation to Himawari-8 | ✅ Confirmed 3/3 seeds — mean ΔPSNR +0.56 dB | [docs/himawari-sweep-result.md](docs/himawari-sweep-result.md) |
@@ -52,6 +52,37 @@
 | **G4** | Multi-spectral channels improve G3 CNN | ❌ Incomplete — CNN arm not run | [docs/g4-result.md](docs/g4-result.md) |
 
 **The 0.19 K MAE improvement** means the model's average per-pixel error on the held-out 1-minute test set is 0.19 K smaller than the Farneback baseline. This is on a sensor with ±0.1 K calibration noise and scene variability of tens of kelvin; it shows the model is better than the classical baseline on this task, but does not prove it is useful for operational forecasting.
+
+<details>
+<summary>Extended per-seed verification table</summary>
+
+**H1-1min — per-seed** (source: )
+
+| Seed | ΔMAE vs fb (K) | ΔPSNR vs fb (dB) | ΔPSNR vs linear (dB) | Weeks won vs fb | Weeks won vs linear |
+|---|---|---|---|---|---|
+| 1337 | +0.1902 | +7.447 | +2.535 | 11/11 | 11/11 |
+| 2024 | +0.1924 | +7.582 | +2.670 | 11/11 | 11/11 |
+| 7    | +0.1901 | +7.488 | +2.576 | 11/11 | 11/11 |
+
+**H1′ — per-seed** (source: )
+
+| Seed | ΔMAE vs fb (K) | ΔPSNR vs fb (dB) |
+|---|---|---|
+| 1337 | +0.0808 | +0.599 |
+| 2024 | +0.0734 | +0.523 |
+| 7    | +0.0759 | +0.730 |
+
+**Himawari sweep — per-seed** (source: )
+
+| Seed | n | ΔMAE vs fb (K) | ΔPSNR vs fb (dB) |
+|---|---|---|---|
+| 1337 | 188 | +0.0842 | +0.634 |
+| 2024 | 181 | +0.0718 | +0.515 |
+| 7    | 215 | +0.0721 | +0.536 |
+
+**G3 CNN** (source: ): r = 0.487 [0.459, 0.509] — between stop (0.40) and proceed (0.60) thresholds; verdict undecided.
+
+</details>
 
 ---
 
