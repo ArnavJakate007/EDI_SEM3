@@ -85,10 +85,10 @@ follow. This paper presents SatTSR, a compact temporal super-resolution model wi
 classical Farneb&auml;ck optical-flow estimate initialises a RIFE-style coarse-to-fine fusion network
 (IFNet), a bounded-residual U-Net corrects the fused frame, and an optional variance head reports a
 per-pixel uncertainty in kelvin. The model is pre-trained on GOES-19 and Himawari-8 and fine-tuned on
-India&rsquo;s INSAT-3DR/3DS. Every comparison was pre-registered and scored on frozen, block-wise
+India&rsquo;s INSAT-3DR. Every comparison was pre-registered and scored on frozen, block-wise
 held-out splits with block-bootstrap intervals. On the 1-minute GOES-19 mesoscale test split
 (356 triplets) the model beats Farneb&auml;ck interpolation by 0.075&ndash;0.079 K MAE in all three
-training seeds; on INSAT-3DR/3DS it does so by 0.107&ndash;0.123 K, again in all three seeds, and
+training seeds; on INSAT-3DR it does so by 0.107&ndash;0.123 K, again in all three seeds, and
 fine-tuning beats zero-shot transfer by 0.40 dB. Replacing a learned RAFT-lite flow estimator with
 classical flow removed about 430,000 parameters and raised PSNR by 1.05 dB. The predicted uncertainty
 passes a pre-registered calibration rule in 2 of 3 seeds (z-spread 0.891&#x2013;0.989; seed 1337 narrowly outside the [0.90, 1.10] band), and a variant with 64 % fewer
@@ -96,7 +96,7 @@ parameters gives up less than 8 % of the margin. Negative results are reported a
 rejected 10-minute test-split claim, an evaluation leak that had contaminated 88 % of an early test
 set, and a margin that shrinks to a metric-mixed tie on cyclone-dominant scenes.</b></p>
 <p class="keywords"><b><i>Index Terms</i>&mdash;Temporal super-resolution, video frame interpolation,
-geostationary satellite, INSAT-3DR/3DS, optical flow, uncertainty calibration, pre-registration,
+geostationary satellite, INSAT-3DR, optical flow, uncertainty calibration, pre-registration,
 data leakage, tropical cyclones.</b></p>
 </section>
 
@@ -105,7 +105,7 @@ data leakage, tropical cyclones.</b></p>
 the instrument&rsquo;s design and operating schedule. The Advanced Baseline Imager on the GOES-R
 series scans the full disk every 10 minutes and a mesoscale sector every minute
 <a href="#ref1">[1]</a>, <a href="#ref2">[2]</a>; Himawari-8/9 also delivers a 10-minute full disk <a href="#ref3">[3]</a>;
-Meteosat Second Generation scans every 15 minutes <a href="#ref4">[4]</a>; and India&rsquo;s INSAT-3DR/3DS
+Meteosat Second Generation scans every 15 minutes <a href="#ref4">[4]</a>; and India&rsquo;s INSAT-3DR
 imagers, the sensors used by forecasters in the Indian Ocean basin, provide a half-hourly product
 <a href="#ref5">[5]</a>. Convective initiation, eyewall replacement and rapid intensification evolve on shorter
 time scales than these scan intervals, and the rate at which tropical cyclones intensify is
@@ -127,7 +127,7 @@ that it cannot leak?</i> The contributions are as follows.</p>
 <li>A 1.13 M-parameter interpolator in which classical Farneb&auml;ck flow initialises a
 coarse-to-fine fusion network, followed by a bounded-residual refiner. Replacing a learned
 RAFT-lite flow estimator with classical flow made the model both smaller and more accurate.</li>
-<li>Cross-sensor transfer from GOES-19 to INSAT-3DR/3DS, accepted under a
+<li>Cross-sensor transfer from GOES-19 to INSAT-3DR, accepted under a
 pre-registered rule in three of three seeds.</li>
 <li>A per-pixel uncertainty in kelvin whose calibration is measured, together with the diagnosis of
 a saturated variance floor that had hidden it.</li>
@@ -200,7 +200,7 @@ whole blocks <a href="#ref64">[64]</a>, <a href="#ref65">[65]</a> and confidence
 <tr><td>Learned-flow VFI <a href="#ref12">[12]</a>, <a href="#ref13">[13]</a></td><td>Strong on natural video</td><td>Flow trained on RGB texture</td><td>Classical flow: smaller and more accurate</td></tr>
 <tr><td>TV-L1 + refiner <a href="#ref43">[43]</a></td><td>Geostationary precedent</td><td>TV-L1 parameter-sensitive</td><td>Farneb&auml;ck and TV-L1 on one frozen test set</td></tr>
 <tr><td>Uncertainty-aware VFI</td><td>Outputs a confidence</td><td>Calibration rarely reported</td><td>Reliability, calibration error, z-spread</td></tr>
-<tr><td>Single-sensor evaluation</td><td>Easy to benchmark</td><td>No evidence of transfer</td><td>GOES-19/Himawari-8 &rarr; INSAT-3DR/3DS</td></tr>
+<tr><td>Single-sensor evaluation</td><td>Easy to benchmark</td><td>No evidence of transfer</td><td>GOES-19/Himawari-8 &rarr; INSAT-3DR</td></tr>
 <tr><td>Typical ML reporting</td><td>Fast headline number</td><td>Test isolation seldom shown</td><td>Provenance in every report; leak disclosed</td></tr>
 </tbody></table></div>
 
@@ -331,7 +331,7 @@ Headline comparisons use three training seeds: 7, 1337 and 2024.</p>
 
 <h3>B. Datasets</h3>
 <p class="first">Table II lists the data sources. GOES-19 and Himawari-8/9 band-13 imagery and the
-GOES-19 Derived Motion Winds are public NOAA archives. INSAT-3DR/3DS TIR1 imagery is fetched through
+GOES-19 Derived Motion Winds are public NOAA archives. INSAT-3DR TIR1 imagery is fetched through
 MOSDAC <a href="#ref5">[5]</a>, and the IBTrACS best-track archive <a href="#ref77">[77]</a> is used to select cyclone days.
 Table III gives the split sizes.</p>
 
@@ -342,7 +342,7 @@ Table III gives the split sizes.</p>
 <tbody>
 <tr><td>GOES-19 ABI band 13</td><td>10 min; 1 min meso</td><td>Pre-training; 1-min confirmatory test</td></tr>
 <tr><td>Himawari-8/9 AHI band 13</td><td>10 min</td><td>Pre-training and transfer</td></tr>
-<tr><td>INSAT-3DR/3DS TIR1</td><td>30 min</td><td>Fine-tuning; cross-sensor evaluation</td></tr>
+<tr><td>INSAT-3DR TIR1</td><td>30 min</td><td>Fine-tuning; cross-sensor evaluation</td></tr>
 <tr><td>IBTrACS best tracks</td><td>per storm</td><td>Selecting cyclone days (113 storms)</td></tr>
 <tr><td>GOES-19 Derived Motion Winds</td><td>per scan</td><td>Reference winds (Motion tab)</td></tr>
 </tbody></table></div>
@@ -376,7 +376,7 @@ inherited fine-tuning settings already close to optimal.</p>
 <table>
 <thead><tr><th>Parameter</th><th>Pre-training</th><th>INSAT fine-tuning</th></tr></thead>
 <tbody>
-<tr><td>Data</td><td>GOES-19 (+ Himawari-8)</td><td>INSAT-3DR/3DS</td></tr>
+<tr><td>Data</td><td>GOES-19 (+ Himawari-8)</td><td>INSAT-3DR</td></tr>
 <tr><td>Optimiser</td><td>AdamW, cosine</td><td>AdamW</td></tr>
 <tr><td>Learning rate</td><td>2&times;10<sup>&minus;4</sup></td><td>5&times;10<sup>&minus;5</sup> (10&times; on head)</td></tr>
 <tr><td>Weight decay</td><td>10<sup>&minus;5</sup></td><td>10<sup>&minus;5</sup></td></tr>
@@ -439,7 +439,7 @@ mean of +1.05 dB (H2&prime;).</p>
 <tr><td rowspan="3">GOES-19 meso<br/>(<i>n</i>&nbsp;=&nbsp;356)</td><td>7</td><td>+0.079 [0.049, 0.107]</td><td>+0.122 [0.081, 0.164]</td><td>+0.760</td></tr>
 <tr><td>1337</td><td>+0.075 [0.044, 0.104]</td><td>+0.117 [0.076, 0.159]</td><td>+0.727</td></tr>
 <tr><td>2024</td><td>+0.076 [0.046, 0.105]</td><td>+0.122 [0.081, 0.163]</td><td>+0.753</td></tr>
-<tr class="sep"><td rowspan="3">INSAT-3DR/3DS<br/>(<i>n</i>&nbsp;=&nbsp;378&ndash;403)</td><td>7</td><td>+0.107 [0.078, 0.135]</td><td>+0.201 [0.170, 0.233]</td><td>+0.374</td></tr>
+<tr class="sep"><td rowspan="3">INSAT-3DR<br/>(<i>n</i>&nbsp;=&nbsp;378&ndash;403)</td><td>7</td><td>+0.107 [0.078, 0.135]</td><td>+0.201 [0.170, 0.233]</td><td>+0.374</td></tr>
 <tr><td>1337</td><td>+0.123 [0.096, 0.154]</td><td>+0.216 [0.183, 0.253]</td><td>+0.365</td></tr>
 <tr><td>2024</td><td>+0.112 [0.083, 0.142]</td><td>+0.211 [0.169, 0.253]</td><td>+0.368</td></tr>
 </tbody></table></div>
@@ -448,11 +448,11 @@ mean of +1.05 dB (H2&prime;).</p>
 <img src="figures/fig5_margins.svg" alt="Per-seed kelvin margins" style="width:100%"/>
 <figcaption><span class="fl">Fig. 5.</span> Kelvin margin of the model over Farneb&auml;ck
 interpolation per training seed on both sensors (error bars: 95 % block-bootstrap interval). Every
-interval excludes zero; the margin is larger on INSAT-3DR/3DS than on GOES-19.</figcaption>
+interval excludes zero; the margin is larger on INSAT-3DR than on GOES-19.</figcaption>
 </figure>
 
-<h3>C. Cross-Sensor Transfer to INSAT-3DR/3DS</h3>
-<p class="first">Fine-tuned on INSAT-3DR/3DS and scored on 378&ndash;403 held-out triplets over
+<h3>C. Cross-Sensor Transfer to INSAT-3DR</h3>
+<p class="first">Fine-tuned on INSAT-3DR and scored on 378&ndash;403 held-out triplets over
 10 days per seed, the model beats Farneb&auml;ck in every seed (Table VI). Fine-tuning beats
 zero-shot transfer by a mean of +0.397 dB PSNR (3 of 3 seeds positive), and classical flow still
 beats RAFT-lite across sensors, by a smaller but consistent +0.155 dB. The margin is small in
@@ -509,13 +509,17 @@ figures in Table VII are single-seed validation numbers on the original split an
 the rerun for the purposes of the calibration claim.</p>
 
 <div class="tbl">
-<div class="tcap">TABLE VII<br/>Calibration of the Variance Head (60 Held-Out Triplets)</div>
+<div class="tcap">TABLE VII<br/>Calibration of the Variance Head</div>
 <table class="num">
-<thead><tr><th>Setting</th><th>Calib. error</th><th>z-spread</th><th>Bins used</th></tr></thead>
+<thead><tr><th>Setting / Seed</th><th>Split</th><th>Calib. error</th><th>z-spread</th><th>Pass?</th></tr></thead>
 <tbody>
-<tr><td>Floor &minus;9 (1.67 K), all pixels</td><td>0.628 K</td><td>0.642</td><td>2 / 10</td></tr>
-<tr><td>Floor &minus;14 (0.14 K), all pixels</td><td><b>0.125 K</b></td><td><b>1.036</b></td><td>9 / 10</td></tr>
-<tr><td>Floor &minus;14, convective</td><td>0.172 K</td><td>1.127</td><td>&mdash;</td></tr>
+<tr><td colspan="5" style="font-style:italic;font-size:0.9em">Floor ablation (validation checkpoint, 60 triplets, seed 1337)</td></tr>
+<tr><td>Floor &minus;9 (1.67 K), all pixels</td><td>val</td><td>0.628 K</td><td>0.642</td><td>No</td></tr>
+<tr><td>Floor &minus;14 (0.14 K), all pixels</td><td>val</td><td>0.125 K</td><td>1.036</td><td>Yes</td></tr>
+<tr><td colspan="5" style="font-style:italic;font-size:0.9em">Multi-seed rerun on frozen test split (160 triplets per seed; rule: z &isin; [0.90, 1.10] and error &lt; 0.20 K)</td></tr>
+<tr><td>Seed 1337, all pixels</td><td>test</td><td>0.106 K</td><td>0.891</td><td>No (z just below band)</td></tr>
+<tr><td><b>Seed 2024, all pixels</b></td><td>test</td><td><b>0.060 K</b></td><td><b>0.957</b></td><td><b>Yes</b></td></tr>
+<tr><td><b>Seed 7, all pixels</b></td><td>test</td><td><b>0.065 K</b></td><td><b>0.989</b></td><td><b>Yes</b></td></tr>
 </tbody></table></div>
 
 <figure>
@@ -696,7 +700,7 @@ optionally with ensembles <a href="#ref54">[54]</a>.</li>
 <h2>IX. Conclusion</h2>
 <p class="first">This paper presented SatTSR, a compact temporal super-resolution model for
 geostationary thermal imagery that transfers from GOES-19 and Himawari-8 to India&rsquo;s
-INSAT-3DR/3DS, and an evaluation designed so that its numbers cannot leak. The central architectural
+INSAT-3DR, and an evaluation designed so that its numbers cannot leak. The central architectural
 result runs against expectation: replacing a learned flow estimator with classical Farneb&auml;ck flow
 made the model about 430,000 parameters smaller and more accurate, on GOES-19 and across sensors.
 The model beats Farneb&auml;ck by about 0.08 K on the GOES-19 mesoscale test and by
@@ -711,7 +715,7 @@ and a willingness to report a rejection as a rejection.</p>
 <h2 class="unnum">Acknowledgment</h2>
 <p class="first">The authors thank their guide, Prof. Yashwant Dongre, for guidance throughout the
 project, and the Department of Computer Engineering, Vishwakarma Institute of Technology, Pune. GOES-19, Himawari-8/9,
-Derived Motion Wind and IBTrACS data were provided by NOAA; INSAT-3DR/3DS data were obtained from
+Derived Motion Wind and IBTrACS data were provided by NOAA; INSAT-3DR data were obtained from
 MOSDAC, Space Applications Centre, ISRO.</p>
 <section class="refs"><h2 class="unnum">References</h2><ol><li id="ref1"><span class="rn">[1]</span><span>T. J. Schmit, P. Griffith, M. M. Gunshor, J. M. Daniels, S. J. Goodman, and W. J. Lebair, "A closer look at the ABI on the GOES-R series," <i>Bull. Amer. Meteorol. Soc.</i>, vol. 98, no. 4, pp. 681&ndash;698, 2017.</span></li>
 <li id="ref2"><span class="rn">[2]</span><span>T. J. Schmit <i>et al.</i>, "Rapid refresh information of significant events: Preparing users for the next generation of geostationary operational satellites," <i>Bull. Amer. Meteorol. Soc.</i>, vol. 96, no. 4, pp. 561&ndash;576, 2015.</span></li>
