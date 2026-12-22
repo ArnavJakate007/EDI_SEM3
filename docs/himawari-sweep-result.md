@@ -1,4 +1,4 @@
-# Himawari-8 sweep result
+﻿# Himawari-8 sweep result
 
 ## Setup
 
@@ -16,6 +16,8 @@ Split: week-blocked stratified (70/10/20 train/val/test)
 ## Per-seed results
 
 All numbers from `reports/himawari_multiseed/test_clean_s{seed}.json`.
+
+Sign convention: DPSNR = model PSNR - Farneback PSNR (positive = model better). DMAE = model MAE - Farneback MAE (negative = model better).
 
 | Seed | n (test) | Model MAE (K) | Farneback MAE (K) | ΔMAE vs fb (K) | ΔPSNR vs fb (dB) |
 |---|---|---|---|---|---|

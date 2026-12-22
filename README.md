@@ -59,9 +59,9 @@ flowchart LR
 | **H1** | 10-min-trained model beats Farneback on 1-min test gaps | ❌ Rejected: 1 of 3 seeds passed. Likely cause: distribution shift (not tested) | [docs/test-result.md](docs/test-result.md) |
 | **H1′** | Same 10-min models on mesoscale 10-min hold-out (10-min cadence, 356 triplets, 10 weeks) | ✅ Accepted 3/3 seeds — ΔMAE +0.075–+0.079 K vs Farneback | [docs/h1prime-result.md](docs/h1prime-result.md) |
 | **H2** | Classical flow beats RAFT-lite | ✅ Accepted 3/3 seeds — RAFT worse on every metric | [docs/test-result.md](docs/test-result.md) |
-| **H1-1min** | Model trained and tested at 1-min cadence | ✅ Confirmed — ΔMAE +0.05 K vs linear (+0.19 K vs Farneback), 11/11 weeks (not pre-registered; observed result; recorded result for 3 seeds; 2 seeds s2024, s7 re-verifiable; seed-1337 checkpoint later overwritten) | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
-| **H2-1min** | Model beats linear baseline on PSNR (pre-registered: all 3 deltas positive, mean > +0.3 dB) | ✅ Confirmed — mean ΔPSNR +2.59 dB vs linear (recorded result for 3 seeds; 2 seeds s2024, s7 re-verifiable; seed-1337 checkpoint later overwritten; rule passes on s2024, s7 alone) | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
-| **Architecture retrained on Himawari-8** | Same IFNet architecture, retrained from scratch on Himawari-8 (10-min cadence, identical hyperparameters) | ✅ Observed 3/3 seeds — mean ΔPSNR +0.56 dB vs Farneback (not pre-registered) | [docs/himawari-sweep-result.md](docs/himawari-sweep-result.md) |
+| **H1-1min** | Model trained and tested at 1-min cadence | ✅ Confirmed — ΔMAE +0.05 K vs linear (+0.19 K vs Farneback), 11/11 weeks (not pre-registered; observed result; recorded result for 3 seeds; 2 seeds s2024, s7 re-verified against recorded hashes; seed-1337 checkpoint later overwritten) | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
+| **H2-1min** | Model beats linear baseline on PSNR (pre-registered: all 3 deltas positive, mean > +0.3 dB) | ✅ Confirmed — mean ΔPSNR +2.59 dB vs linear (recorded result for 3 seeds; 2 seeds s2024, s7 re-verified; seed-1337 checkpoint later overwritten; rule passes on s2024, s7 alone) | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
+| **Architecture retrained on Himawari-8** | Same IFNet architecture, retrained from scratch on Himawari-8 (10-min cadence, identical hyperparameters) | ✅ 3/3 seeds positive ΔPSNR vs Farneback; per seed +0.634, +0.515, +0.536 dB (mean +0.56 dB); not pre-registered | [docs/himawari-sweep-result.md](docs/himawari-sweep-result.md) |
 | **Calibration** | Variance head z-spread ∈ [0.90, 1.10] in ≥2/3 seeds | ✅ Replicates 2/3 seeds (seed 1337 z=0.891, 0.009 below band) | [docs/calibration-rerun-result.md](docs/calibration-rerun-result.md) |
 | **G2** | Convective predictability (P1–P4) | ⚠️ Amended — P1–P3 pass, P4 fails (quiet-weather control unavailable) | [docs/g2-result.md](docs/g2-result.md) |
 | **G3** | CNN predicts convective growth from interpolation error | ⚠️ Undecided — r=0.487, between stop (0.40) and proceed (0.60) thresholds | [docs/g3-result.md](docs/g3-result.md) |
@@ -286,9 +286,6 @@ Pre-release SHA-256 hashes (from evaluation reports):
 ---
 
 ## Authors
-
-<!-- fill in names -->
-_[Name], [Name], ..._
 
 ## Contributing
 
