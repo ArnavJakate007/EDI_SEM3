@@ -261,7 +261,7 @@ sattsr-thermal-interpolation/
 | Sensor | Cadence | Region | Used for |
 |--------|---------|--------|----------|
 | GOES-19 Band 13 (10.3 µm) | 10 min / 1 min | Americas | Training & primary evaluation |
-| Himawari-8 Band 13 | 10 min | Asia-Pacific | Architecture transfer (retrained from scratch) |
+| Himawari-8 Band 13 | 10 min | Asia-Pacific | Exploratory replication (retrained from scratch; not pre-registered) |
 | INSAT-3DR TIR1 | 30 min | Indian Ocean | Fine-tuning & case studies |
 
 </details>
@@ -284,6 +284,11 @@ Pre-release SHA-256 hashes (from evaluation reports):
 | `paper_himawari_s7/best.pt` | `822c3a55…` |
 
 ---
+
+## Authors
+
+<!-- fill in names -->
+_[Name], [Name], ..._
 
 ## Contributing
 
