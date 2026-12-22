@@ -128,7 +128,6 @@ def make_per_seed_mae() -> None:
     """Per-seed dot plot for the 1-min task. s1337 shown hollow (checkpoint unverifiable)."""
     try:
         import matplotlib
-
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         import numpy as np
@@ -146,16 +145,9 @@ def make_per_seed_mae() -> None:
     x = np.arange(len(METHODS))
     # per-seed markers: s1337 hollow circle, s2024 filled triangle, s7 filled square
     seed_styles = {
-        1337: dict(
-            marker="o",
-            facecolors="none",
-            edgecolors="#c0392b",
-            s=70,
-            label="s1337 (ckpt unverifiable)",
-            linewidths=1.5,
-        ),
+        1337: dict(marker="o", facecolors="none", edgecolors="#c0392b", s=70, label="s1337 (ckpt unverifiable)", linewidths=1.5),
         2024: dict(marker="^", facecolors="#2980b9", edgecolors="#2980b9", s=70, label="s2024"),
-        7: dict(marker="s", facecolors="#27ae60", edgecolors="#27ae60", s=60, label="s7"),
+        7:    dict(marker="s", facecolors="#27ae60", edgecolors="#27ae60", s=60, label="s7"),
     }
 
     for i, seed in enumerate(seeds):
@@ -166,17 +158,12 @@ def make_per_seed_mae() -> None:
         seed_styles[seed]["label"] = "_nolegend_"
 
     # re-plot with real labels for legend
-    for seed, style in zip(
-        seeds,
-        [
-            dict(marker="o", facecolors="none", edgecolors="#c0392b", s=70, linewidths=1.5),
-            dict(marker="^", facecolors="#2980b9", edgecolors="#2980b9", s=70),
-            dict(marker="s", facecolors="#27ae60", edgecolors="#27ae60", s=60),
-        ],
-    ):
-        ax.scatter(
-            [], [], label=f"s{seed}" + (" ⚠ ckpt overwritten" if seed == 1337 else ""), **style
-        )
+    for seed, style in zip(seeds, [
+        dict(marker="o", facecolors="none", edgecolors="#c0392b", s=70, linewidths=1.5),
+        dict(marker="^", facecolors="#2980b9", edgecolors="#2980b9", s=70),
+        dict(marker="s", facecolors="#27ae60", edgecolors="#27ae60", s=60),
+    ]):
+        ax.scatter([], [], label=f"s{seed}" + (" ⚠ ckpt overwritten" if seed == 1337 else ""), **style)
 
     ax.set_xticks(x)
     ax.set_xticklabels([LABELS[m] for m in METHODS], fontsize=10)
