@@ -55,6 +55,7 @@ flowchart LR
 |-----------|-------------|--------|-----------|
 | **H1** | 10-min-trained model beats Farneback on 1-min test gaps | ❌ Rejected: 1 of 3 seeds passed. Likely cause: distribution shift (not tested) | [docs/test-result.md](docs/test-result.md) |
 | **H1′** | Same 10-min models on mesoscale 10-min hold-out (10-min cadence, 356 triplets, 10 weeks) | ✅ Accepted 3/3 seeds — ΔMAE +0.075–+0.079 K vs Farneback | [docs/h1prime-result.md](docs/h1prime-result.md) |
+| **H4′** | Compact model (32-channel, −64 % params) non-inferior to A0 on mesoscale hold-out (pre-registered) | ✅ Non-inferior, 3/3 seeds confirmed out-of-sample | [docs/h1prime-result.md](docs/h1prime-result.md) |
 | **H2** | Classical flow beats RAFT-lite | ✅ Accepted 3/3 seeds — RAFT worse on every metric | [docs/test-result.md](docs/test-result.md) |
 | **H1-1min** | Model trained and tested at 1-min cadence | ✅ Confirmed — ΔMAE +0.05 K vs linear (+0.19 K vs Farneback), 11/11 weeks (not pre-registered; observed result; recorded result for 3 seeds; 2 seeds s2024, s7 re-verified against recorded hashes; seed-1337 checkpoint later overwritten) | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
 | **H2-1min** | Model beats linear baseline on PSNR (pre-registered: all 3 deltas positive, mean > +0.3 dB) | ✅ Confirmed — mean ΔPSNR +2.59 dB vs linear (recorded result for 3 seeds; 2 seeds s2024, s7 re-verified; seed-1337 checkpoint later overwritten; rule passes on s2024, s7 alone) | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
@@ -63,6 +64,8 @@ flowchart LR
 | **G2** | Convective predictability (P1–P4) | ⚠️ Amended — P1–P3 pass, P4 fails (quiet-weather control unavailable) | [docs/g2-result.md](docs/g2-result.md) |
 | **G3** | CNN predicts convective growth from interpolation error | ⚠️ Undecided — r=0.487, between stop (0.40) and proceed (0.60) thresholds | [docs/g3-result.md](docs/g3-result.md) |
 | **G4** | Multi-spectral channels improve G3 CNN | ❌ Incomplete — CNN arm not run | [docs/g4-result.md](docs/g4-result.md) |
+
+> **Pre-registration note:** The pre-registration ([docs/h1prime-preregistration.md](docs/h1prime-preregistration.md)) was amended in commit 14818c58 on 2026-10-25 03:58 IST, before the first result file (2026-10-26), to register the compact model H4'; no H1'/H2' rule was changed.
 
 ABI Band 13 NEdT is approximately 0.1 K (inferred from other IR bands — the Band 16 fact sheet states 0.3 K = “three times the other IR bands”; Band 13 is not separately documented in the GOES-R ABI fact sheets). The model’s MAE of 0.14 K is already near that noise floor, so headroom is small; a 0.05 K mean gain can still be statistically real. The MAE-vs-linear margin (+0.05 K) was not pre-registered — the pre-registered H2-1min rule was PSNR-based (see row above). The MAE margin is an observed result only.
 
