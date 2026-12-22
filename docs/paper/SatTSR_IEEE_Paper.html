@@ -84,10 +84,10 @@ follow. This paper presents SatTSR, a compact temporal super-resolution model wi
 1,126,544 parameters that synthesises the brightness-temperature frame between two real scans. A
 classical Farneb&auml;ck optical-flow estimate initialises a RIFE-style coarse-to-fine fusion network
 (IFNet), a bounded-residual U-Net corrects the fused frame, and an optional variance head reports a
-per-pixel uncertainty in kelvin. The model is pre-trained on GOES-19 and Himawari-8 and fine-tuned on
-India&rsquo;s INSAT-3DR. Every comparison was pre-registered and scored on frozen, block-wise
-held-out splits with block-bootstrap intervals. On the 1-minute GOES-19 mesoscale test split
-(356 triplets) the model beats Farneb&auml;ck interpolation by 0.075&ndash;0.079 K MAE in all three
+per-pixel uncertainty in kelvin. The model is trained on GOES-19 and fine-tuned on India&rsquo;s INSAT-3DR. The same architecture was retrained from scratch on Himawari-8 as an exploratory replication (not pre-registered); mean &Delta;PSNR +0.56&nbsp;dB vs Farneb&auml;ck across three seeds (per seed: +0.634, +0.515, +0.536&nbsp;dB; all positive; source: reports/himawari_multiseed/). The confirmatory comparisons were pre-registered and scored on frozen, block-wise
+held-out splits with block-bootstrap intervals. On the GOES-19 mesoscale test split (10-minute task: inputs at t<sub>0</sub> and
+t<sub>0</sub>&thinsp;+&thinsp;20&nbsp;min, target at t<sub>0</sub>&thinsp;+&thinsp;10&nbsp;min, drawn from the 1-minute mesoscale archive;
+356 triplets, 10 test weeks) the model beats Farneb&auml;ck interpolation by 0.075&ndash;0.079 K MAE in all three
 training seeds; on INSAT-3DR it does so by 0.107&ndash;0.123 K, again in all three seeds, and
 fine-tuning beats zero-shot transfer by 0.40 dB. Replacing a learned RAFT-lite flow estimator with
 classical flow removed about 430,000 parameters and raised PSNR by 1.05 dB. The predicted uncertainty
@@ -340,8 +340,8 @@ Table III gives the split sizes.</p>
 <table>
 <thead><tr><th>Source</th><th>Cadence</th><th>Role</th></tr></thead>
 <tbody>
-<tr><td>GOES-19 ABI band 13</td><td>10 min; 1 min meso</td><td>Pre-training; 1-min confirmatory test</td></tr>
-<tr><td>Himawari-8/9 AHI band 13</td><td>10 min</td><td>Pre-training and transfer</td></tr>
+<tr><td>GOES-19 ABI band 13</td><td>10 min; 1 min meso</td><td>Training; mesoscale confirmatory test (10-minute task on 1-min archive)</td></tr>
+<tr><td>Himawari-8/9 AHI band 13</td><td>10 min</td><td>Exploratory replication (retrained from scratch; not pre-registered)</td></tr>
 <tr><td>INSAT-3DR TIR1</td><td>30 min</td><td>Fine-tuning; cross-sensor evaluation</td></tr>
 <tr><td>IBTrACS best tracks</td><td>per storm</td><td>Selecting cyclone days (113 storms)</td></tr>
 <tr><td>GOES-19 Derived Motion Winds</td><td>per scan</td><td>Reference winds (Motion tab)</td></tr>
@@ -367,16 +367,16 @@ archive of 103 days contains 24 cyclone-dominant days (none before), and its tes
 
 <h3>C. Hyperparameters and Optimisation</h3>
 <p class="first">Table IV gives the configuration. Both stages use AdamW with decoupled weight
-decay <a href="#ref78">[78]</a>; pre-training follows a cosine schedule <a href="#ref79">[79]</a> and the
+decay <a href="#ref78">[78]</a>; GOES-19 training follows a cosine schedule <a href="#ref79">[79]</a> and the
 checkpoint is selected on validation PSNR. A 3&times;3 hyper-parameter search on INSAT found the
 inherited fine-tuning settings already close to optimal.</p>
 
 <div class="tbl">
 <div class="tcap">TABLE IV<br/>Training Configuration</div>
 <table>
-<thead><tr><th>Parameter</th><th>Pre-training</th><th>INSAT fine-tuning</th></tr></thead>
+<thead><tr><th>Parameter</th><th>GOES-19 training</th><th>INSAT fine-tuning</th></tr></thead>
 <tbody>
-<tr><td>Data</td><td>GOES-19 (+ Himawari-8)</td><td>INSAT-3DR</td></tr>
+<tr><td>Data</td><td>GOES-19</td><td>INSAT-3DR</td></tr>
 <tr><td>Optimiser</td><td>AdamW, cosine</td><td>AdamW</td></tr>
 <tr><td>Learning rate</td><td>2&times;10<sup>&minus;4</sup></td><td>5&times;10<sup>&minus;5</sup> (10&times; on head)</td></tr>
 <tr><td>Weight decay</td><td>10<sup>&minus;5</sup></td><td>10<sup>&minus;5</sup></td></tr>
@@ -425,8 +425,7 @@ failed.</p>
 </tbody></table></div>
 
 <h3>B. GOES-19: The Confirmatory Kelvin Test</h3>
-<p class="first">Hypothesis H1&prime; was tested once on the untouched test split of the 1-minute
-GOES-19 mesoscale archive: 356 triplets over 10 test weeks. The rule required both the MAE and the
+<p class="first">Hypothesis H1&prime; was tested once on the untouched mesoscale test split (10-minute task: inputs at t<sub>0</sub> and t<sub>0</sub>&thinsp;+&thinsp;20&nbsp;min, target at t<sub>0</sub>&thinsp;+&thinsp;10&nbsp;min, drawn from the 1-minute GOES-19 mesoscale archive): 356 triplets over 10 test weeks. The rule required both the MAE and the
 RMSE interval to exclude zero in at least two of three seeds. All three seeds passed, each winning
 9 of the 10 weeks (Table VI, Fig. 5). In the same run classical flow beat learned RAFT-lite by a
 mean of +1.05 dB (H2&prime;).</p>
@@ -523,10 +522,20 @@ the rerun for the purposes of the calibration claim.</p>
 </tbody></table></div>
 
 <figure>
-<img src="figures/fig_reliability.svg" alt="Reliability diagram" style="width:100%"/>
-<figcaption><span class="fl">Fig. 8.</span> Reliability diagram of the variance head after the
-floor fix (equal-population bins, 59.1 M pixels). Points above the diagonal under-claim the error; the
-dotted line marks where the old floor pinned 82 % of the pixels.</figcaption>
+<img src="figures/fig_reliability.svg" alt="Reliability diagram (validation, single seed)" style="width:100%"/>
+<figcaption><span class="fl">Fig. 8a.</span> Reliability diagram of the variance head after the
+floor fix (validation data, single seed 1337, equal-population bins, 59.1 M pixels). Points above
+the diagonal under-claim the error; the dotted line marks where the old floor pinned 82 % of the
+pixels.</figcaption>
+</figure>
+
+<figure>
+<img src="figures/fig_reliability_rerun.svg" alt="Reliability diagram (multi-seed rerun, test split)" style="width:100%"/>
+<figcaption><span class="fl">Fig. 8b.</span> Multi-seed reliability diagram from the pre-registered
+rerun (160 test triplets per seed, all-pixels stratum; source:
+<code>reports/calibration/cal_s{seed}.json → all.bins</code>). Seeds 2024 and 7 lie close to the
+diagonal (pass); seed 1337 (z&nbsp;=&nbsp;0.891) is slightly over-confident at high
+predicted&nbsp;&sigma;.</figcaption>
 </figure>
 
 <h3>G. Scene Categories and Cyclone-Dominant Scenes</h3>
@@ -631,9 +640,8 @@ can look correct and still inflate exactly the number a report would headline. F
 evaluate command built its triplets from every cached frame with no split check; on the run behind
 an early headline, 53 of 60 scored triplets (88 %) had been seen in training and only 7 came from
 validation. The baselines do not train, so their scores were unaffected, while the model&rsquo;s
-was inflated by an unknown, cache-dependent amount. The contaminated claims (a +0.70 dB margin and a
-+0.19 dB Himawari margin) were retracted in place; re-measured on held-out data the margin survived
-at roughly 70&ndash;90 % of the contaminated figure (+0.51 and +0.62 dB for two RefineNet variants).
+was inflated by an unknown, cache-dependent amount. The contaminated GOES-19 margin (+0.70 dB) was retracted in place; re-measured on held-out data it survived
+at roughly 70&ndash;90 % of the contaminated figure (+0.51 and +0.62 dB for two RefineNet variants). An earlier Himawari figure (+0.19 dB) was also retracted; it has no clean result file and is superseded by the three-seed exploratory sweep reported in the abstract.
 Table IX lists every defect the audit and tests found.</p>
 
 <div class="tbl">
@@ -699,8 +707,7 @@ optionally with ensembles <a href="#ref54">[54]</a>.</li>
 
 <h2>IX. Conclusion</h2>
 <p class="first">This paper presented SatTSR, a compact temporal super-resolution model for
-geostationary thermal imagery that transfers from GOES-19 and Himawari-8 to India&rsquo;s
-INSAT-3DR, and an evaluation designed so that its numbers cannot leak. The central architectural
+geostationary thermal imagery trained on GOES-19 and fine-tuned on India&rsquo;s INSAT-3DR, and an evaluation designed so that its numbers cannot leak. The central architectural
 result runs against expectation: replacing a learned flow estimator with classical Farneb&auml;ck flow
 made the model about 430,000 parameters smaller and more accurate, on GOES-19 and across sensors.
 The model beats Farneb&auml;ck by about 0.08 K on the GOES-19 mesoscale test and by

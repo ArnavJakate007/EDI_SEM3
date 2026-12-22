@@ -28,7 +28,7 @@
   <rect x="8" y="52" width="182" height="22" rx="3" class="d"/>
   <text x="15" y="67" class="ds">Himawari-8/9 AHI B13 · 10 min</text>
   <rect x="8" y="78" width="182" height="22" rx="3" class="d"/>
-  <text x="15" y="93" class="ds">INSAT-3DR/3DS TIR1 · 30 min</text>
+  <text x="15" y="93" class="ds">INSAT-3DR TIR1 · 30 min</text>
   <rect x="8" y="104" width="182" height="22" rx="3" class="d"/>
   <text x="15" y="119" class="ds">IBTrACS · cyclone-day selection</text>
   <path d="M190,76 L210,76" class="l"/>
@@ -57,10 +57,10 @@
   <text x="587" y="107" class="s">with SHA-256 sidecar</text>
   <path d="M668,76 L688,76" class="l"/>
 
-  <!-- D pretrain -->
+  <!-- D train -->
   <rect x="690" y="34" width="142" height="84" rx="5" class="p"/>
-  <text x="761" y="58" class="t">Pre-training</text>
-  <text x="761" y="77" class="s">GOES-19 + Himawari-8</text>
+  <text x="761" y="58" class="t">Training</text>
+  <text x="761" y="77" class="s">GOES-19 only</text>
   <text x="761" y="92" class="s">40 epochs, AdamW,</text>
   <text x="761" y="107" class="s">cosine schedule</text>
   <path d="M832,76 L852,76" class="l"/>
@@ -68,7 +68,7 @@
   <!-- E finetune -->
   <rect x="854" y="34" width="138" height="84" rx="5" class="p"/>
   <text x="923" y="58" class="t">Fine-tuning</text>
-  <text x="923" y="77" class="s">INSAT-3DR/3DS</text>
+  <text x="923" y="77" class="s">INSAT-3DR</text>
   <text x="923" y="92" class="s">10 epochs, lr 5×10⁻⁵,</text>
   <text x="923" y="107" class="s">10× lr on head</text>
 
