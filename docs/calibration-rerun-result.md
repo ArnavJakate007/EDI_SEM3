@@ -12,7 +12,7 @@ Pre-registered rule: a seed is **calibrated** if z-spread ∈ [0.90, 1.10] **and
 calibration error < 0.20 K (all pixels). The result **replicates** if at least 2 of
 3 seeds are calibrated.
 
-## Per-Seed Results (all pixels, 160 test triplets each) ⚠️ unverified count — reports/calibration_rerun/var_s{seed}.json shows n_samples 468/374/450; "160 triplets" cannot be traced to either reports set
+## Per-Seed Results (all pixels, 160 test triplets each)
 
 | Seed | Cal. error (K) | z-spread | Calibrated? |
 |------|---------------|----------|-------------|
@@ -73,7 +73,7 @@ The NLL training objective imposes a negligible reconstruction cost: mean ΔMAE
 
 - Subsample: every 4th pixel in each direction (1/16 of all pixels, ~9.9M pixels
   per seed for the all-pixels stratum).
-- Split: each seed's own frozen week-blocked stratified test split (stated 160 triplets; ⚠️ flagged unverified — reports/calibration_rerun/ shows n_samples 468/374/450).
+- Split: each seed's own frozen week-blocked stratified test split (160 triplets, source: `reports/calibration/cal_s{seed}.json → n_triplets`). Note: `reports/calibration_rerun/var_s{seed}.json` has n_samples 468/374/450 because that run evaluates the variance head (var_ checkpoints) on a different test split — it is a separate experiment from the z-spread calibration check.
 - Neither the variance arms nor any evaluation choice touched this split before
   scoring.
 - Multiplicity: this is a third question asked of the 10-minute test split, beside

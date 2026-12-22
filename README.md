@@ -19,9 +19,9 @@
 
 ## Hero figure
 
-![MAE bar chart: linear blend 0.190 K, Farneback 0.331 K, SatTSR model 0.140 K (mean across 3 seeds), with seed-range error bars, y-axis from zero](docs/figures/mae_bar.png)
+![MAE bar chart: linear blend 0.190 K, Farneback 0.331 K, SatTSR model 0.140 K (mean across 3 recorded seeds; mean of s2024, s7 alone is also 0.140 K), with seed-range error bars, y-axis from zero](docs/figures/mae_bar.png)
 
-**Figure 1.** Mean absolute error (K) on the 1-minute GOES-19 held-out test set (3 273 triplets, 11 weeks). Error bars show the min–max range across 3 seeds (1337, 2024, 7). Lower is better. Source: `reports/h1_1min/test_clean_classical_1min_s{1337,2024,7}.json`.
+**Figure 1.** Mean absolute error (K) on the 1-minute GOES-19 held-out test set (3 273 triplets, 11 weeks). Error bars show the min–max range across 3 seeds (1337, 2024, 7). Lower is better. Source: `reports/h1_1min/test_clean_classical_1min_s{1337,2024,7}.json`. Mean MAE uses all 3 recorded seeds (0.1404 K → 0.140 K); mean for s2024 and s7 alone is 0.1400 K → 0.140 K; both round the same.
 
 > **No real-frame comparison image is included** because no sample satellite frame is bundled with this repo. The dashboard (see below) shows real vs. synthesised frames from held-out data when you run the web UI.
 

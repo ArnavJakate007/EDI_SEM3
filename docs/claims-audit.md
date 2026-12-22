@@ -30,7 +30,7 @@ Rules: (1) every number traced to a file; (2) reported = source value or rounds 
 | 22 | H1 rejected: 1 of 3 seeds passed | README:44 | 1/3 | docs/test-result.md | verified in test-result.md | YES | Yes |
 | 23 | G3 r=0.487 [0.459, 0.509] | README:details | 0.487 | docs/g3-result.md | 0.487 | YES (source is docs, no reports/ JSON) | Yes |
 | 24 | Noise floor ~0.1 K inferred | README:15,55 | ~0.1 K | (stated as inferred, not measured) | FLAG: correctly attributed as inferred | n/a | No |
-| 25 | "160 test triplets each" (calibration rerun) | docs/calibration-rerun-result.md | 160 | reports/calibration_rerun/var_s{seed}.json → summary.n_samples | 468/374/450 | **NO** — doc says 160; JSONs show 468/374/450; z-spread sourced from reports/calibration/ not calibration_rerun/ | Yes |
+| 25 | "160 test triplets each" (calibration rerun) | docs/calibration-rerun-result.md | 160 | reports/calibration/cal_s{seed}.json → n_triplets | 160 (all 3 seeds) | YES — source is reports/calibration/ not calibration_rerun/; calibration_rerun/ uses variance head (var_ checkpoints) on a different split (468/374/450 samples) | Yes |
 | 26 | Calibration rerun z-spread values in result doc | docs/calibration-rerun-result.md | 0.891/0.957/0.989 | reports/calibration/cal_s{seed}.json → all.z_spread | 0.8910/0.9574/0.9892 | YES | Yes |
 | 27 | INSAT ΔMAE range +0.107 to +0.123 K | docs/insat-multiseed-result.md | +0.107–+0.123 K | reports/insat_multiseed/finetuned_s{seed}.json | 0.1067/0.1120/0.1234 | YES | Yes |
 | 28 | Himawari mean ΔMAE −0.0760 | docs/himawari-sweep-result.md | 0.0760 K | reports/himawari_multiseed | mean(0.0842,0.0718,0.0721)=0.0760 | YES | No |
@@ -57,7 +57,27 @@ Rules: (1) every number traced to a file; (2) reported = source value or rounds 
 
 ## Summary
 - Claims checked: 29
-- Claims wrong: 3 (rows 10, 25, plus s1337 wording on ~6 locations)
-- Claims fixed (this PR): rows 10 (alt text), s1337 wording (6 locations), empty source citations (3)
+- Claims wrong: 1 (row 10 — alt text; fixed this PR)
+- Claims fixed (this PR): row 10 (alt text), s1337 wording (6 locations), empty source citations (3)
 - Flagged with no reports/ JSON source: row 23 (G3 r value, source is docs/g3-result.md), row 24 (noise floor, correctly attributed as inferred)
-- Remaining discrepancy NOT fixed (reports/ immutable): row 25 — docs/calibration-rerun-result.md says "160 test triplets" but calibration_rerun JSONs have 468/374/450 samples; z-spread values traced to reports/calibration/ (correct); "160 triplets" flagged as unverifiable against either reports set
+- Note on row 25: "160 triplets" traces to reports/calibration/cal_s{seed}.json → n_triplets=160. The calibration_rerun JSONs (468/374/450) are a separate variance-head experiment on a different split — not the same run.
+
+
+## Extension — paper body and result docs
+
+| # | Claim text | File:line | Number | Source file | Source value | Match | Pre-registered |
+|---|---|---|---|---|---|---|---|
+| 30 | abstract: beat Farneback 0.075-0.079 K MAE, 3 seeds | docs/paper/paper_body.html:12 | 0.075-0.079 | reports/h1prime/test_clean_classical_s{seed}.json | 0.0751/0.0764/0.0793 | YES | Yes |
+| 31 | abstract: INSAT 0.107-0.123 K, 3 seeds | docs/paper/paper_body.html:13 | 0.107-0.123 | reports/insat_multiseed/finetuned_s{seed}.json | 0.1067/0.1120/0.1234 | YES | Yes |
+| 32 | abstract: fine-tuning beats zero-shot +0.40 dB | docs/paper/paper_body.html:14 | +0.40 dB | docs/insat-multiseed-result.md (derived) | FLAG: no reports/ JSON for zero-shot PSNR delta | FLAG | No |
+| 33 | abstract: RAFT→classical +1.05 dB, removes 430k params | docs/paper/paper_body.html:14-15 | +1.05 dB | docs/h2-result.md | FLAG: no reports/ JSON | FLAG | No |
+| 34 | abstract: z-spread 0.891-0.989, 2/3 seeds pass | docs/paper/paper_body.html:16 | 0.891-0.989 | reports/calibration/cal_s{seed}.json → all.z_spread | 0.8910/0.9574/0.9892 | YES | No |
+| 35 | paper calibration: 160 triplets/seed, 3 seeds | docs/paper/paper_body.html:430 | 160 per seed | reports/calibration/cal_s{seed}.json → n_triplets | 160 | YES | Yes |
+| 36 | Table II GOES-19: 356 test triplets (H1') | docs/paper/paper_body.html:279 | 356 | reports/h1prime/test_clean_classical_s1337.json → summary.n_samples | 356 | YES | No |
+| 37 | pre-trained on GOES-19 and Himawari-8 | docs/paper/paper_body.html:9 | pre-trained | docs/himawari-sweep-result.md says retrained from scratch | WRONG — Himawari was retrained, not pre-training | NO — fixed in Phase 4 | No |
+| 38 | Table II Himawari: Pre-training and transfer | docs/paper/paper_body.html:267 | Pre-training | docs/himawari-sweep-result.md | WRONG — retrained from scratch | NO — fixed in Phase 4 | No |
+| 39 | make_figures.py INSAT-3DR/3DS label | docs/paper/make_figures.py:82,95 | INSAT-3DR/3DS | reports/ only has INSAT-3DR data | WRONG label | NO — fixed in Phase 4 | Yes |
+
+**Total claims checked: 29 (original) + 10 (paper/extended) = 39**
+
+**NO rows after Phase 4 fixes:** rows 37, 38, 39 (pre-training/INSAT-3DS language) are fixed in fix/paper-claims branch.
