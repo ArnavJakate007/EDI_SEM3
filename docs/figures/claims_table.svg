@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 248" width="760" height="248"
+     font-family="Arial,Helvetica,sans-serif">
+<rect x="0" y="0" width="760" height="248" fill="#FDFEFE" rx="6"/>
+<rect x="0" y="0" width="760" height="36" fill="#2C3E50" rx="6"/>
+<text x="12" y="22" font-size="11" font-weight="bold" fill="white">Hypothesis</text>
+<text x="310" y="22" font-size="11" font-weight="bold" fill="white">Status</text>
+<text x="440" y="22" font-size="11" font-weight="bold" fill="white">Key number</text>
+<text x="640" y="22" font-size="11" font-weight="bold" fill="white">Scale</text>
+<rect x="0" y="36" width="760" height="24" fill="#E9F7EF"/>
+<line x1="0" y1="36" x2="760" y2="36" stroke="#D5D8DC" stroke-width="0.5"/>
+<text x="12" y="52" font-size="10" fill="#2C3E50">H1′ — 10-min mesoscale hold-out</text>
+<text x="310" y="52" font-size="10" fill="#2C3E50">✅ Accepted 3/3 seeds</text>
+<text x="440" y="52" font-size="9.5" fill="#555">+0.075–+0.079 K vs Farneback</text>
+<text x="640" y="52" font-size="9.5" fill="#555">356 triplets</text>
+<rect x="0" y="60" width="760" height="24" fill="#E9F7EF"/>
+<line x1="0" y1="60" x2="760" y2="60" stroke="#D5D8DC" stroke-width="0.5"/>
+<text x="12" y="76" font-size="10" fill="#2C3E50">H1-1min — 1-min trained+tested</text>
+<text x="310" y="76" font-size="10" fill="#2C3E50">✅ Confirmed*</text>
+<text x="440" y="76" font-size="9.5" fill="#555">+0.19 K vs fb / +0.05 K vs lin</text>
+<text x="640" y="76" font-size="9.5" fill="#555">3273 triplets</text>
+<rect x="0" y="84" width="760" height="24" fill="#E9F7EF"/>
+<line x1="0" y1="84" x2="760" y2="84" stroke="#D5D8DC" stroke-width="0.5"/>
+<text x="12" y="100" font-size="10" fill="#2C3E50">H2-1min — PSNR pre-registered</text>
+<text x="310" y="100" font-size="10" fill="#2C3E50">✅ Confirmed*</text>
+<text x="440" y="100" font-size="9.5" fill="#555">mean ΔPSNR +2.59 dB vs linear</text>
+<text x="640" y="100" font-size="9.5" fill="#555">3273 triplets</text>
+<rect x="0" y="108" width="760" height="24" fill="#E9F7EF"/>
+<line x1="0" y1="108" x2="760" y2="108" stroke="#D5D8DC" stroke-width="0.5"/>
+<text x="12" y="124" font-size="10" fill="#2C3E50">H2 — classical > RAFT</text>
+<text x="310" y="124" font-size="10" fill="#2C3E50">✅ Accepted 3/3 seeds</text>
+<text x="440" y="124" font-size="9.5" fill="#555">+1.05 dB (classical vs RAFT)</text>
+<text x="640" y="124" font-size="9.5" fill="#555">10-min sweep</text>
+<rect x="0" y="132" width="760" height="24" fill="#FEF9E7"/>
+<line x1="0" y1="132" x2="760" y2="132" stroke="#D5D8DC" stroke-width="0.5"/>
+<text x="12" y="148" font-size="10" fill="#2C3E50">Calibration — z-spread ∈[0.90,1.10]</text>
+<text x="310" y="148" font-size="10" fill="#2C3E50">⚠ 2/3 seeds pass</text>
+<text x="440" y="148" font-size="9.5" fill="#555">z=0.891/0.957/0.989</text>
+<text x="640" y="148" font-size="9.5" fill="#555">160 triplets</text>
+<rect x="0" y="156" width="760" height="24" fill="#E9F7EF"/>
+<line x1="0" y1="156" x2="760" y2="156" stroke="#D5D8DC" stroke-width="0.5"/>
+<text x="12" y="172" font-size="10" fill="#2C3E50">INSAT fine-tuning vs zero-shot</text>
+<text x="310" y="172" font-size="10" fill="#2C3E50">✅ 3/3 seeds</text>
+<text x="440" y="172" font-size="9.5" fill="#555">+0.107–+0.123 K on INSAT</text>
+<text x="640" y="172" font-size="9.5" fill="#555">pre-registered</text>
+<rect x="0" y="180" width="760" height="24" fill="#FDEDEC"/>
+<line x1="0" y1="180" x2="760" y2="180" stroke="#D5D8DC" stroke-width="0.5"/>
+<text x="12" y="196" font-size="10" fill="#2C3E50">H1 — 10-min model on 1-min gap</text>
+<text x="310" y="196" font-size="10" fill="#2C3E50">❌ Rejected (1/3)</text>
+<text x="440" y="196" font-size="9.5" fill="#555">distribution shift</text>
+<text x="640" y="196" font-size="9.5" fill="#555">reported</text>
+<rect x="0" y="204" width="760" height="24" fill="#FEF9E7"/>
+<line x1="0" y1="204" x2="760" y2="204" stroke="#D5D8DC" stroke-width="0.5"/>
+<text x="12" y="220" font-size="10" fill="#2C3E50">G3 — CNN predicts growth from error</text>
+<text x="310" y="220" font-size="10" fill="#2C3E50">⚠ Undecided</text>
+<text x="440" y="220" font-size="9.5" fill="#555">r=0.487 [0.46,0.51]</text>
+<text x="640" y="220" font-size="9.5" fill="#555">between thresholds</text>
+<text x="12" y="240" font-size="8.5" fill="#888">* s1337 checkpoint overwritten 2026-12-21; recorded result for 3 seeds; 2 seeds (s2024, s7) re-verifiable.</text>
+</svg>
