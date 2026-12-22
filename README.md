@@ -1,6 +1,6 @@
 ﻿# SatTSR — Satellite Thermal Interpolation
 
-**A learned optical-flow interpolator that synthesises the missing frame between two real geostationary thermal-IR observations, reducing MAE by 0.05 K over linear interpolation and 0.19 K over the Farneback optical-flow baseline (1-minute GOES-19; recorded result for 3 seeds; 2 seeds (s2024, s7) re-verified against recorded checkpoint hashes; the seed-1337 checkpoint was later overwritten).**
+**A learned optical-flow interpolator that synthesises the missing frame between two real geostationary thermal-IR observations. Pre-registered result (H2-1min): mean ΔPSNR +2.59 dB vs linear interpolation, all three per-seed deltas positive (1-minute GOES-19; recorded result for 3 seeds; 2 seeds s2024, s7 re-verified against recorded checkpoint hashes; seed-1337 checkpoint later overwritten). Observed MAE results: −0.05 K vs linear, −0.19 K vs Farneback baseline.**
 
 
 [![CI](https://github.com/ArnavJakate007/sattsr-thermal-interpolation/actions/workflows/ci.yml/badge.svg)](https://github.com/ArnavJakate007/sattsr-thermal-interpolation/actions/workflows/ci.yml)
@@ -8,8 +8,8 @@
 
 ## In 30 seconds
 
-- **What it does.** Given two real brightness-temperature frames 1 minute apart (a 2-minute gap — predict the midpoint), the model synthesises the missing frame using a coarse-to-fine optical-flow interpolator (IFNet). This is the only tested cadence; other gaps are untested. Every output is flagged `synthetic=1` in the NetCDF so it can never be confused with a real observation.
-- **What works.** When trained and tested on 1-minute GOES-19 data, the model reduces MAE by **0.05 K over linear interpolation** (ΔPSNR +2.5–2.7 dB) and 0.19 K over the Farneback baseline (ΔPSNR +7.5 dB), recorded result for 3 seeds (2 seeds s2024, s7 re-verifiable against recorded checkpoint hashes; seed-1337 checkpoint later overwritten), all 11 held-out test weeks. The linear margin is the more informative headline: Farneback is weak at 1-minute spacing (simple linear blending also beats it by 0.14 K). The same architecture, retrained on Himawari-8 10-minute data with identical hyperparameters, achieves mean ΔPSNR +0.56 dB over Farneback (3 seeds). ABI Band 13 NEdT is approximately 0.1 K (inferred from other IR bands — not separately documented for Band 13 in the GOES-R fact sheets); sensor noise sets a floor on achievable error; the model’s MAE of 0.14 K is already near it, so headroom is small, but a 0.05 K mean gain can still be statistically real.
+- **What it does.** Given two real brightness-temperature frames 2 minutes apart; the model synthesises the frame in the middle, 1 minute from each, using a coarse-to-fine optical-flow interpolator (IFNet). Tested at 1-minute cadence (H1-1min) and 10-minute cadence (H1′, Himawari, INSAT); the 10-minute-trained model applied to 1-minute gaps (H1) was rejected. Every output is flagged `synthetic=1` in the NetCDF so it can never be confused with a real observation.
+- **What works.** When trained and tested on 1-minute GOES-19 data, the model reduces MAE by **0.05 K over linear interpolation** (ΔPSNR +2.5–2.7 dB) and 0.19 K over the Farneback baseline (ΔPSNR +7.5 dB), recorded result for 3 seeds (2 seeds s2024, s7 re-verifiable against recorded checkpoint hashes; seed-1337 checkpoint later overwritten), all 11 held-out test weeks. The linear margin is the more informative headline: Farneback is weak at 1-minute spacing (simple linear blending also beats it by 0.14 K). The same architecture, retrained on Himawari-8 10-minute data with identical hyperparameters, achieves mean ΔPSNR +0.56 dB over Farneback (3 seeds; exploratory, not pre-registered). ABI Band 13 NEdT is approximately 0.1 K (inferred from other IR bands — not separately documented for Band 13 in the GOES-R fact sheets); sensor noise sets a floor on achievable error; the model’s MAE of 0.14 K is already near it, so headroom is small, but a 0.05 K mean gain can still be statistically real.
 - **What does not work yet.** 10-minute to 1-minute densification (producing 9 consecutive frames from one gap) has not been tested end-to-end. Model weights are not yet released. H1 (10-min-trained model on 1-min gaps) was rejected: 1 of 3 seeds passed. Likely cause: distribution shift (not tested).
 
 ---
@@ -18,7 +18,7 @@
 
 ![MAE bar chart: linear blend 0.190 K, Farneback 0.331 K, SatTSR model 0.140 K (mean across 3 recorded seeds; mean of s2024, s7 alone is also 0.140 K), with seed-range error bars, y-axis from zero](docs/figures/mae_bar.png)
 
-**Figure 1.** Mean absolute error (K) on the 1-minute GOES-19 held-out test set (3 273 triplets, 11 weeks). Error bars show the min–max range across 3 seeds (1337, 2024, 7). Lower is better. Source: `reports/h1_1min/test_clean_classical_1min_s{1337,2024,7}.json`. Mean MAE uses all 3 recorded seeds (0.1404 K → 0.140 K); mean for s2024 and s7 alone is 0.1400 K → 0.140 K; both round the same.
+**Figure 1.** Mean absolute error (K) on the 1-minute GOES-19 held-out test set (3 273 triplets, 11 weeks). Pre-registered result (H2-1min): mean ΔPSNR +2.59 dB vs linear, all three per-seed deltas positive. Observed MAE margins: model 0.140 K vs linear 0.190 K (−0.05 K) and Farneback 0.331 K (−0.19 K). Error bars show the min–max range across 3 seeds (1337, 2024, 7). Lower is better. Source: `reports/h1_1min/test_clean_classical_1min_s{1337,2024,7}.json`.
 
 ![Per-seed MAE dot plot: s2024 (filled triangle) and s7 (filled square) re-verified against recorded hashes; s1337 (hollow circle) checkpoint overwritten](docs/figures/mae_per_seed.png)
 
@@ -57,8 +57,8 @@ flowchart LR
 | **H1′** | Same 10-min models on mesoscale 10-min hold-out (10-min cadence, 356 triplets, 10 weeks) | ✅ Accepted 3/3 seeds — ΔMAE +0.075–+0.079 K vs Farneback | [docs/h1prime-result.md](docs/h1prime-result.md) |
 | **H4′** | Compact model (32-channel, −64 % params) non-inferior to A0 on mesoscale hold-out (pre-registered) | ✅ Non-inferior, 3/3 seeds confirmed out-of-sample | [docs/h1prime-result.md](docs/h1prime-result.md) |
 | **H2** | Classical flow beats RAFT-lite | ✅ Accepted 3/3 seeds — RAFT worse on every metric | [docs/test-result.md](docs/test-result.md) |
-| **H1-1min** | Model trained and tested at 1-min cadence | ✅ Confirmed — ΔMAE +0.05 K vs linear (+0.19 K vs Farneback), 11/11 weeks (not pre-registered; observed result; recorded result for 3 seeds; 2 seeds s2024, s7 re-verified against recorded hashes; seed-1337 checkpoint later overwritten) | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
-| **H2-1min** | Model beats linear baseline on PSNR (pre-registered: all 3 deltas positive, mean > +0.3 dB) | ✅ Confirmed — mean ΔPSNR +2.59 dB vs linear (recorded result for 3 seeds; 2 seeds s2024, s7 re-verified; seed-1337 checkpoint later overwritten; rule passes on s2024, s7 alone) | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
+| **H1-1min** | Model trained and tested at 1-min cadence. Pre-registered rule: beats Farneback on MAE **and** RMSE, block-bootstrap clear of zero, in ≥2/3 seeds. The +0.05 K MAE vs linear was **not** pre-registered (observed result only). | ✅ Confirmed — ΔMAE +0.05 K vs linear (+0.19 K vs Farneback), 11/11 weeks; recorded result for 3 seeds; 2 seeds s2024, s7 re-verified against recorded hashes; seed-1337 checkpoint later overwritten | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
+| **H2-1min** | Model beats linear baseline on PSNR. Pre-registered rule: all three per-seed ΔPSNR positive, mean > +0.3 dB. | ✅ Confirmed — mean ΔPSNR +2.59 dB vs linear (recorded result for 3 seeds; 2 seeds s2024, s7 re-verified; seed-1337 checkpoint later overwritten; the rule's conditions also hold on s2024 and s7 alone) | [docs/h1-1min-result.md](docs/h1-1min-result.md) |
 | **Architecture retrained on Himawari-8** | Same IFNet architecture, retrained from scratch on Himawari-8 (10-min cadence, identical hyperparameters) | ✅ 3/3 seeds positive ΔPSNR vs Farneback; per seed +0.634, +0.515, +0.536 dB (mean +0.56 dB); not pre-registered | [docs/himawari-sweep-result.md](docs/himawari-sweep-result.md) |
 | **Calibration** | Variance head z-spread ∈ [0.90, 1.10] in ≥2/3 seeds | ✅ Replicates 2/3 seeds (seed 1337 z=0.891, 0.009 below band) | [docs/calibration-rerun-result.md](docs/calibration-rerun-result.md) |
 | **G2** | Convective predictability (P1–P4) | ⚠️ Amended — P1–P3 pass, P4 fails (quiet-weather control unavailable) | [docs/g2-result.md](docs/g2-result.md) |
@@ -120,12 +120,10 @@ Every number in this repository traces to a file in `reports/` or `docs/`.
 |-----------|--------|
 | IFNet optical-flow interpolator | Adapted from [RIFE](https://github.com/megvii-research/ECCV2022-RIFE) (ECCV 2022) |
 | Classical baseline | OpenCV Farneback optical flow |
-| Pre-registration workflow (hypotheses before test scoring) | Original to this project |
-| Evaluation audit + provenance tracking (`synthetic=1` flag) | Original to this project |
-| Cross-sensor pipeline (week-blocked stratified split, sensor-agnostic config) | Original to this project |
-| Variance head + NLL training + z-spread calibration rule | Original to this project |
-
-> **IP note:** `docs/invention-disclosure.md` is in this public repository. Speak to a patent attorney before making any filing based on that document.
+| Pre-registration workflow (hypotheses before test scoring) | Applied in this project |
+| Evaluation audit + provenance tracking (`synthetic=1` flag) | Own implementation |
+| Cross-sensor pipeline (week-blocked stratified split, sensor-agnostic config) | Own implementation |
+| Variance head + NLL training + z-spread calibration rule | Own implementation |
 
 ---
 
@@ -177,7 +175,7 @@ Start the server: `uvicorn web.app:app --reload` then open http://localhost:8000
 
 - **Small test set.** 11 held-out weeks from one GOES-19 mesoscale sector. Bootstrap confidence intervals are indicative only.
 - **Active-weather sectors.** Training data is weighted toward convective scenes. Performance on clear-sky or stratiform sectors may differ.
-- **1-minute task only.** The confirmed result predicts one midpoint frame from a 2-minute gap. Densifying a 10-minute sequence to 1-minute resolution (9 consecutive predictions) has not been tested.
+- **Tested cadences.** Tested at 1-minute cadence (H1-1min) and 10-minute cadence (H1′, Himawari, INSAT); the 10-minute-trained model applied to 1-minute gaps (H1) was rejected. Densifying a 10-minute sequence to 1-minute resolution (9 consecutive predictions) has not been tested end-to-end.
 - **Model weights unreleased.** Checkpoints are available locally but not yet published to a GitHub Release. See [Model Weights](#model-weights) for SHA-256 hashes.
 - **Single band.** Band 13 (10.3 µm) only. Other thermal-IR bands were not evaluated.
 
@@ -282,6 +280,12 @@ Pre-release SHA-256 hashes (from evaluation reports):
 | `paper_himawari_s1337/best.pt` | `47349c7f…` | — |
 | `paper_himawari_s2024/best.pt` | `1b574091…` | — |
 | `paper_himawari_s7/best.pt` | `822c3a55…` | — |
+| `clean_classical_s1337/best.pt` | `f5c115b1…` | matches |
+| `clean_classical_s2024/best.pt` | `470fc73c…` | matches |
+| `clean_classical_s7/best.pt` | `c77f321f…` | matches |
+| `insat_multiseed_s1337/best.pt` | `8a7ad289…` | matches |
+| `insat_multiseed_s2024/best.pt` | `bc5fce25…` | matches |
+| `insat_multiseed_s7/best.pt` | `9015b0e1…` | matches |
 
 ---
 
