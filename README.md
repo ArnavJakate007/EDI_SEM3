@@ -6,7 +6,6 @@
 [![CI](https://github.com/ArnavJakate007/sattsr-thermal-interpolation/actions/workflows/ci.yml/badge.svg)](https://github.com/ArnavJakate007/sattsr-thermal-interpolation/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-> Semester 3 project at **[your college — fill in]**.
 
 ---
 
@@ -170,15 +169,7 @@ model PSNR  N/A (weights not released)
 
 ## Dashboard
 
-> **TODO (GIF):** Record a short GIF (< 2 MB) of the compare slider in the web dashboard using the instructions below, then replace this block with the GIF.
->
-> To record: start the server with `uvicorn web.app:app --reload`, open http://localhost:8000, load a held-out example, and record a 3–5 second clip of dragging the before/after slider. The caption must state: "Held-out test example, GOES-19, [date], [sector]. Left: real frame. Right: SatTSR synthesised frame."
->
-> To start the dashboard now:
-> ```bash
-> uvicorn web.app:app --reload
-> # → open http://localhost:8000
-> ```
+Start the server: `uvicorn web.app:app --reload` then open http://localhost:8000.
 
 ---
 
