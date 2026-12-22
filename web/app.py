@@ -454,3 +454,9 @@ def create_app(
         app.mount("/", StaticFiles(directory=static_root, html=True), name="static")
 
     return app
+
+
+# Module-level instance so `uvicorn web.app:app` works with default paths.
+# Override SATTSR_RUNS_DIR to point at a different runs directory.
+import os as _os
+app = create_app(_os.getenv("SATTSR_RUNS_DIR", "runs"))
