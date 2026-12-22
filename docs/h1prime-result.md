@@ -1,4 +1,4 @@
-# H1'/H2' result: the confirmatory replication passes
+﻿# H1'/H2' result: the confirmatory replication passes
 
 Pre-registered in `docs/h1prime-preregistration.md` on 2026-10-25, before the mesoscale
 fetch finished and before any test day was scored. Six frozen 10-minute checkpoints
@@ -6,6 +6,7 @@ fetch finished and before any test day was scored. Six frozen 10-minute checkpoi
 mesoscale test days spanning all four seasons -- weeks no 10-minute split manifest
 touches, under any seed, in any role. 356 triplets per seed (every 10th one-minute
 frame as `t0`, exactly the 10-minute task). Full tables: `docs/h1prime-result-tables.md`.
+The pre-registration (docs/h1prime-preregistration.md) was amended in commit 14818c58 on 2026-10-25 03:58 IST, before the first result file (2026-10-26), to register the compact model H4'; no H1'/H2' rule was changed.
 
 ## Verdicts
 
