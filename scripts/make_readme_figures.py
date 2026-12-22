@@ -1,6 +1,6 @@
 """
 Generate figures for README.md from reports/ data.
-Outputs: docs/figures/mae_bar.png, docs/figures/pipeline.svg
+Outputs: docs/figures/mae_bar.png, docs/figures/mae_per_seed.png, docs/figures/pipeline.svg
 Run: python scripts/make_readme_figures.py
 """
 
@@ -124,6 +124,82 @@ def make_mae_bar() -> None:
         print("WARNING: file exceeds 500 KB target", file=sys.stderr)
 
 
+def make_per_seed_mae() -> None:
+    """Per-seed dot plot for the 1-min task. s1337 shown hollow (checkpoint unverifiable)."""
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import numpy as np
+    except ImportError:
+        print("ERROR: matplotlib not installed", file=sys.stderr)
+        sys.exit(1)
+
+    seeds = [1337, 2024, 7]
+    report_dir = REPORTS / "h1_1min"
+    pattern = "test_clean_classical_1min_s%d.json"
+    per_seed = _mae_across_seeds(report_dir, pattern, seeds)
+
+    fig, ax = plt.subplots(figsize=(6, 3.5), dpi=150)
+
+    x = np.arange(len(METHODS))
+    # per-seed markers: s1337 hollow circle, s2024 filled triangle, s7 filled square
+    seed_styles = {
+        1337: dict(
+            marker="o",
+            facecolors="none",
+            edgecolors="#c0392b",
+            s=70,
+            label="s1337 (ckpt unverifiable)",
+            linewidths=1.5,
+        ),
+        2024: dict(marker="^", facecolors="#2980b9", edgecolors="#2980b9", s=70, label="s2024"),
+        7: dict(marker="s", facecolors="#27ae60", edgecolors="#27ae60", s=60, label="s7"),
+    }
+
+    for i, seed in enumerate(seeds):
+        for j, m in enumerate(METHODS):
+            kw = dict(seed_styles[seed])
+            ax.scatter(j, per_seed[m][i], zorder=3, **kw)
+        # clear label after first use so legend has one entry per seed
+        seed_styles[seed]["label"] = "_nolegend_"
+
+    # re-plot with real labels for legend
+    for seed, style in zip(
+        seeds,
+        [
+            dict(marker="o", facecolors="none", edgecolors="#c0392b", s=70, linewidths=1.5),
+            dict(marker="^", facecolors="#2980b9", edgecolors="#2980b9", s=70),
+            dict(marker="s", facecolors="#27ae60", edgecolors="#27ae60", s=60),
+        ],
+    ):
+        ax.scatter(
+            [], [], label=f"s{seed}" + (" ⚠ ckpt overwritten" if seed == 1337 else ""), **style
+        )
+
+    ax.set_xticks(x)
+    ax.set_xticklabels([LABELS[m] for m in METHODS], fontsize=10)
+    ax.set_ylabel("MAE (K)", fontsize=11)
+    ax.set_title(
+        "Per-seed MAE — 1-minute GOES-19 (3 273 test triplets per seed)\n"
+        "hollow ○ = s1337, checkpoint overwritten 2026-12-21, cannot re-verify",
+        fontsize=8.5,
+    )
+    ax.yaxis.grid(True, linestyle="--", alpha=0.5, zorder=0)
+    ax.set_axisbelow(True)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.legend(fontsize=8.5, framealpha=0.8)
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    out_path = OUT / "mae_per_seed.png"
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    size_kb = out_path.stat().st_size / 1024
+    print(f"wrote {out_path}  ({size_kb:.0f} KB)")
+
+
 def make_pipeline_svg() -> None:
     """Minimal pipeline diagram as SVG (no external deps)."""
     OUT.mkdir(parents=True, exist_ok=True)
@@ -235,5 +311,6 @@ if __name__ == "__main__":
         sys.exit(1)
 
     make_mae_bar()
+    make_per_seed_mae()
     make_pipeline_svg()
     print("done — figures written to docs/figures/")
