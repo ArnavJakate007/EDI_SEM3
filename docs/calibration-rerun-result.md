@@ -73,7 +73,7 @@ The NLL training objective imposes a negligible reconstruction cost: mean ΔMAE
 
 - Subsample: every 4th pixel in each direction (1/16 of all pixels, ~9.9M pixels
   per seed for the all-pixels stratum).
-- Split: each seed's own frozen week-blocked stratified test split (160 triplets).
+- Split: each seed's own frozen week-blocked stratified test split (160 triplets, source: `reports/calibration/cal_s{seed}.json → n_triplets`). Note: `reports/calibration_rerun/var_s{seed}.json` has n_samples 468/374/450 because that run evaluates the variance head (var_ checkpoints) on a different test split — it is a separate experiment from the z-spread calibration check.
 - Neither the variance arms nor any evaluation choice touched this split before
   scoring.
 - Multiplicity: this is a third question asked of the 10-minute test split, beside

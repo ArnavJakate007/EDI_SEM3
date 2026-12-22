@@ -3,7 +3,7 @@
 Measured against `docs/h1-1min-preregistration.md`, committed 2026-12-16 before any
 checkpoint was trained.
 
-**Verdict: H1-1min CONFIRMED (3/3 seeds). H2-1min CONFIRMED (3/3 seeds).**
+**Verdict: H1-1min CONFIRMED. H2-1min CONFIRMED.** (Recorded result for 3 seeds; 2 seeds s2024, s7 re-verifiable against recorded checkpoint hashes; seed-1337 checkpoint later overwritten. Rule passes on s2024, s7 alone.)
 
 ---
 
@@ -11,8 +11,8 @@ checkpoint was trained.
 
 | Hypothesis | Rule | Result |
 |---|---|---|
-| **H1-1min** | Model beats Farneback on MAE and RMSE, bootstrap clear of zero, ≥ 2/3 seeds | ✅ 3/3 seeds |
-| **H2-1min** | Model beats linear baseline on PSNR, all 3 deltas positive, mean > +0.3 dB | ✅ 3/3 seeds, mean +2.59 dB |
+| **H1-1min** | Model beats Farneback on MAE and RMSE, bootstrap clear of zero, ≥ 2/3 seeds | ✅ 3/3 seeds (recorded; 2/3 re-verifiable) |
+| **H2-1min** | Model beats linear baseline on PSNR, all 3 deltas positive, mean > +0.3 dB | ✅ 3/3 seeds (recorded; 2/3 re-verifiable), mean +2.59 dB; rule passes on s2024, s7 alone |
 
 ---
 
@@ -61,7 +61,7 @@ Verified by grouping `samples` by ISO week and comparing per-week mean MAE.
 
 | Seed | File | SHA-256 (first 32 chars) |
 |---|---|---|
-| 1337 | `checkpoints/paper_classical_1min_s1337/best.pt` | `2a99e26d5d2a78f52604546b5b7b9b8e` |
+| 1337 | `checkpoints/paper_classical_1min_s1337/best.pt` | `2a99e26d5d2a78f52604546b5b7b9b8e` ⚠️ **recorded hash only** — The seed-1337 1-minute checkpoint was overwritten at 23:59 IST on 2026-12-21. This is consistent with a 1-epoch smoke test writing to the default checkpoint folder; the cause is not proven. Current SHA-256: `1dbf7e9ebc285e35…` |
 | 2024 | `checkpoints/paper_classical_1min_s2024/best.pt` | `c3f0455248ad57dc60bc5c50601e27ed` |
 | 7    | `checkpoints/paper_classical_1min_s7/best.pt`    | `05568a77e7d6123c87d5428eb6e2554a` |
 
