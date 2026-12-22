@@ -85,8 +85,9 @@ follow. This paper presents SatTSR, a compact temporal super-resolution model wi
 classical Farneb&auml;ck optical-flow estimate initialises a RIFE-style coarse-to-fine fusion network
 (IFNet), a bounded-residual U-Net corrects the fused frame, and an optional variance head reports a
 per-pixel uncertainty in kelvin. The model is trained on GOES-19 and fine-tuned on India&rsquo;s INSAT-3DR. The same architecture was retrained from scratch on Himawari-8 as an exploratory replication (not pre-registered); mean &Delta;PSNR +0.56&nbsp;dB vs Farneb&auml;ck across three seeds (per seed: +0.634, +0.515, +0.536&nbsp;dB; all positive; source: reports/himawari_multiseed/). The confirmatory comparisons were pre-registered and scored on frozen, block-wise
-held-out splits with block-bootstrap intervals. On the 1-minute GOES-19 mesoscale test split
-(356 triplets) the model beats Farneb&auml;ck interpolation by 0.075&ndash;0.079 K MAE in all three
+held-out splits with block-bootstrap intervals. On the GOES-19 mesoscale test split (10-minute task: inputs at t<sub>0</sub> and
+t<sub>0</sub>&thinsp;+&thinsp;20&nbsp;min, target at t<sub>0</sub>&thinsp;+&thinsp;10&nbsp;min, drawn from the 1-minute mesoscale archive;
+356 triplets, 10 test weeks) the model beats Farneb&auml;ck interpolation by 0.075&ndash;0.079 K MAE in all three
 training seeds; on INSAT-3DR it does so by 0.107&ndash;0.123 K, again in all three seeds, and
 fine-tuning beats zero-shot transfer by 0.40 dB. Replacing a learned RAFT-lite flow estimator with
 classical flow removed about 430,000 parameters and raised PSNR by 1.05 dB. The predicted uncertainty
@@ -339,7 +340,7 @@ Table III gives the split sizes.</p>
 <table>
 <thead><tr><th>Source</th><th>Cadence</th><th>Role</th></tr></thead>
 <tbody>
-<tr><td>GOES-19 ABI band 13</td><td>10 min; 1 min meso</td><td>Training; 1-min confirmatory test</td></tr>
+<tr><td>GOES-19 ABI band 13</td><td>10 min; 1 min meso</td><td>Training; mesoscale confirmatory test (10-minute task on 1-min archive)</td></tr>
 <tr><td>Himawari-8/9 AHI band 13</td><td>10 min</td><td>Exploratory replication (retrained from scratch; not pre-registered)</td></tr>
 <tr><td>INSAT-3DR TIR1</td><td>30 min</td><td>Fine-tuning; cross-sensor evaluation</td></tr>
 <tr><td>IBTrACS best tracks</td><td>per storm</td><td>Selecting cyclone days (113 storms)</td></tr>
@@ -424,8 +425,7 @@ failed.</p>
 </tbody></table></div>
 
 <h3>B. GOES-19: The Confirmatory Kelvin Test</h3>
-<p class="first">Hypothesis H1&prime; was tested once on the untouched test split of the 1-minute
-GOES-19 mesoscale archive: 356 triplets over 10 test weeks. The rule required both the MAE and the
+<p class="first">Hypothesis H1&prime; was tested once on the untouched mesoscale test split (10-minute task: inputs at t<sub>0</sub> and t<sub>0</sub>&thinsp;+&thinsp;20&nbsp;min, target at t<sub>0</sub>&thinsp;+&thinsp;10&nbsp;min, drawn from the 1-minute GOES-19 mesoscale archive): 356 triplets over 10 test weeks. The rule required both the MAE and the
 RMSE interval to exclude zero in at least two of three seeds. All three seeds passed, each winning
 9 of the 10 weeks (Table VI, Fig. 5). In the same run classical flow beat learned RAFT-lite by a
 mean of +1.05 dB (H2&prime;).</p>
