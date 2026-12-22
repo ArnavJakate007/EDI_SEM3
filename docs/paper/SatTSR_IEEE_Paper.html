@@ -84,7 +84,7 @@ follow. This paper presents SatTSR, a compact temporal super-resolution model wi
 1,126,544 parameters that synthesises the brightness-temperature frame between two real scans. A
 classical Farneb&auml;ck optical-flow estimate initialises a RIFE-style coarse-to-fine fusion network
 (IFNet), a bounded-residual U-Net corrects the fused frame, and an optional variance head reports a
-per-pixel uncertainty in kelvin. The model is trained on GOES-19 and fine-tuned on India&rsquo;s INSAT-3DR; the same architecture retrained from scratch on Himawari-8 as a cross-sensor transfer experiment. Every comparison was pre-registered and scored on frozen, block-wise
+per-pixel uncertainty in kelvin. The model is trained on GOES-19 and fine-tuned on India&rsquo;s INSAT-3DR. Every comparison was pre-registered and scored on frozen, block-wise
 held-out splits with block-bootstrap intervals. On the 1-minute GOES-19 mesoscale test split
 (356 triplets) the model beats Farneb&auml;ck interpolation by 0.075&ndash;0.079 K MAE in all three
 training seeds; on INSAT-3DR it does so by 0.107&ndash;0.123 K, again in all three seeds, and
