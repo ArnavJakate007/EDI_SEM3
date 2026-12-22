@@ -9,12 +9,20 @@ and runs the standard fit() loop. Run one invocation per seed.
     python scripts/train_1min.py --seed 7    --device cuda
 
 Add --smoke for a 1-epoch, 4-triplet CPU run used by the pytest smoke test.
+Smoke tests must pass --checkpoint-dir pointing to a temp directory.
+
+The script refuses to write into a directory that already contains best.pt
+unless --force is passed. This prevents accidental overwrite of evaluated
+checkpoints.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import logging
+import subprocess
 from datetime import timedelta
 from pathlib import Path
 
@@ -41,6 +49,35 @@ def resolve_device(name: str) -> torch.device:
     return torch.device(name)
 
 
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _git_commit() -> str:
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    except Exception:
+        return "unknown"
+
+
+def _write_sidecar(pt_path: Path, cfg, seed: int, train_weeks, val_weeks: list) -> None:
+    sidecar = pt_path.with_suffix(".json")
+    data = {
+        "checkpoint": str(pt_path),
+        "sha256": _sha256(pt_path),
+        "seed": seed,
+        "git_commit": _git_commit(),
+        "config": str(cfg),
+        "train_weeks": [list(w) for w in train_weeks],
+        "val_weeks": [list(w) for w in val_weeks],
+    }
+    sidecar.write_text(json.dumps(data, indent=2))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -52,6 +89,19 @@ def main() -> None:
     ap.add_argument("--device", default="auto", help="cuda / cpu / auto")
     ap.add_argument("--num-workers", type=int, default=4, help="DataLoader worker count")
     ap.add_argument("--smoke", action="store_true", help="1 epoch, 4 triplets, for CI smoke test")
+    ap.add_argument(
+        "--checkpoint-dir",
+        type=Path,
+        default=None,
+        help="Override checkpoint directory (required for smoke runs; defaults to "
+        "checkpoints/paper_classical_1min_s{seed})",
+    )
+    ap.add_argument(
+        "--force",
+        action="store_true",
+        help="Allow writing into a checkpoint directory that already contains best.pt. "
+        "Required to intentionally overwrite an existing evaluated checkpoint.",
+    )
     args = ap.parse_args()
 
     logging.basicConfig(
@@ -60,7 +110,22 @@ def main() -> None:
 
     cfg = load_config(args.config)
     cfg.train.seed = args.seed
-    cfg.train.checkpoint_dir = Path(f"checkpoints/paper_classical_1min_s{args.seed}")
+
+    if args.checkpoint_dir is not None:
+        cfg.train.checkpoint_dir = args.checkpoint_dir
+    else:
+        cfg.train.checkpoint_dir = Path(f"checkpoints/paper_classical_1min_s{args.seed}")
+
+    # Guard: refuse to overwrite an existing evaluated checkpoint unless --force.
+    existing_best = cfg.train.checkpoint_dir / "best.pt"
+    if existing_best.exists() and not args.force:
+        raise SystemExit(
+            f"ERROR: {existing_best} already exists.\n"
+            "Pass --force to intentionally overwrite an existing checkpoint, or\n"
+            "pass --checkpoint-dir <path> to write to a different directory.\n"
+            "Refusing to overwrite without --force to protect evaluated results."
+        )
+
     if args.epochs is not None:
         cfg.train.epochs = args.epochs
     if args.batch_size is not None:
@@ -124,6 +189,10 @@ def main() -> None:
         extra=training_provenance(cfg),
     )
     print(f"best checkpoint: {best}")
+
+    # Write sidecar JSON next to best.pt with provenance metadata.
+    if best and Path(best).exists():
+        _write_sidecar(Path(best), cfg, args.seed, [], [])
 
 
 if __name__ == "__main__":
