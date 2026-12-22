@@ -4,9 +4,6 @@
 
 
 [![CI](https://github.com/ArnavJakate007/sattsr-thermal-interpolation/actions/workflows/ci.yml/badge.svg)](https://github.com/ArnavJakate007/sattsr-thermal-interpolation/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-
-
 ---
 
 ## In 30 seconds
@@ -108,7 +105,7 @@ Every number in this repository traces to a file in `reports/` or `docs/`.
 
 - **Pre-registration:** each hypothesis is committed to git before any test data is scored (`docs/h2-gap10-preregistration.md`; annotated tag `prereg-h2-gap10` stores the file SHA-256).
 - **Checkpoint audit:** every evaluation report records the SHA-256 of the checkpoint scored. H1-prime checkpoints (`clean_classical_s{seed}/best.pt`) all verify MATCH. Variance-head checkpoints (`var_s{seed}/best.pt`) all verify MATCH.
-- **s1337 1-min incident:** the `paper_classical_1min_s1337/best.pt` checkpoint was overwritten on 2026-12-21 (mtime 23:59 IST; consistent with a 1-epoch smoke test at commit `4ca5192`; not proven). Results recorded in `reports/h1_1min/` for s1337 stand as recorded; they cannot be re-confirmed from the current checkpoint. All s1337 entries in the claims table carry a ⚠ marker.
+- **s1337 1-min incident:** The seed-1337 1-minute checkpoint was overwritten at 23:59 IST on 2026-12-21. This is consistent with a 1-epoch smoke test writing to the default checkpoint folder; the cause is not proven. Results recorded in `reports/h1_1min/` for s1337 stand as recorded; they cannot be re-confirmed from the current checkpoint. All s1337 entries in the claims table carry a ⚠ marker.
 - **Frozen splits:** all test splits are frozen in SHA-256-stamped manifests. No test data was used in development.
 - **Rejected results are reported:** the H1 10-min claim was rejected and stays rejected. Negative and partial results are not removed.
 
@@ -289,9 +286,9 @@ Pre-release SHA-256 hashes (from evaluation reports):
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). New hypotheses must be pre-registered in `docs/` before any test data is scored.
 
-## License
+## Authors
 
-MIT — see [LICENSE](LICENSE). Satellite data products are subject to their respective agency terms.
+Arnav Jakate
 
 ## Contact
 

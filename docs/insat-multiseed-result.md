@@ -2,6 +2,8 @@
 
 Seeds fully scored: [7, 1337, 2024]. Missing: none.
 
+Pre-registered before test evaluation; fine-tuning began earlier (checkpoint mtime 2026-12-05 15:58 IST; fine-tune duration ~10.9 min → training start ≈ 15:47 IST; pre-registration commit `8d4e2a92` at 15:49 IST).
+
 ## H1-INSAT — fine-tuned model vs Farneback, per seed
 
 | seed | triplets | days | MAE (K) | RMSE (K) | PSNR (dB) | SSIM |
