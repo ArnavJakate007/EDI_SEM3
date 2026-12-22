@@ -441,8 +441,51 @@ def fig_reliability() -> None:
     save(fig, "fig_reliability")
 
 
+# --------------------------------------------------------------------------------------
+# Fig. 8 (rerun) - multi-seed reliability from reports/calibration/cal_s{seed}.json
+# 160 test triplets per seed, all-pixels stratum
+# --------------------------------------------------------------------------------------
+def fig_reliability_rerun() -> None:
+    import json as _json
+    import pathlib as _pathlib
+
+    repo = _pathlib.Path(__file__).resolve().parents[2]
+    seeds = [("s7", BLUE, None), ("s2024", ORANGE, "--"), ("s1337", INK2, ":")]
+    labels = {
+        "s7": "Seed 7 (z=0.989, pass)",
+        "s2024": "Seed 2024 (z=0.957, pass)",
+        "s1337": "Seed 1337 (z=0.891, fail)",
+    }
+    fig, ax = plt.subplots(figsize=(COL_W, 2.05))
+    lim = 3.7
+    ax.plot([0, lim], [0, lim], color=INK2, linestyle=(0, (4, 2)), linewidth=0.8, zorder=1)
+    ax.text(3.62, 3.3, "perfect\ncalibration", fontsize=6.2, color=INK2, ha="right", va="top")
+    for seed, color, ls in seeds:
+        path = repo / f"reports/calibration/cal_{seed}.json"
+        with open(path) as fh:
+            d = _json.load(fh)
+        bins = d["all"]["bins"]
+        pred = [b["predicted"] for b in bins]
+        obs = [b["observed"] for b in bins]
+        kw = {"linewidth": 1.4, "zorder": 2, "label": labels[seed], "color": color}
+        if ls:
+            kw["linestyle"] = ls
+        ax.plot(pred, obs, **kw)
+        ax.scatter(pred, obs, s=16, color=color, edgecolor="white", linewidth=0.6, zorder=3)
+    ax.set_xlim(0, lim)
+    ax.set_ylim(0, lim)
+    ax.set_aspect("auto")
+    ax.set_xlabel("Predicted σ (K)")
+    ax.set_ylabel("Observed RMS error (K)")
+    ax.legend(fontsize=6.0, frameon=False)
+    ax.grid(axis="both")
+    fig.tight_layout()
+    save(fig, "fig_reliability_rerun")
+
+
 if __name__ == "__main__":
     fig_reliability()
+    fig_reliability_rerun()
     fig_margins()
     fig_categories()
     fig_ablation()

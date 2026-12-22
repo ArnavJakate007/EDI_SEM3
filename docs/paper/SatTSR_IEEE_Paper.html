@@ -522,10 +522,20 @@ the rerun for the purposes of the calibration claim.</p>
 </tbody></table></div>
 
 <figure>
-<img src="figures/fig_reliability.svg" alt="Reliability diagram" style="width:100%"/>
-<figcaption><span class="fl">Fig. 8.</span> Reliability diagram of the variance head after the
-floor fix (equal-population bins, 59.1 M pixels). Points above the diagonal under-claim the error; the
-dotted line marks where the old floor pinned 82 % of the pixels.</figcaption>
+<img src="figures/fig_reliability.svg" alt="Reliability diagram (validation, single seed)" style="width:100%"/>
+<figcaption><span class="fl">Fig. 8a.</span> Reliability diagram of the variance head after the
+floor fix (validation data, single seed 1337, equal-population bins, 59.1 M pixels). Points above
+the diagonal under-claim the error; the dotted line marks where the old floor pinned 82 % of the
+pixels.</figcaption>
+</figure>
+
+<figure>
+<img src="figures/fig_reliability_rerun.svg" alt="Reliability diagram (multi-seed rerun, test split)" style="width:100%"/>
+<figcaption><span class="fl">Fig. 8b.</span> Multi-seed reliability diagram from the pre-registered
+rerun (160 test triplets per seed, all-pixels stratum; source:
+<code>reports/calibration/cal_s{seed}.json → all.bins</code>). Seeds 2024 and 7 lie close to the
+diagonal (pass); seed 1337 (z&nbsp;=&nbsp;0.891) is slightly over-confident at high
+predicted&nbsp;&sigma;.</figcaption>
 </figure>
 
 <h3>G. Scene Categories and Cyclone-Dominant Scenes</h3>
@@ -676,7 +686,7 @@ depends on use within a warning workflow, which has not been validated.</p>
 <p class="first">The margins are about a tenth of a kelvin. Headline comparisons rest on three
 seeds, which supports the direction of an effect but not a small <i>p</i>-value. The cyclone result
 is a single seed on a split revised after earlier results were seen. TV-L1 was scored only at
-default parameters. The calibration figures are validation evidence from an earlier checkpoint.
+default parameters. The calibration figures are validation evidence from an earlier checkpoint. The seed-1337 1-minute checkpoint (<code>checkpoints/paper_classical_1min_s1337/best.pt</code>) was overwritten on 2026-12-21 and its SHA-256 no longer matches the original training run; any reported 1-minute results for seed 1337 cannot be re-verified against a confirmed checkpoint.
 The model interpolates between two real frames and does not extrapolate, and how errors in
 synthetic frames would propagate into downstream analyses or weather models has not been studied.
 No part of the system is validated for forecasting or warning decisions.</p>
