@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import os
 import re
 import time
 from functools import lru_cache
@@ -454,3 +455,8 @@ def create_app(
         app.mount("/", StaticFiles(directory=static_root, html=True), name="static")
 
     return app
+
+
+# Module-level instance so `uvicorn web.app:app` works with default paths.
+# Override SATTSR_RUNS_DIR to point at a different runs directory.
+app = create_app(os.getenv("SATTSR_RUNS_DIR", "runs"))
