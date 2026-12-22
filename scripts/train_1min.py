@@ -59,9 +59,7 @@ def _sha256(path: Path) -> str:
 
 def _git_commit() -> str:
     try:
-        return subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], text=True
-        ).strip()
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     except Exception:
         return "unknown"
 
@@ -96,13 +94,13 @@ def main() -> None:
         type=Path,
         default=None,
         help="Override checkpoint directory (required for smoke runs; defaults to "
-             "checkpoints/paper_classical_1min_s{seed})",
+        "checkpoints/paper_classical_1min_s{seed})",
     )
     ap.add_argument(
         "--force",
         action="store_true",
         help="Allow writing into a checkpoint directory that already contains best.pt. "
-             "Required to intentionally overwrite an existing evaluated checkpoint.",
+        "Required to intentionally overwrite an existing evaluated checkpoint.",
     )
     args = ap.parse_args()
 
