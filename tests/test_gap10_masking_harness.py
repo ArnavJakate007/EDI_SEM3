@@ -14,6 +14,7 @@ masking and fill":
 No real data is loaded; no model checkpoint is used (the "model" is a constant-output
 lambda that satisfies the _predict interface).
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -22,10 +23,10 @@ import pytest
 from sattsr.data.radiometry import fill_missing
 from sattsr.eval.baselines import farneback_warp, linear_blend
 
-
 # ---------------------------------------------------------------------------
 # Minimal scoring harness (mirrors the pre-registration scoring contract)
 # ---------------------------------------------------------------------------
+
 
 def score_triplet(
     i0_raw: np.ndarray,
@@ -59,27 +60,39 @@ def score_triplet(
     # Step 3: frame-level filter
     if valid_fraction < valid_fraction_threshold:
         return {
-            "filled_i0": i0_f, "filled_i2": i2_f, "mask": mask,
+            "filled_i0": i0_f,
+            "filled_i2": i2_f,
+            "mask": mask,
             "skipped": True,
-            "model_pred": None, "lin_pred": None, "farn_pred": None,
-            "mae_model": None, "mae_linear": None, "mae_farn": None,
+            "model_pred": None,
+            "lin_pred": None,
+            "farn_pred": None,
+            "mae_model": None,
+            "mae_linear": None,
+            "mae_farn": None,
         }
 
     # Predictions — all receive the SAME filled inputs
     model_pred = model_fn(i0_f, i2_f)
-    lin_pred   = linear_blend(i0_f, i2_f, t)
-    farn_pred  = farneback_warp(i0_f, i2_f, t, data_range=float(np.nanmax(i0_f) - np.nanmin(i0_f)) + 1e-6)
+    lin_pred = linear_blend(i0_f, i2_f, t)
+    farn_pred = farneback_warp(
+        i0_f, i2_f, t, data_range=float(np.nanmax(i0_f) - np.nanmin(i0_f)) + 1e-6
+    )
 
     def mae(pred):
         return float(np.abs(pred[mask] - truth_raw[mask]).mean())
 
     return {
-        "filled_i0": i0_f, "filled_i2": i2_f, "mask": mask,
+        "filled_i0": i0_f,
+        "filled_i2": i2_f,
+        "mask": mask,
         "skipped": False,
-        "model_pred": model_pred, "lin_pred": lin_pred, "farn_pred": farn_pred,
-        "mae_model":  mae(model_pred),
+        "model_pred": model_pred,
+        "lin_pred": lin_pred,
+        "farn_pred": farn_pred,
+        "mae_model": mae(model_pred),
         "mae_linear": mae(lin_pred),
-        "mae_farn":   mae(farn_pred),
+        "mae_farn": mae(farn_pred),
     }
 
 
@@ -87,16 +100,20 @@ def score_triplet(
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _constant_model(value: float):
     """Returns a model_fn whose output is a constant-value array."""
+
     def fn(i0_f, i2_f):
         return np.full_like(i0_f, value, dtype=np.float32)
+
     return fn
 
 
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
+
 
 class TestFillContract:
     """The model and baselines all receive fill_missing(raw), not raw."""
@@ -124,7 +141,7 @@ class TestFillContract:
         rng = np.random.default_rng(7)
         raw = rng.uniform(240.0, 300.0, (16, 16)).astype(np.float32)
         raw[3:5, 3:5] = np.nan
-        filled_once  = fill_missing(raw)
+        filled_once = fill_missing(raw)
         filled_twice = fill_missing(filled_once)
         np.testing.assert_array_equal(filled_once, filled_twice)
 
@@ -144,8 +161,9 @@ class TestMaskFromRaw:
         result = score_triplet(i0, i2, truth, model_fn=_constant_model(275.0))
 
         # NaN patch must be False in the mask even though filled_i0 has finite values there
-        assert not result["mask"][nan_patch].any(), \
+        assert not result["mask"][nan_patch].any(), (
             "NaN patch in raw i0 must be excluded from the mask"
+        )
         # Non-NaN positions must be True
         assert result["mask"][10, 10], "finite positions must be in the mask"
 
@@ -168,8 +186,8 @@ class TestKnownError:
     def test_constant_model_known_mae(self):
         """Model outputs 275.0 everywhere; truth is 270.0 everywhere (no NaNs).
         Expected MAE = |275 - 270| = 5.0 K exactly."""
-        i0    = np.full((16, 16), 265.0, dtype=np.float32)
-        i2    = np.full((16, 16), 275.0, dtype=np.float32)
+        i0 = np.full((16, 16), 265.0, dtype=np.float32)
+        i2 = np.full((16, 16), 275.0, dtype=np.float32)
         truth = np.full((16, 16), 270.0, dtype=np.float32)
 
         result = score_triplet(i0, i2, truth, model_fn=_constant_model(275.0))
@@ -180,11 +198,11 @@ class TestKnownError:
     def test_known_mae_with_nan_patch(self):
         """Model outputs 275.0; truth is 270.0 in the valid region, NaN in patch.
         MAE is computed only over the valid pixels (all finite): still 5.0 K."""
-        i0    = np.full((20, 20), 265.0, dtype=np.float32)
-        i2    = np.full((20, 20), 275.0, dtype=np.float32)
+        i0 = np.full((20, 20), 265.0, dtype=np.float32)
+        i2 = np.full((20, 20), 275.0, dtype=np.float32)
         truth = np.full((20, 20), 270.0, dtype=np.float32)
         # Plant NaN patch in i0 and truth simultaneously
-        i0[0:4, 0:4]    = np.nan
+        i0[0:4, 0:4] = np.nan
         truth[0:4, 0:4] = np.nan
 
         result = score_triplet(i0, i2, truth, model_fn=_constant_model(275.0))
@@ -225,16 +243,16 @@ class TestFrameLevelFilter:
     """Entries with valid_fraction < 0.5 are skipped."""
 
     def test_low_valid_fraction_skips(self):
-        i0    = np.full((10, 10), np.nan, dtype=np.float32)  # 100% NaN
-        i2    = np.full((10, 10), 270.0, dtype=np.float32)
+        i0 = np.full((10, 10), np.nan, dtype=np.float32)  # 100% NaN
+        i2 = np.full((10, 10), 270.0, dtype=np.float32)
         truth = np.full((10, 10), 270.0, dtype=np.float32)
 
         result = score_triplet(i0, i2, truth, model_fn=_constant_model(270.0))
         assert result["skipped"]
 
     def test_sufficient_valid_fraction_not_skipped(self):
-        i0    = np.full((10, 10), 265.0, dtype=np.float32)
-        i2    = np.full((10, 10), 275.0, dtype=np.float32)
+        i0 = np.full((10, 10), 265.0, dtype=np.float32)
+        i2 = np.full((10, 10), 275.0, dtype=np.float32)
         truth = np.full((10, 10), 270.0, dtype=np.float32)
         # Only 10% NaN — well above 0.5 threshold
         i0[0, :] = np.nan
