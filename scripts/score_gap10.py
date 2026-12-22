@@ -1,8 +1,9 @@
 """Score the H2-gap10 arms as pre-registered in docs/h2-gap10-preregistration.md.
 
-The script refuses to run if the pre-registration document is uncommitted or
-has uncommitted changes (git status check). On every run it records the
-pre-registration's SHA-256 and the checkpoint's SHA-256 in the result JSON.
+The script refuses to run if the pre-registration document is uncommitted
+or has uncommitted changes (git status check). On every run it records
+the pre-registration SHA-256 (raw bytes), the pre-registration commit
+hash, and the checkpoint SHA-256 in the result JSON.
 
 Usage:
     .venv/Scripts/python.exe scripts/score_gap10.py --arm 1 --seed 1337
@@ -26,9 +27,11 @@ VALID_ARM1_SEEDS = (1337, 2024, 7)
 VALID_ARM2_SEEDS = (2024, 7)  # s1337 excluded: checkpoint overwritten 2026-12-21
 
 
-def _git_sha256(path: Path) -> str:
-    """SHA-256 of the committed blob (from git hash-object)."""
-    out = subprocess.check_output(["git", "hash-object", str(path)], text=True).strip()
+def _prereg_commit(path: Path) -> str:
+    """Full 40-char git commit hash of the last commit that touched path."""
+    out = subprocess.check_output(
+        ["git", "log", "--format=%H", "-1", "--", str(path)], text=True
+    ).strip()
     return out
 
 
@@ -65,7 +68,13 @@ def _check_prereg_committed() -> str:
         print(f"ERROR: {PREREG} is not committed.", file=sys.stderr)
         sys.exit(1)
 
-    return _file_sha256(PREREG)
+    commit = _prereg_commit(PREREG)
+    if not commit:
+        print(f"ERROR: {PREREG} has no commit history.", file=sys.stderr)
+        sys.exit(1)
+
+    file_sha256 = _file_sha256(PREREG)
+    return file_sha256, commit
 
 
 def main() -> None:
@@ -80,8 +89,12 @@ def main() -> None:
     )
     args = ap.parse_args()
 
-    prereg_sha256 = _check_prereg_committed()
-    print(f"Pre-registration committed. SHA-256: {prereg_sha256[:16]}…")
+    prereg_sha256, prereg_commit = _check_prereg_committed()
+    print(
+        f"Pre-registration committed. "
+        f"file SHA-256: {prereg_sha256[:16]}… "
+        f"commit: {prereg_commit[:12]}…"
+    )
 
     if args.dry_run:
         print("Dry run: pre-registration guard passed. No scoring performed.")
@@ -104,7 +117,8 @@ def main() -> None:
     raise NotImplementedError(
         "Scoring implementation not yet written. "
         "The guard (pre-registration committed) has been verified. "
-        f"preregistration_sha256={prereg_sha256}"
+        f"preregistration_sha256={prereg_sha256} "
+        f"preregistration_commit={prereg_commit}"
     )
 
 

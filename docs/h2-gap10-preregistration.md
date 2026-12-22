@@ -1,20 +1,32 @@
-# Pre-registration: H2-gap10 — densification from a gap
+﻿# Pre-registration: H2-gap10 — densification from a gap
 
 Written 2026-12-22, before any test-set frame is scored on this task.
 All checkpoints already exist and are frozen. Any result obtained before
 this document is committed does not count as a confirmatory test.
 
 The scoring script must refuse to run unless this file is committed and
-clean (no uncommitted changes), and must write this file's SHA-256 into
-every result JSON it produces.
+clean (no uncommitted changes), and must write both this file's SHA-256
+(of the raw file bytes) and the git commit hash of the last commit that
+touched this file into every result JSON it produces.
+
+**Amendment 2026-12-22 (after original commit 287cae1):** The scoring
+script now records `preregistration_sha256` as the SHA-256 of the raw
+file bytes (not the git internal blob hash), and `preregistration_commit`
+as the full 40-character git commit hash. A durable copy of the file hash
+is stored in annotated git tag `prereg-h2-gap10` (tag message contains
+the SHA-256). No test data has been seen; this amendment records a
+methodological clarification only.
 
 ## Background
 
 H1-prime showed that the 10-minute-trained models beat Farneback by
 0.075 to 0.079 K MAE (356 triplets, 10 mesoscale hold-out weeks,
-10-minute cadence; reports/h1prime/). H2-1min established that 1-minute-
+10-minute cadence; reports/h1prime/). H2-1min showed that 1-minute-
 trained models beat the linear baseline on a 2-minute gap (ΔPSNR +2.59
-dB, 3/3 seeds). Neither test measures densification: given only two real
+dB; recorded result for 3 seeds, but the s1337 1-minute checkpoint was
+overwritten on 2026-12-21 and cannot be re-verified; the rule passes on
+the 2 hash-verified seeds s2024 and s7). Neither test measures
+densification: given only two real
 observations bounding a gap, can the model reconstruct all intermediate
 frames to useful accuracy?
 
@@ -387,9 +399,10 @@ One JSON result file per seed per arm, written to `reports/h2_gap10/`:
 used for H1-1min is applied over Arm 1 files. Each result file must
 contain:
 
-- `preregistration_sha256`: SHA-256 of this pre-registration file at
-  commit time (the scoring script reads it from `git hash-object
-  docs/h2-gap10-preregistration.md`).
+- `preregistration_sha256`: SHA-256 of the raw bytes of this
+  pre-registration file (computed by the scoring script from the file on
+  disk after the git-status clean check passes; equals the value stored
+  in annotated tag `prereg-h2-gap10`).
 - `preregistration_commit`: the git commit hash at which this file was
   committed.
 - `checkpoint_sha256`: SHA-256 of `best.pt` for the checkpoint scored.
@@ -470,3 +483,5 @@ Arm 2 is run on s2024 and s7 only.
    calendar week (57 day-dirs over ~18 months). Results represent
    those specific days' atmospheric conditions; they are not a
    sample of the full seasonal cycle.
+
+<!-- test edit -->
