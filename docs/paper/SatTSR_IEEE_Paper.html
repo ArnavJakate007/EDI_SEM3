@@ -84,7 +84,7 @@ follow. This paper presents SatTSR, a compact temporal super-resolution model wi
 1,126,544 parameters that synthesises the brightness-temperature frame between two real scans. A
 classical Farneb&auml;ck optical-flow estimate initialises a RIFE-style coarse-to-fine fusion network
 (IFNet), a bounded-residual U-Net corrects the fused frame, and an optional variance head reports a
-per-pixel uncertainty in kelvin. The model is trained on GOES-19 and fine-tuned on India&rsquo;s INSAT-3DR. The same architecture was retrained from scratch on Himawari-8 as an exploratory replication (not pre-registered); mean &Delta;PSNR +0.56&nbsp;dB vs Farneb&auml;ck in all three seeds (source: reports/himawari_multiseed/). The confirmatory comparisons were pre-registered and scored on frozen, block-wise
+per-pixel uncertainty in kelvin. The model is trained on GOES-19 and fine-tuned on India&rsquo;s INSAT-3DR. The same architecture was retrained from scratch on Himawari-8 as an exploratory replication (not pre-registered); mean &Delta;PSNR +0.56&nbsp;dB vs Farneb&auml;ck across three seeds (per seed: +0.634, +0.515, +0.536&nbsp;dB; all positive; source: reports/himawari_multiseed/). The confirmatory comparisons were pre-registered and scored on frozen, block-wise
 held-out splits with block-bootstrap intervals. On the 1-minute GOES-19 mesoscale test split
 (356 triplets) the model beats Farneb&auml;ck interpolation by 0.075&ndash;0.079 K MAE in all three
 training seeds; on INSAT-3DR it does so by 0.107&ndash;0.123 K, again in all three seeds, and
@@ -640,9 +640,8 @@ can look correct and still inflate exactly the number a report would headline. F
 evaluate command built its triplets from every cached frame with no split check; on the run behind
 an early headline, 53 of 60 scored triplets (88 %) had been seen in training and only 7 came from
 validation. The baselines do not train, so their scores were unaffected, while the model&rsquo;s
-was inflated by an unknown, cache-dependent amount. The contaminated claims (a +0.70 dB margin and a
-+0.19 dB Himawari margin) were retracted in place; re-measured on held-out data the margin survived
-at roughly 70&ndash;90 % of the contaminated figure (+0.51 and +0.62 dB for two RefineNet variants).
+was inflated by an unknown, cache-dependent amount. The contaminated GOES-19 margin (+0.70 dB) was retracted in place; re-measured on held-out data it survived
+at roughly 70&ndash;90 % of the contaminated figure (+0.51 and +0.62 dB for two RefineNet variants). An earlier Himawari figure (+0.19 dB) was also retracted; it has no clean result file and is superseded by the three-seed exploratory sweep reported in the abstract.
 Table IX lists every defect the audit and tests found.</p>
 
 <div class="tbl">
