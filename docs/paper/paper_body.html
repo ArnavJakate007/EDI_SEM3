@@ -6,7 +6,7 @@ follow. This paper presents SatTSR, a compact temporal super-resolution model wi
 1,126,544 parameters that synthesises the brightness-temperature frame between two real scans. A
 classical Farneb&auml;ck optical-flow estimate initialises a RIFE-style coarse-to-fine fusion network
 (IFNet), a bounded-residual U-Net corrects the fused frame, and an optional variance head reports a
-per-pixel uncertainty in kelvin. The model is trained on GOES-19 and fine-tuned on India&rsquo;s INSAT-3DR. Every comparison was pre-registered and scored on frozen, block-wise
+per-pixel uncertainty in kelvin. The model is trained on GOES-19 and fine-tuned on India&rsquo;s INSAT-3DR. The same architecture was retrained from scratch on Himawari-8 as an exploratory replication (not pre-registered); mean &Delta;PSNR +0.56&nbsp;dB vs Farneb&auml;ck in all three seeds (source: reports/himawari_multiseed/). The confirmatory comparisons were pre-registered and scored on frozen, block-wise
 held-out splits with block-bootstrap intervals. On the 1-minute GOES-19 mesoscale test split
 (356 triplets) the model beats Farneb&auml;ck interpolation by 0.075&ndash;0.079 K MAE in all three
 training seeds; on INSAT-3DR it does so by 0.107&ndash;0.123 K, again in all three seeds, and
@@ -263,7 +263,7 @@ Table III gives the split sizes.</p>
 <thead><tr><th>Source</th><th>Cadence</th><th>Role</th></tr></thead>
 <tbody>
 <tr><td>GOES-19 ABI band 13</td><td>10 min; 1 min meso</td><td>Training; 1-min confirmatory test</td></tr>
-<tr><td>Himawari-8/9 AHI band 13</td><td>10 min</td><td>Architecture transfer (retrained from scratch)</td></tr>
+<tr><td>Himawari-8/9 AHI band 13</td><td>10 min</td><td>Exploratory replication (retrained from scratch; not pre-registered)</td></tr>
 <tr><td>INSAT-3DR TIR1</td><td>30 min</td><td>Fine-tuning; cross-sensor evaluation</td></tr>
 <tr><td>IBTrACS best tracks</td><td>per storm</td><td>Selecting cyclone days (113 storms)</td></tr>
 <tr><td>GOES-19 Derived Motion Winds</td><td>per scan</td><td>Reference winds (Motion tab)</td></tr>
@@ -631,7 +631,7 @@ optionally with ensembles [@lakshminarayanan2017].</li>
 
 <h2>IX. Conclusion</h2>
 <p class="first">This paper presented SatTSR, a compact temporal super-resolution model for
-geostationary thermal imagery trained on GOES-19 and transferred to India&rsquo;s INSAT-3DR (fine-tuning) and Himawari-8 (retrained from scratch), and an evaluation designed so that its numbers cannot leak. The central architectural
+geostationary thermal imagery trained on GOES-19 and fine-tuned on India&rsquo;s INSAT-3DR, and an evaluation designed so that its numbers cannot leak. The central architectural
 result runs against expectation: replacing a learned flow estimator with classical Farneb&auml;ck flow
 made the model about 430,000 parameters smaller and more accurate, on GOES-19 and across sensors.
 The model beats Farneb&auml;ck by about 0.08 K on the GOES-19 mesoscale test and by
