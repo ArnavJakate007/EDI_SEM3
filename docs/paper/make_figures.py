@@ -79,7 +79,7 @@ def fig_margins() -> None:
     # GOES-19 mesoscale H1' (356 test triplets, 10 weeks)
     g_mae = [(0.079, 0.049, 0.107), (0.075, 0.044, 0.104), (0.076, 0.046, 0.105)]
     g_rmse = [(0.122, 0.081, 0.164), (0.117, 0.076, 0.159), (0.122, 0.081, 0.163)]
-    # INSAT-3DR/3DS H1-INSAT (378-403 test triplets, 10 days)
+    # INSAT-3DR H1-INSAT (378-403 test triplets, 10 days)
     i_mae = [(0.107, 0.078, 0.135), (0.123, 0.096, 0.154), (0.112, 0.083, 0.142)]
     i_rmse = [(0.201, 0.170, 0.233), (0.216, 0.183, 0.253), (0.211, 0.169, 0.253)]
 
@@ -92,7 +92,7 @@ def fig_margins() -> None:
     ):
         for off, data, color, hatch, name in (
             (-w / 2 - 0.01, g, BLUE, None, "GOES-19 mesoscale"),
-            (w / 2 + 0.01, i, ORANGE, "////", "INSAT-3DR/3DS"),
+            (w / 2 + 0.01, i, ORANGE, "////", "INSAT-3DR"),
         ):
             vals = np.array([d[0] for d in data])
             lo = vals - np.array([d[1] for d in data])
