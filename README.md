@@ -298,4 +298,6 @@ Arnav Jakate — [@ArnavJakate007](https://github.com/ArnavJakate007) — [githu
 
 - [RIFE / IFNet](https://github.com/megvii-research/ECCV2022-RIFE) — optical-flow interpolation architecture adapted here
 - [NOAA / GOES-R Series](https://www.goes-r.gov/) — open GOES-19 data
-- [MOSDAC / ISRO SAC](https://mosdac.gov.in) — INSAT-3DR data
+- [MOSDAC / ISRO SAC](https://mosdac.gov.in) — INSAT-3DR/3DS data
+
+Satellite data products are subject to their respective agency terms.
