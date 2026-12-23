@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 220" width="820" height="220"
-     role="img" aria-label="SatTSR pipeline: two real frames go into IFNet to produce a synthesised middle frame, uncertainty map, and synthetic flag">
+     role="img" aria-label="SatTSR pipeline: two real frames go into IFNet to produce a synthesised middle frame and synthetic flag, plus an optional uncertainty map from variance-head checkpoints only">
   <title>SatTSR inference pipeline</title>
   <desc>Two real brightness-temperature frames (t minus 1 min and t plus 1 min) are
   fed into IFNet, a coarse-to-fine optical-flow interpolator. IFNet outputs a
-  synthesised frame at time t, an optional per-pixel uncertainty map from the
-  variance head, and a synthetic=1 provenance flag written into the output NetCDF.</desc>
+  synthesised frame at time t and a synthetic=1 provenance flag written into the
+  output NetCDF. A per-pixel uncertainty map is produced only by checkpoints
+  trained with the optional variance head.</desc>
 
   <style>
     text { font-family: "Segoe UI", Arial, sans-serif; }
@@ -52,7 +53,7 @@
   <!-- Arrow IFNet to outputs -->
   <line class="arrow-line" x1="380" y1="130" x2="440" y2="90"/>
   <polygon class="arrow-head" points="436,83 445,88 438,95"/>
-  <line class="arrow-line" x1="380" y1="130" x2="440" y2="130"/>
+  <line class="arrow-line" x1="380" y1="130" x2="440" y2="130" stroke-dasharray="5 4"/>
   <polygon class="arrow-head" points="440,125 450,130 440,135"/>
   <line class="arrow-line" x1="380" y1="130" x2="440" y2="170"/>
   <polygon class="arrow-head" points="436,164 445,170 438,176"/>
@@ -64,9 +65,9 @@
   <text x="525" y="107" text-anchor="middle" font-size="9" fill="#999">(NetCDF + synthetic=1)</text>
 
   <!-- Output 2: uncertainty -->
-  <rect class="box" x="450" y="118" width="150" height="50" fill="#F9F0FF" stroke="#8E44AD" stroke-width="1.5"/>
-  <text x="525" y="140" text-anchor="middle" font-size="11" font-weight="bold" fill="#4A235A">Uncertainty map</text>
-  <text x="525" y="156" text-anchor="middle" font-size="9.5" fill="#4A235A">per-pixel σ (variance head)</text>
+  <rect class="box" x="450" y="118" width="150" height="50" fill="#F9F0FF" stroke="#8E44AD" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="525" y="140" text-anchor="middle" font-size="11" font-weight="bold" fill="#4A235A">Uncertainty (optional)</text>
+  <text x="525" y="156" text-anchor="middle" font-size="9" fill="#4A235A">variance-head models only</text>
 
   <!-- Output 3: synthetic flag -->
   <rect class="box" x="450" y="176" width="150" height="38" fill="#EBF5FB" stroke="#2E86C1" stroke-width="1.5"/>

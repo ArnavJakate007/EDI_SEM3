@@ -71,3 +71,17 @@ set). With fewer than 8 test weeks the bootstrap is indicative only, not a calib
 - It does not replace or supersede the original H1 verdict (rejected). Both results stand.
 - A pass here establishes that a model trained on 1-minute data beats Farneback on the
   1-minute task — a narrower, more direct claim than H1 made.
+
+## Correction note, 2026-12-23
+
+Added after the results were in. The registered text above is left unchanged.
+
+"Why this test exists" misdescribes the original H1. H1 was **not** scored on 1-minute
+frame pairs: it was scored on the 10-minute test split, with 10-minute-trained models
+(`docs/test-split-preregistration.md`, `docs/test-result.md`). The failure was not
+attributed to distribution shift. The documented cause, from a post-hoc diagnostic, is a
+protocol deviation in the missing-data fill: missing pixels reached the model as 180 K
+but reached Farneback as the field mean.
+
+This does not change the H1-1min or H2-1min models, data, acceptance rules or analysis.
+The original H1 verdict (rejected) stands.

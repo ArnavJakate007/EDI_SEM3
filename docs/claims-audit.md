@@ -81,3 +81,11 @@ Rules: (1) every number traced to a file; (2) reported = source value or rounds 
 **Total claims checked: 29 (original) + 10 (paper/extended) = 39**
 
 **NO rows after Phase 4 fixes:** rows 37, 38, 39 (pre-training/INSAT-3DS language) are fixed in fix/paper-claims branch.
+
+## Correction note, 2026-12-23
+
+The "distribution shift" row above is marked CORRECT / OK. That verdict was wrong. The
+README sentence also described H1 as a test on 1-minute gaps; H1 was scored on the
+10-minute test split, and the documented cause is a missing-data fill deviation
+(`docs/test-result.md`). The audit also missed that the README listed INSAT-3DR under
+10-minute cadence; it is 30-minute. The rows above are left as recorded.
