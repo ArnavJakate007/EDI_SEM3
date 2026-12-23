@@ -4,6 +4,7 @@
 - **Audited commit:** `481f2e7` (`origin/main`)
 - **Status:** approved by the owner. This file was the only change made in Phase 1.
 - **Since the audit:** items 1–3 of section 0 and items 7–8 of section 6 are addressed in PR #14; item 13 of section 6 is tracked in issue #15.
+- **Extended 2026-12-23:** section 11 adds an inventory of INSAT imagery across the current files, documents, built front-end assets and public history. All of it is on hold, which supersedes the INSAT entries in sections 4.3, 5 and 9.
 
 **How to read the labels**
 
@@ -153,7 +154,7 @@ The README lists Himawari hashes as "—" although they match the files on disk.
 | `docs/figures/claims_table.svg` | no | **No:** wrong H1 task and cause; "+1.05 dB (10-min sweep)" is H2′ mesoscale (10-min was +1.24); "+0.107–+0.123 K" is labelled fine-tune vs zero-shot but is the margin **vs Farneback** | yes | **Remove** (a Markdown table does this better) |
 | `docs/architecture/model-architecture.html` | no | yes for the RAFT default only | interactive page; does not render on GitHub | **Retain**, add a note naming the variant |
 | `docs/paper/figures/fig1_system.svg`, `fig2_model.svg` | no | broadly yes | print-oriented, small on GitHub | **Retain** in the paper; use as reference only (`docs/paper` is not to be edited) |
-| `docs/paper/figures/fig6_fani_panel.png` | no | yes, real INSAT data; no linear baseline | yes | **Retain**; good model for the new comparison panel |
+| `docs/paper/figures/fig6_fani_panel.png` | no | yes, real INSAT data; no linear baseline | yes | **Retain** in the paper; do not reuse elsewhere while the INSAT hold applies (section 11) |
 | `docs/presentation/presentation_assets/dashboard_*.png` | no | genuine screenshots; may lag the current UI | yes | **Retake** from current build |
 | `web/frontend/src/assets/landing/` photos | no | illustrative photography | yes | **Do not use** as results or as data |
 
@@ -259,3 +260,48 @@ All under `docs/figures/`, with generating scripts in `scripts/` (documentation 
 5. **`h2-gap10` citation:** link the `prereg-h2-gap10` tag instead of the missing file, or remove the mention? PR #10 stays unmerged either way.
 6. **Citation entry:** which author names and order should section 14 use?
 7. **Landing page claims (items 13–14):** open a separate task for them?
+
+## 11. INSAT imagery inventory
+
+**Status of everything listed here: redistribution permission unconfirmed, on hold.** This records where the imagery is. It is not a finding that any terms have been broken. Nothing was deleted, changed or removed from history. The data terms are summarised in section 13 of [the plan](README_REDESIGN_PLAN.md).
+
+### 11.1 What was inspected
+
+- Every image, document, HTML, SVG, CSS and JavaScript file reachable from the public remote's branches, tags and pull-request refs, including files since deleted.
+- Images embedded in the PPTX, DOCX and PDF files (13 PDF versions, 11 of them the paper), and data-URI images in text files.
+- Each distinct image of at least 120 px was viewed on contact sheets. The current project-report PDF was also rendered page by page, because it has no embedded raster.
+- No raw data file (`.npy`, `.nc`, `.h5`, `.zip`) is present in that history.
+- Imagery was identified from file names, source code, labels and content. All INSAT imagery found shows Cyclone Fani (May 2019).
+
+Not inspected: images under 120 px (icons), issue or pull-request attachments, forks, and local branches that were never pushed.
+
+### 11.2 Where it is
+
+| Location | Files | Kind |
+|---|---|---|
+| `web/frontend/src/assets/landing/fani/` | `observed-0415.jpg`, `observed-0445-full.webp`, `observed-0515.jpg`, `reconstructed-0445.jpg`, `synthetic-0445-full.webp` | observed frames and model output, shown on the landing page |
+| `web/static/assets/` | built copies of the same five | committed build served by the app |
+| `docs/presentation/presentation_assets/` | `dashboard_fani.png`, `dashboard_player.png`, `frame_0115_observed.png`, `frame_0145_observed.png`, `frame_0145_synthetic.png`, `frame_0215_observed.png` | screenshots and frames |
+| `docs/presentation/Final_Project_Presentation.pptx` | five embedded images, on slides 3, 4 and 7 | copies of the above |
+| `docs/presentation/slide_previews/` | `slide-03.png`, `slide-04.png`, `slide-07.png` | slide renders containing the imagery |
+| `docs/paper/figures/fig6_fani_panel.png` | one six-panel figure | inputs, truth, Farneback, model output, difference |
+| `docs/paper/SatTSR_IEEE_Paper.pdf` | page 8, current file and ten earlier versions in history | the same figure embedded |
+| `docs/paper/SatTSR_IEEE_Paper.html`, `paper_body.html` | reference `fig6_fani_panel.png` | link, not a copy |
+
+All of these are on `main`. The landing assets date from commit `7a27f5a` (2026-12-12) and the documents from `2316708` (2026-12-15). They are also reachable from the open pull-request branches, from earlier pull-request refs and from the tags `v0.1.0` and `prereg-h2-gap10`. The two `feat/sattsr-*` branches do not contain them.
+
+### 11.3 Where none was found
+
+- `README.md` and `docs/figures/`.
+- `docs/report/`: the EDI report (DOCX and PDF) and the project report PDF contain diagrams and charts only.
+- Deleted `frontend-v2/` screenshots in history: they show the generated demo scene or mock data.
+- The other landing images: GOES-19 frames, NASA Earth imagery, ground photographs and a generated illustration. Their own licences were not assessed.
+- `fig7_fani_series` and the other paper figures are charts of metrics, not imagery.
+
+### 11.4 What removal would and would not do
+
+Removing files in a new commit takes them off the current tree only. They stay reachable through history, both tags and pull-request refs. Removing them from those would need a history rewrite and, for pull-request refs, a request to GitHub. Neither is proposed without your approval.
+
+### 11.5 A related labelling note
+
+The acknowledgements in `README.md`, the EDI report's results chart and slides 7 and 9 of the presentation say "INSAT-3DR/3DS". The data used is INSAT-3DR (product `3RIMG`). `docs/claims-audit.md` already records this label as wrong where it appears in the paper figures. The README wording is corrected in the rewrite; the historical deliverables are not edited.
