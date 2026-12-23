@@ -1,7 +1,9 @@
 """
-Synthetic demo: runs the IFNet interpolator on two generated frames.
-No real satellite data required. Uses random model weights.
-Output metrics are NOT meaningful — this only verifies the forward pass works.
+Synthetic demo: linear interpolation between two randomly generated frames.
+
+It does NOT load or run IFNet or any other part of the SatTSR model, so it does not
+verify model inference or the forward pass. The frames are random noise, not satellite
+data, and the printed MAE and PSNR say nothing about SatTSR's accuracy.
 """
 
 import numpy as np

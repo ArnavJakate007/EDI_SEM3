@@ -8,9 +8,9 @@
 
 ## In 30 seconds
 
-- **What it does.** Given two real brightness-temperature frames 2 minutes apart; the model synthesises the frame in the middle, 1 minute from each, using a coarse-to-fine optical-flow interpolator (IFNet). Tested at 1-minute cadence (H1-1min) and 10-minute cadence (H1′, Himawari, INSAT); the 10-minute-trained model applied to 1-minute gaps (H1) was rejected. Every output is flagged `synthetic=1` in the NetCDF so it can never be confused with a real observation.
+- **What it does.** Given two real brightness-temperature frames, the model synthesises the frame midway between them using a coarse-to-fine optical-flow interpolator (IFNet). In the headline 1-minute task the two inputs are 2 minutes apart, so the synthesised frame is 1 minute from each. Evaluated at 1-minute cadence (H1-1min), 10-minute cadence (H1, H1′, Himawari) and 30-minute cadence (INSAT-3DR); the original H1, on the 10-minute test split, was rejected. Every output is flagged `synthetic=1` in the NetCDF so it can never be confused with a real observation.
 - **What works.** When trained and tested on 1-minute GOES-19 data, the model reduces MAE by **0.05 K over linear interpolation** (ΔPSNR +2.5–2.7 dB) and 0.19 K over the Farneback baseline (ΔPSNR +7.5 dB), recorded result for 3 seeds (2 seeds s2024, s7 re-verifiable against recorded checkpoint hashes; seed-1337 checkpoint later overwritten), all 11 held-out test weeks. The linear margin is the more informative headline: Farneback is weak at 1-minute spacing (simple linear blending also beats it by 0.14 K). The same architecture, retrained on Himawari-8 10-minute data with identical hyperparameters, achieves mean ΔPSNR +0.56 dB over Farneback (3 seeds; exploratory, not pre-registered). ABI Band 13 NEdT is approximately 0.1 K (inferred from other IR bands — not separately documented for Band 13 in the GOES-R fact sheets); sensor noise sets a floor on achievable error; the model’s MAE of 0.14 K is already near it, so headroom is small, but a 0.05 K mean gain can still be statistically real.
-- **What does not work yet.** 10-minute to 1-minute densification (producing 9 consecutive frames from one gap) has not been tested end-to-end. Model weights are not yet released. H1 (10-min-trained model on 1-min gaps) was rejected: 1 of 3 seeds passed. Likely cause: distribution shift (not tested).
+- **What does not work yet.** 10-minute to 1-minute densification (producing 9 consecutive frames from one gap) has not been tested end-to-end. Model weights are not yet released. H1 (10-minute-trained model on the 10-minute test split) was rejected: 1 of 3 seeds passed. A post-hoc diagnostic traced the failure to a protocol deviation in the missing-data fill: missing pixels reached the model as 180 K but reached Farneback as the field mean ([docs/test-result.md](docs/test-result.md)).
 
 ---
 
@@ -35,11 +35,11 @@ flowchart LR
     A["Frame A\n(t − 1 min, real BT)"] --> IFNet
     B["Frame B\n(t + 1 min, real BT)"] --> IFNet
     IFNet["IFNet\ncoarse-to-fine\noptical-flow\ninterpolator"] --> C["Synthesised frame at t\nsynthetic=1 flag"]
-    IFNet --> D["Uncertainty map\n(per-pixel σ, variance head)"]
+    IFNet -.-> D["Uncertainty map (optional)\n(per-pixel σ, variance-head checkpoints only)"]
     C --> E["Output NetCDF\nsynthetic=1 written\nby single writer"]
 ```
 
-**Figure 3.** Inference pipeline (Mermaid). Two real brightness-temperature frames feed IFNet. Every output frame carries `synthetic=1` so it can never be confused with a real observation.
+**Figure 3.** Inference pipeline (Mermaid). Two real brightness-temperature frames feed IFNet. Every output frame carries `synthetic=1` so it can never be confused with a real observation. The dashed uncertainty path exists only for checkpoints trained with the optional variance head; the checkpoints behind the 1-minute and H1′ results do not have it.
 
 ![Inference pipeline SVG](docs/figures/pipeline.svg)
 
@@ -53,7 +53,7 @@ flowchart LR
 
 | Hypothesis | Description | Status | Result doc |
 |-----------|-------------|--------|-----------|
-| **H1** | 10-min-trained model beats Farneback on 1-min test gaps | ❌ Rejected: 1 of 3 seeds passed. Likely cause: distribution shift (not tested) | [docs/test-result.md](docs/test-result.md) |
+| **H1** | 10-min-trained model beats Farneback (MAE and RMSE) on the 10-min test split | ❌ Rejected: 1 of 3 seeds passed. Post-hoc diagnostic: missing-data fill deviation (180 K on the model path only) | [docs/test-result.md](docs/test-result.md) |
 | **H1′** | Same 10-min models on mesoscale 10-min hold-out (10-min cadence, 356 triplets, 10 weeks) | ✅ Accepted 3/3 seeds — ΔMAE +0.075–+0.079 K vs Farneback | [docs/h1prime-result.md](docs/h1prime-result.md) |
 | **H4′** | Compact model (32-channel, −64 % params) non-inferior to A0 on mesoscale hold-out (pre-registered) | ✅ Non-inferior, 3/3 seeds confirmed out-of-sample | [docs/h1prime-result.md](docs/h1prime-result.md) |
 | **H2** | Classical flow beats RAFT-lite | ✅ Accepted 3/3 seeds — RAFT worse on every metric | [docs/test-result.md](docs/test-result.md) |
@@ -144,9 +144,11 @@ pip install -e ".[dev]"
 # 3. Verify install
 pytest tests/ -q -m "not slow"
 
-# 4. Run synthetic demo (no data needed)
+# 4. Run synthetic demo (linear blend only; does not run the model)
 python scripts/demo_synthetic.py
 ```
+
+The demo does **not** run IFNet or any other part of the SatTSR model. It linearly blends two frames of random noise, so it does not verify model inference.
 
 Expected demo output:
 ```
@@ -175,7 +177,7 @@ Start the server: `uvicorn web.app:app --reload` then open http://localhost:8000
 
 - **Small test set.** 11 held-out weeks from one GOES-19 mesoscale sector. Bootstrap confidence intervals are indicative only.
 - **Active-weather sectors.** Training data is weighted toward convective scenes. Performance on clear-sky or stratiform sectors may differ.
-- **Tested cadences.** Tested at 1-minute cadence (H1-1min) and 10-minute cadence (H1′, Himawari, INSAT); the 10-minute-trained model applied to 1-minute gaps (H1) was rejected. Densifying a 10-minute sequence to 1-minute resolution (9 consecutive predictions) has not been tested end-to-end.
+- **Tested cadences.** 1-minute (H1-1min), 10-minute (H1, H1′, Himawari) and 30-minute (INSAT-3DR). H1, on the 10-minute test split, was rejected. Densifying a 10-minute sequence to 1-minute resolution (9 consecutive predictions) has not been tested end-to-end.
 - **Model weights unreleased.** Checkpoints are available locally but not yet published to a GitHub Release. See [Model Weights](#model-weights) for SHA-256 hashes.
 - **Single band.** Band 13 (10.3 µm) only. Other thermal-IR bands were not evaluated.
 
@@ -224,7 +226,7 @@ sattsr-thermal-interpolation/
 | Full test suite | `pytest tests/ -q` |
 | Lint | `ruff check .` |
 | Format check | `ruff format --check .` |
-| Synthetic demo | `python scripts/demo_synthetic.py` |
+| Synthetic demo (linear blend, not the model) | `python scripts/demo_synthetic.py` |
 | Generate README figures | `python scripts/make_readme_figures.py` |
 | Train (1-min arms) | `python scripts/train_1min.py --seed 1337 --device cuda` |
 | Evaluate H1′ | `python scripts/evaluate_h1prime.py` |
@@ -241,7 +243,7 @@ sattsr-thermal-interpolation/
 
 | Term | Definition |
 |------|-----------|
-| **H1** | Original hypothesis: model trained on 10-min data beats Farneback on 1-min test gaps. Rejected (1/3 seeds, seed 2024 had negative MAE margin due to distribution shift). |
+| **H1** | Original hypothesis: model trained on 10-min data beats Farneback on the 10-min test split. Rejected (1/3 seeds). A post-hoc diagnostic traced the failing seeds to a missing-data fill deviation ([docs/test-result.md](docs/test-result.md)). |
 | **H1′ (H1-prime)** | Replication of H1 on a mesoscale hold-out at 10-min cadence (not 1-min). Accepted 3/3 seeds. |
 | **H1-1min** | New hypothesis: model trained and tested at 1-min cadence. Recorded result for 3 seeds; 2 seeds (s2024, s7) re-verifiable against recorded checkpoint hashes; seed-1337 checkpoint later overwritten. |
 | **G2–G4** | Downstream and generalisation experiments. G2: convective predictability (amended). G3: CNN growth prediction (undecided). G4: multi-spectral input (incomplete). |
