@@ -560,6 +560,6 @@ Run before the last pull request is offered for merge. Each item is recorded as 
 7. The limits from unreleased weights and reports are stated.
 8. No student identifier remains in any current public file.
 9. No INSAT-derived image is newly published.
-10. The frontend build is regenerated and committed if frontend assets changed.
+10. The committed frontend build matches its source. If frontend assets changed, it is regenerated and committed.
 11. Tests, lint, type check and production build pass.
 12. A fresh clone can follow the documented installation and verification steps.
