@@ -21,6 +21,7 @@ before anything is written:
 
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import io
@@ -344,6 +345,9 @@ def export_run(study: str, arm: str | None, seed: int) -> tuple[str, dict, str]:
 
 
 def main() -> int:
+    argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    ).parse_args()
     files: dict[Path, str] = {}
     try:
         for study, spec in STUDIES.items():

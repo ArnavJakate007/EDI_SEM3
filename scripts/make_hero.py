@@ -13,6 +13,7 @@ Needs the checkpoint and frame cache for the left side (not public). The full di
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import tempfile
@@ -77,6 +78,9 @@ def full_disk() -> Image.Image:
 
 
 def main() -> None:
+    argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    ).parse_args()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model, cfg, digest = load_model("clean_classical_s1337", device)
     case = select("h1prime__test_clean_classical_s1337")[0]

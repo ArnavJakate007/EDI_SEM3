@@ -7,6 +7,7 @@ Needs no checkpoint, data or untracked report, so it runs in a fresh clone:
 
 from __future__ import annotations
 
+import argparse
 import json
 
 import matplotlib.pyplot as plt
@@ -287,6 +288,9 @@ def uncertainty() -> None:
 
 
 def main() -> None:
+    argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    ).parse_args()
     apply_style()
     model_comparison()
     seed_consistency()

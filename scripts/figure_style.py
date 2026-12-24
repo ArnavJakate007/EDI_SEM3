@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 import matplotlib
@@ -64,3 +65,9 @@ def save(fig: plt.Figure, relative: str, *, dpi: int = 160) -> Path:
     plt.close(fig)
     print(f"wrote {path.relative_to(ROOT).as_posix()}")
     return path
+
+
+if __name__ == "__main__":
+    argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    ).parse_args()

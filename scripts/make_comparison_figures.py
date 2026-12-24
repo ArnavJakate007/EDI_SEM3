@@ -11,6 +11,7 @@ with the recorded value; a difference above 0.001 K stops the script.
 
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import json
@@ -356,6 +357,9 @@ def uncertainty_cases(device) -> None:
 
 
 def main() -> None:
+    argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    ).parse_args()
     apply_style()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     comparison(
