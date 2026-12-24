@@ -1,11 +1,19 @@
 # README redesign: Phase 2 plan
 
-- **Date:** 2026-12-23 (revision 3)
+- **Date:** 2026-12-24 (revision 4)
 - **Based on:** [README_REDESIGN_AUDIT.md](README_REDESIGN_AUDIT.md), commit `481f2e7`, plus the factual fixes in PR #14
 - **Status:** approved in principle. No asset has been generated and no README content has been restructured.
-- **Next, once PR #14 is merged and this revision is committed:** GOES-19 result summaries and result figures only (section 16).
+- **Next, once PRs #14 and #17–#20 and this plan are merged:** GOES-19 result summaries first, then the rest of section 15.
 
-## 0. What changed in revision 3
+## 0. What changed in revision 4
+
+| Change | Section |
+|---|---|
+| Removal of unrelated slides and student identifiers recorded, with history cleanup left as a separate decision | 1, 16 |
+| Implementation now waits for the cleanup PRs as well as PR #14 | 15, 16 |
+| Final verification checklist added | 17 |
+
+Revision 3:
 
 | Change | Section |
 |---|---|
@@ -27,7 +35,9 @@ Revision 2 added the title clarification, the INSAT hold, the nearest-rank defin
 | Figure cases | Median and 90th percentile of SatTSR per-sample MAE (nearest-rank), fixed in advance |
 | Fani / `insat_v4` | Not evidence for the pre-registered INSAT experiments; exploratory only |
 | INSAT imagery | All held until redistribution permission is confirmed. Existing files are neither deleted nor removed from history without approval |
-| `/dashboard` 404 | Separate application bug-fix task |
+| `/dashboard` 404 | Separate application bug-fix task. Until it is fixed, no page presents a direct `/dashboard` address as working |
+| Student identifiers | Removed from current files in PRs #17–#20. Git history, tags and pull-request refs are a separate decision |
+| Student names | Academic credit is kept, subject to each person's agreement |
 | License | None added until ownership and licensing are confirmed |
 | H2-gap10 pre-registration | Cite tag `prereg-h2-gap10` as a tagged revision that is not on `main` |
 | Authors and year | Placeholders until confirmed |
@@ -525,10 +535,31 @@ Model code, evaluation methodology, training, inference, datasets and configurat
 
 ## 16. Gate and open items
 
-**Authorised next** (after PR #14 is merged and this revision is committed): steps 1–3. Steps 4–8 wait for a further go-ahead.
+**Gate:** implementation starts once PR #14, the cleanup PRs (#17, #18, #19, #20) and this plan are merged. Steps 1–7 then run in order, followed by the checks in section 17. Merging to `main`, tagging and releasing are the repository owner's actions.
 
 Open:
 
-1. Author names, order and citation year.
+1. Author names, order and citation year, and each named person's agreement. At present the README credits one author and the paper and reports credit four students.
 2. MOSDAC: what does your data-access agreement say? This decides whether the INSAT imagery stays held.
 3. The INSAT imagery already in the repository (audit section 11): keep while the permission is checked, or remove it from the current tree now?
+4. Whether the institute's report format requires the columns that PR #19 removes.
+5. Whether to clean up history. Rewriting it does not clear pull-request diffs, which needs a request to GitHub Support.
+6. A license, before the repository is presented as open source.
+7. The semester is given as I in the project report and 3 in the EDI report.
+
+## 17. Final verification checklist
+
+Run before the last pull request is offered for merge. Each item is recorded as passed, failed or not checked.
+
+1. The README renders correctly on GitHub.
+2. Every image, diagram and internal link loads.
+3. No citation points to an ignored or unavailable file. `reports/` is not tracked, and the README currently cites it; each such citation moves to `docs/results/` or is marked as not public.
+4. Architecture and results match the implementation.
+5. No unsupported cross-sensor generalisation claim.
+6. Final, exploratory and rejected experiments are labelled as such.
+7. The limits from unreleased weights and reports are stated.
+8. No student identifier remains in any current public file.
+9. No INSAT-derived image is newly published.
+10. The frontend build is regenerated and committed if frontend assets changed.
+11. Tests, lint, type check and production build pass.
+12. A fresh clone can follow the documented installation and verification steps.

@@ -282,8 +282,8 @@ Not inspected: images under 120 px (icons), issue or pull-request attachments, f
 | `web/frontend/src/assets/landing/fani/` | `observed-0415.jpg`, `observed-0445-full.webp`, `observed-0515.jpg`, `reconstructed-0445.jpg`, `synthetic-0445-full.webp` | observed frames and model output, shown on the landing page |
 | `web/static/assets/` | built copies of the same five | committed build served by the app |
 | `docs/presentation/presentation_assets/` | `dashboard_fani.png`, `dashboard_player.png`, `frame_0115_observed.png`, `frame_0145_observed.png`, `frame_0145_synthetic.png`, `frame_0215_observed.png` | screenshots and frames |
-| `docs/presentation/Final_Project_Presentation.pptx` | five embedded images, on slides 3, 4 and 7 | copies of the above |
-| `docs/presentation/slide_previews/` | `slide-03.png`, `slide-04.png`, `slide-07.png` | slide renders containing the imagery |
+| `docs/presentation/Final_Project_Presentation.pptx` | five embedded images, on slides 3, 4 and 7 (slides 1, 2 and 5 once PR #17 is merged) | copies of the above |
+| `docs/presentation/slide_previews/` | `slide-03.png`, `slide-04.png`, `slide-07.png` (file names do not change) | slide renders containing the imagery |
 | `docs/paper/figures/fig6_fani_panel.png` | one six-panel figure | inputs, truth, Farneback, model output, difference |
 | `docs/paper/SatTSR_IEEE_Paper.pdf` | page 8, current file and ten earlier versions in history | the same figure embedded |
 | `docs/paper/SatTSR_IEEE_Paper.html`, `paper_body.html` | reference `fig6_fani_panel.png` | link, not a copy |
@@ -304,4 +304,4 @@ Removing files in a new commit takes them off the current tree only. They stay r
 
 ### 11.5 A related labelling note
 
-The acknowledgements in `README.md`, the EDI report's results chart and slides 7 and 9 of the presentation say "INSAT-3DR/3DS". The data used is INSAT-3DR (product `3RIMG`). `docs/claims-audit.md` already records this label as wrong where it appears in the paper figures. The README wording is corrected in the rewrite; the historical deliverables are not edited.
+The acknowledgements in `README.md`, the EDI report's results chart and slides 7 and 9 of the presentation (5 and 7 once PR #17 is merged) say "INSAT-3DR/3DS". The data used is INSAT-3DR (product `3RIMG`). `docs/claims-audit.md` already records this label as wrong where it appears in the paper figures. The README wording is corrected in the rewrite; the historical deliverables are not edited.
