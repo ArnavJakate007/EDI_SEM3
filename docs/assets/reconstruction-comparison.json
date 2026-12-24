@@ -1,0 +1,53 @@
+{
+  "figure": "reconstruction-comparison.png",
+  "script": "scripts/make_comparison_figures.py",
+  "git_commit": "f057037c9222e7db24dc9e62803a8b2bc5af94d2",
+  "checkpoint": "checkpoints/clean_classical_s1337/best.pt",
+  "checkpoint_sha256": "f5c115b1bff91aaa81e456a7622f0892abcf9447dabc7b0981da697b2369dac9",
+  "recorded_run": "docs/results/runs/h1prime__test_clean_classical_s1337.json",
+  "selection_rule": "order by SatTSR per-sample MAE (ties: earlier time); k = ceil(q * n)",
+  "brightness_temperature_range_k": [
+    203.0,
+    296.0
+  ],
+  "error_range_k": [
+    0,
+    12.4
+  ],
+  "cases": [
+    {
+      "q": 0.5,
+      "k": 178,
+      "n": 356,
+      "target_time": "2025-05-28T21:50:28+00:00",
+      "category": "stratiform",
+      "input_times": [
+        "2025-05-28T21:40:28+00:00",
+        "2025-05-28T22:00:28+00:00"
+      ],
+      "mae_k": {
+        "model": 0.883622,
+        "farneback": 0.978256,
+        "linear": 2.491094
+      },
+      "difference_range_k": 2.1
+    },
+    {
+      "q": 0.9,
+      "k": 321,
+      "n": 356,
+      "target_time": "2026-05-07T08:20:55+00:00",
+      "category": "stratiform",
+      "input_times": [
+        "2026-05-07T08:10:55+00:00",
+        "2026-05-07T08:30:55+00:00"
+      ],
+      "mae_k": {
+        "model": 1.446234,
+        "farneback": 1.586925,
+        "linear": 3.111236
+      },
+      "difference_range_k": 4.0
+    }
+  ]
+}
