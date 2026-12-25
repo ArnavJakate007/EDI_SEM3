@@ -55,10 +55,12 @@ The comparison cases are the nearest-rank median and 90th percentile of SatTSR's
 | Front end: typecheck, tests, build to a temporary folder | Pass, 168 tests |
 | Fresh clone: install, synthetic demo, result charts, `sattsr --help` | Pass; redrawn charts identical |
 | Fresh clone: fast Python tests | 953 passed, none failed |
+| GitHub's rendering of the pushed branch, 1280 px and 390 px | No broken images, no sideways page overflow |
+| CI on the pull request | Lint, pyright, front-end build and tests on Python 3.11, 3.12 and 3.13 pass |
 
 The first fresh-clone test run failed: four of the new scripts had no `--help`, which `tests/test_scripts.py` requires. The scripts were fixed; the test was not changed.
 
-**Not checked:** GitHub's own renderer (layout was checked with a local Markdown renderer and Chrome), Linux or macOS, and `scripts/download_goes19.py`.
+**Not checked:** the quickstart by hand on Linux or macOS (the manual run was on Windows), and `scripts/download_goes19.py`.
 
 ## Remaining limitations
 
