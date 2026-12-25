@@ -1,0 +1,53 @@
+{
+  "figure": "reconstruction-comparison-1min.png",
+  "script": "scripts/make_comparison_figures.py",
+  "git_commit": "f057037c9222e7db24dc9e62803a8b2bc5af94d2",
+  "checkpoint": "checkpoints/paper_classical_1min_s2024/best.pt",
+  "checkpoint_sha256": "c3f0455248ad57dc60bc5c50601e27ed737203a860eadaecbbee62e7b64e085d",
+  "recorded_run": "docs/results/runs/h1_1min__test_clean_classical_1min_s2024.json",
+  "selection_rule": "order by SatTSR per-sample MAE (ties: earlier time); k = ceil(q * n)",
+  "brightness_temperature_range_k": [
+    206.0,
+    307.0
+  ],
+  "error_range_k": [
+    0,
+    3.0
+  ],
+  "cases": [
+    {
+      "q": 0.5,
+      "k": 1637,
+      "n": 3273,
+      "target_time": "2026-06-22T21:41:57+00:00",
+      "category": "convective",
+      "input_times": [
+        "2026-06-22T21:40:57+00:00",
+        "2026-06-22T21:42:57+00:00"
+      ],
+      "mae_k": {
+        "model": 0.131885,
+        "farneback": 0.316812,
+        "linear": 0.162545
+      },
+      "difference_range_k": 1.8
+    },
+    {
+      "q": 0.9,
+      "k": 2946,
+      "n": 3273,
+      "target_time": "2025-10-17T16:58:55+00:00",
+      "category": "stratiform",
+      "input_times": [
+        "2025-10-17T16:57:55+00:00",
+        "2025-10-17T16:59:55+00:00"
+      ],
+      "mae_k": {
+        "model": 0.251425,
+        "farneback": 0.807186,
+        "linear": 0.375046
+      },
+      "difference_range_k": 4.1
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "days_scored": [
+    "2025-05-28",
+    "2025-08-11",
+    "2025-11-01",
+    "2026-01-01",
+    "2026-02-17",
+    "2026-03-28",
+    "2026-05-07",
+    "2026-07-07",
+    "2026-09-06",
+    "2026-10-16"
+  ],
+  "days_missing": [],
+  "n_triplets": 356,
+  "methods": [
+    "linear",
+    "farneback",
+    "tvl1"
+  ],
+  "mean_metrics": {
+    "linear": {
+      "mse": 9.158603962459786,
+      "mae": 1.5748171070089838,
+      "rmse": 2.7406565082117242,
+      "psnr": 35.978324637946486,
+      "ssim": 0.8928579456002206,
+      "fsim": 0.89840275425465,
+      "displacement_error": 1.2008542050345894,
+      "csi": null,
+      "pod": null,
+      "far": null
+    },
+    "farneback": {
+      "mse": 3.130775535272307,
+      "mae": 0.9485969874309053,
+      "rmse": 1.6607834893745461,
+      "psnr": 39.85054228222528,
+      "ssim": 0.9570837714075668,
+      "fsim": 0.9381001596255747,
+      "displacement_error": 0.3409636126454459,
+      "csi": null,
+      "pod": null,
+      "far": null
+    },
+    "tvl1": {
+      "mse": 15.175536091115214,
+      "mae": 1.8699095939510462,
+      "rmse": 3.4689763788589945,
+      "psnr": 33.99003322771271,
+      "ssim": 0.8657381838499468,
+      "fsim": 0.8784989001949064,
+      "displacement_error": 0.6033433207593272,
+      "csi": null,
+      "pod": null,
+      "far": null
+    }
+  },
+  "note": "linear/farneback here are a correctness cross-check against the already-committed h1prime reports, not a new result for those two."
+}

@@ -1,0 +1,17 @@
+{
+  "script": "scripts/make_hero.py",
+  "full_disk_url": "https://noaa-goes19.s3.amazonaws.com/ABI-L2-CMIPF/2025/148/21/OR_ABI-L2-CMIPF-M6C13_G19_s20251482150212_e20251482159532_c20251482159586.nc",
+  "full_disk_sha256": "993b56f2ac3832aa3c11b1526fb0c12b5c096c1180432ef0929655df0aec1295",
+  "case": {
+    "target_time": "2025-05-28T21:50:28+00:00",
+    "rule": "H1' nearest-rank median of SatTSR per-sample MAE",
+    "k": 178,
+    "n": 356,
+    "model_mae_k": 0.883622
+  },
+  "checkpoint_sha256": "f5c115b1bff91aaa81e456a7622f0892abcf9447dabc7b0981da697b2369dac9",
+  "colour_range_k": [
+    190.0,
+    310.0
+  ]
+}

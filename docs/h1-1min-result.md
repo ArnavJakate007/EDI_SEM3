@@ -159,3 +159,13 @@ the improvement size is sufficient for a specific application.
 - **No evaluation of sectors over active weather vs quiet sectors.** The category
   breakdown (clear / stratiform / convective) is from a heuristic classifier, not a
   validated meteorological labelling.
+
+---
+
+## Correction note, 2026-12-23
+
+The text above is left as written. "Pre-registration prediction vs result" says the
+original H1 test used 10-minute-trained models on 1-minute gaps (distribution shift).
+That is wrong. H1 was scored on the 10-minute test split, and its documented cause of
+failure is a protocol deviation in the missing-data fill (`docs/test-result.md`). The
+H1-1min and H2-1min results reported here are unaffected.

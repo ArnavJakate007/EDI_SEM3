@@ -1,0 +1,127 @@
+{
+  "experiment_id": "calibration_rerun/var_s1337",
+  "study": "uncertainty",
+  "hypotheses": "variance-head image report",
+  "status": "confirmatory study of the variance head; calibration is in ../calibration/",
+  "record": "docs/calibration-rerun-result.md",
+  "arm": null,
+  "seed": 1337,
+  "sensor": "goes19",
+  "split": "test",
+  "n_scored": 468,
+  "test_blocks": [
+    "(2025, 16)",
+    "(2025, 2)",
+    "(2025, 30)",
+    "(2025, 43)",
+    "(2025, 7)",
+    "(2026, 16)",
+    "(2026, 25)",
+    "(2026, 3)"
+  ],
+  "summary": {
+    "n_samples": 468.0,
+    "methods": [
+      "model"
+    ],
+    "counts": {
+      "clear": 63.0,
+      "stratiform": 230.0,
+      "convective": 175.0,
+      "cyclonic": 0.0
+    },
+    "overall": {
+      "model": {
+        "mse": 2.52985977756126,
+        "mae": 0.8179979938889658,
+        "rmse": 1.5838335595550501,
+        "psnr": 39.56266863355336,
+        "ssim": 0.9638410232573762,
+        "fsim": 0.9503230126061751,
+        "displacement_error": 0.1898018490905181,
+        "csi": 0.9252738292569244,
+        "pod": 0.9564158133236036,
+        "far": 0.03431527952732317
+      }
+    },
+    "by_category": {
+      "clear": {
+        "model": {
+          "mse": 2.4838109772020416,
+          "mae": 0.7622113383135807,
+          "rmse": 1.5756146720920317,
+          "psnr": 39.575039270128556,
+          "ssim": 0.9696693721798513,
+          "fsim": 0.9575592480205315,
+          "displacement_error": 0.13255822161833444,
+          "csi": 0.9331915862882862,
+          "pod": 0.9612117155562772,
+          "far": 0.03064084320843445
+        }
+      },
+      "stratiform": {
+        "model": {
+          "mse": 2.4247669808706482,
+          "mae": 0.8059175370311287,
+          "rmse": 1.5516525661386484,
+          "psnr": 39.73564795096261,
+          "ssim": 0.962519518692823,
+          "fsim": 0.948533504221613,
+          "displacement_error": 0.21036580677913583,
+          "csi": 0.9118939334414427,
+          "pod": 0.9484283178860603,
+          "far": 0.040849004112267336
+        }
+      },
+      "convective": {
+        "model": {
+          "mse": 2.6845593070553826,
+          "mae": 0.8539583617664045,
+          "rmse": 1.6290873789604363,
+          "psnr": 39.33087095864842,
+          "ssim": 0.9634796522158405,
+          "fsim": 0.9500698931624311,
+          "displacement_error": 0.18338263916117806,
+          "csi": 0.9400084426545527,
+          "pod": 0.9651871396663266,
+          "far": 0.027050895719053617
+        }
+      }
+    },
+    "by_cooling": {
+      "steady": {
+        "model": {
+          "mse": 2.52985977756126,
+          "mae": 0.8179979938889658,
+          "rmse": 1.5838335595550501,
+          "psnr": 39.56266863355336,
+          "ssim": 0.9638410232573762,
+          "fsim": 0.9503230126061751,
+          "displacement_error": 0.1898018490905181,
+          "csi": 0.9252738292569244,
+          "pod": 0.9564158133236036,
+          "far": 0.03431527952732317
+        }
+      }
+    },
+    "cooling_counts": {
+      "decaying": 0.0,
+      "steady": 468.0,
+      "growing": 0.0,
+      "vigorous": 0.0
+    }
+  },
+  "intervals": {},
+  "checkpoint": {
+    "path": "checkpoints/var_s1337/best.pt",
+    "recorded_sha256": "e92168f6ba6d4911c75b0401d756bebafb1f5b23e3a86e96d30743eb56232e35",
+    "verification": "match"
+  },
+  "source": {
+    "report": "reports/calibration_rerun/var_s1337.json",
+    "report_sha256": "e1ed1bb9791dc419b79c7f923ff33ee9aed850515f62027c2096f41c97e79bb2",
+    "git_commit": "e8e0d8bb42629282c165537af74b9dabf8e0ff1b-dirty",
+    "manifest": null,
+    "manifest_sha256": null
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "script": "scripts/make_comparison_figures.py",
+  "git_commit": "f057037c9222e7db24dc9e62803a8b2bc5af94d2",
+  "checkpoint_sha256": "e92168f6ba6d4911c75b0401d756bebafb1f5b23e3a86e96d30743eb56232e35",
+  "cases": [
+    {
+      "q": 0.5,
+      "k": 234,
+      "n": 468,
+      "target_time": "2026-01-15T03:00:21+00:00",
+      "mae_k": 0.806147,
+      "scale_max_k": 7.0
+    },
+    {
+      "q": 0.9,
+      "k": 422,
+      "n": 468,
+      "target_time": "2026-06-15T23:40:22+00:00",
+      "mae_k": 0.947702,
+      "scale_max_k": 8.0
+    }
+  ]
+}

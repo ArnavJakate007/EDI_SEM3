@@ -39,11 +39,11 @@
 <!-- Output -->
 <rect class="box" x="540" y="100" width="70" height="50" rx="6" fill="#F4ECF7" stroke="#8E44AD" stroke-width="1.5"/>
 <text x="575" y="122" text-anchor="middle" font-size="10" font-weight="bold" fill="#6C3483">Synth</text>
-<text x="575" y="135" text-anchor="middle" font-size="9" fill="#6C3483">frame + σ</text>
+<text x="575" y="135" text-anchor="middle" font-size="9" fill="#6C3483">frame (σ opt.)</text>
 <text x="575" y="148" text-anchor="middle" font-size="8.5" fill="#888">synthetic=1</text>
 <!-- Title -->
 <text x="310" y="20" text-anchor="middle" font-size="13" font-weight="bold" fill="#2C3E50">SatTSR Architecture</text>
-<text x="310" y="36" text-anchor="middle" font-size="9.5" fill="#555">Farnebäck init → IFNet fusion → U-Net refiner → synthesised frame + uncertainty</text>
+<text x="310" y="36" text-anchor="middle" font-size="9.5" fill="#555">Farnebäck init → IFNet fusion → U-Net refiner → synthesised frame (σ only with the variance head)</text>
 <!-- Params note -->
-<text x="310" y="200" text-anchor="middle" font-size="9" fill="#888">1,126,544 parameters total (IFNet + U-Net)</text>
+<text x="310" y="200" text-anchor="middle" font-size="9" fill="#888">1,126,544 parameters (IFNet + U-Net; optional variance head not included)</text>
 </svg>

@@ -1,0 +1,141 @@
+{
+  "experiment_id": "calibration_rerun/var_s7",
+  "study": "uncertainty",
+  "hypotheses": "variance-head image report",
+  "status": "confirmatory study of the variance head; calibration is in ../calibration/",
+  "record": "docs/calibration-rerun-result.md",
+  "arm": null,
+  "seed": 7,
+  "sensor": "goes19",
+  "split": "test",
+  "n_scored": 450,
+  "test_blocks": [
+    "(2025, 10)",
+    "(2025, 19)",
+    "(2025, 25)",
+    "(2025, 37)",
+    "(2025, 51)",
+    "(2025, 6)",
+    "(2026, 20)",
+    "(2026, 27)"
+  ],
+  "summary": {
+    "n_samples": 450.0,
+    "methods": [
+      "model"
+    ],
+    "counts": {
+      "clear": 34.0,
+      "stratiform": 278.0,
+      "convective": 138.0,
+      "cyclonic": 0.0
+    },
+    "overall": {
+      "model": {
+        "mse": 2.324749978690187,
+        "mae": 0.7164729662497977,
+        "rmse": 1.440956719939474,
+        "psnr": 40.632968094576874,
+        "ssim": 0.9706661859773855,
+        "fsim": 0.9570619144487134,
+        "displacement_error": 0.1605682474705908,
+        "csi": 0.9166224181874127,
+        "pod": 0.9492878136004386,
+        "far": 0.03705119899460483
+      }
+    },
+    "by_category": {
+      "clear": {
+        "model": {
+          "mse": 1.895419545836214,
+          "mae": 0.6455398317349075,
+          "rmse": 1.3766352512829532,
+          "psnr": 40.74612415782193,
+          "ssim": 0.9758206697054536,
+          "fsim": 0.9617025083914752,
+          "displacement_error": 0.1032000819549841,
+          "csi": 0.9346545633165438,
+          "pod": 0.9620385880509945,
+          "far": 0.02958148005390576
+        }
+      },
+      "stratiform": {
+        "model": {
+          "mse": 1.6994041843634033,
+          "mae": 0.6293778868444424,
+          "rmse": 1.2790956266624065,
+          "psnr": 41.536000944715674,
+          "ssim": 0.9722922117676752,
+          "fsim": 0.957474663104407,
+          "displacement_error": 0.17725494289569718,
+          "csi": 0.9065934453964901,
+          "pod": 0.9435169135463566,
+          "far": 0.04261735232432853
+        }
+      },
+      "convective": {
+        "model": {
+          "mse": 3.6902816130371496,
+          "mae": 0.9094016521062833,
+          "rmse": 1.7828720378043035,
+          "psnr": 38.785935931613686,
+          "ssim": 0.9661206235393073,
+          "fsim": 0.9550871005332299,
+          "displacement_error": 0.1410872061615405,
+          "csi": 0.9323830087778909,
+          "pod": 0.9577717547867856,
+          "far": 0.027678588982435103
+        }
+      }
+    },
+    "by_cooling": {
+      "decaying": {
+        "model": {
+          "mse": 19.864077378821992,
+          "mae": 1.556978074198082,
+          "rmse": 3.393984309851541,
+          "psnr": 35.9527684729019,
+          "ssim": 0.9558750495361994,
+          "fsim": 0.9446402281844769,
+          "displacement_error": 0.2650669490297635,
+          "csi": 0.8011896698844135,
+          "pod": 0.8250720651058439,
+          "far": 0.03348258789901347
+        }
+      },
+      "steady": {
+        "model": {
+          "mse": 2.207036371977893,
+          "mae": 0.7108319923709501,
+          "rmse": 1.4278491522219432,
+          "psnr": 40.664378830292804,
+          "ssim": 0.970765455349474,
+          "fsim": 0.9571452814706208,
+          "displacement_error": 0.15986691390307958,
+          "csi": 0.9173971346189765,
+          "pod": 0.950121476342013,
+          "far": 0.037075149404642356
+        }
+      }
+    },
+    "cooling_counts": {
+      "decaying": 3.0,
+      "steady": 447.0,
+      "growing": 0.0,
+      "vigorous": 0.0
+    }
+  },
+  "intervals": {},
+  "checkpoint": {
+    "path": "checkpoints/var_s7/best.pt",
+    "recorded_sha256": "1248a120b78beeca00b984573d593d49984402ec050c7290e5314d8bc64ccd27",
+    "verification": "match"
+  },
+  "source": {
+    "report": "reports/calibration_rerun/var_s7.json",
+    "report_sha256": "e9e785c841c023d46d7ae70b92d42a58629a0e310f36b568cf19f0067c55a7ac",
+    "git_commit": "e8e0d8bb42629282c165537af74b9dabf8e0ff1b-dirty",
+    "manifest": null,
+    "manifest_sha256": null
+  }
+}
